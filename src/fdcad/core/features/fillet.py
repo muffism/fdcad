@@ -897,7 +897,9 @@ class Fillet(FeatureType):
             result = self._overflow(feature, body, items, law_of)  # D1041
         if result is None:
             if points is None:  # A trial for Edges to Keep must not start another fix search.
-                raise FeatureError(f"{feature.name}: the trial radius failed.")
+                raise FeatureError(
+                    f"{feature.name}: the trial radius failed. Try a smaller radius."
+                )
             kind = feature.params.get("fillet_type", "constant")
             plain = kind != "variable" and feature.params.get("multiple_radius") is not True
             plain = plain and method_of(feature) == "radius"
