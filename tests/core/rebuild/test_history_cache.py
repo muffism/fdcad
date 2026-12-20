@@ -1,5 +1,6 @@
 """Each feature's result on disk beside the finished part (PLAN 11.3 item 2, D1097)."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -8,7 +9,7 @@ from OCP.GProp import GProp_GProps
 
 from fdcad.core.cache import history
 from fdcad.core.features.base import FeatureResult, FeatureState, Fix, Issue, ThreadMark
-from fdcad.core.rebuild.engine import RebuildEngine
+from fdcad.core.rebuild.engine import NOT_REBUILT, RebuildEngine
 from tests.core.features.test_features import _hole, plate
 
 
@@ -37,6 +38,31 @@ def test_a_part_reopened_reuses_each_stored_feature(tmp_path: Path) -> None:
     assert _volume(again.body.shape) == pytest.approx(_volume(first.body.shape), rel=1e-9)
     assert sorted(n for n, _ in again.body.faces) == sorted(n for n, _ in first.body.faces)
     assert again.body.face(f"{ext}/cap/end") is not None  # names still find their faces
+
+
+@pytest.mark.parametrize("old_history", [False, True])
+def test_history_keeps_feature_issues_without_report_warnings(
+    tmp_path: Path, old_history: bool
+) -> None:
+    doc, ext = plate()
+    result = RebuildEngine().rebuild(doc).results[ext]
+    fix = Fix("Make Thicker", "add_to_param", {"param": "depth", "delta": 0.5})
+    own = Issue(FeatureState.WARNING, "Too thin", [fix], ["face"], "thin")
+    stale = Issue(FeatureState.WARNING, "Old failure", code=NOT_REBUILT)
+    result.issues = [stale, own, stale]
+    assert history.store_history(tmp_path, "part", {ext: result}) == 1
+    assert result.issues == [stale, own, stale]  # the open report stays intact
+    path, _ = history.history_files(tmp_path, "part")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    issues = data["results"][0]["issues"]
+    if old_history:
+        # Simulate repeated writes by the old code with a matching build stamp.
+        issues.extend([dict(issues[0], code=NOT_REBUILT, message="Old failure")] * 2)
+        path.write_text(json.dumps(data), encoding="utf-8")
+    else:
+        assert [i["code"] for i in issues] == ["thin"]
+    (back,) = history.load_history(tmp_path, "part")
+    assert back.issues == [own]
 
 
 def test_steps_share_their_faces_in_the_file(tmp_path: Path) -> None:

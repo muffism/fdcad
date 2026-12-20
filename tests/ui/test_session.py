@@ -48,6 +48,53 @@ def test_rebuild_runs_in_background(qtbot: QtBot) -> None:
     assert not session.is_rebuilding
 
 
+def test_reopening_a_failed_enclosure_then_repair_and_undo(qtbot: QtBot, tmp_path: Path) -> None:
+    from fdcad.core.features.base import FeatureState
+    from fdcad.core.io import fdef
+    from fdcad.core.rebuild.engine import NOT_REBUILT
+
+    doc = fdef.load(Path(__file__).parents[2] / "samples" / "enclosure.fdprt")
+    corner, bottom, shell = doc.features[-3:]
+    valid = corner.params["radius"]
+    corner.params["radius"] = Param("500", 500.0)
+    path = tmp_path / "broken.fdprt"
+    fdef.save(doc, path)
+
+    def check_failure(session: DocumentSession) -> None:
+        report = session.report
+        assert report is not None and report.failed_at == corner.id
+        assert [(fid, i.state) for fid, r in report.results.items() for i in r.issues] == [
+            (corner.id, FeatureState.ERROR),
+            (bottom.id, FeatureState.WARNING),
+            (shell.id, FeatureState.WARNING),
+        ]
+        for feature in (bottom, shell):
+            note = report.results[feature.id].issues[0]
+            assert note.code == NOT_REBUILT and corner.name in note.message
+
+    def open_part() -> DocumentSession:
+        session = DocumentSession.open(path)
+        session.request_rebuild()
+        qtbot.waitUntil(lambda: not session.is_rebuilding, timeout=20000)
+        session.wait_cache(30.0)
+        check_failure(session)
+        return session
+
+    open_part()
+    for _ in range(10):
+        session = open_part()
+        assert session.report is not None
+        assert {corner.id, bottom.id, shell.id} <= set(session.report.reused)
+
+    repair = SetParam(session, corner.id, "radius", valid)
+    _rebuilt(qtbot, session, lambda: session.undo.push(repair))
+    assert session.report is not None and session.report.failed_at is None
+    assert not any(r.issues for r in session.report.results.values())
+    _rebuilt(qtbot, session, session.undo.undo)
+    session.wait_cache(30.0)
+    check_failure(session)
+
+
 def test_set_param_undo_redo(qtbot: QtBot) -> None:
     session, ext = _session(qtbot)
     original = session.document.feature(ext).params["depth"]

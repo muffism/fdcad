@@ -4242,3 +4242,7 @@ Reason: The build must take the same DLLs on any machine, whatever else is insta
 D2880: Show the active field when a feature opens for editing (2026-12-20). The property panel starts at the top and brings the whole field into view, including the value below the text box. If the field is hidden or disabled, the first groups stay in view. Folded groups stay folded. A single timer runs after the window fits the rows to the panel width. Clearing the edit or changing the panel page stops the timer. Tab and Shift+Tab also reveal the whole field. Typing and manual scrolling do not trigger another adjustment.
 Status: Decided
 Reason: The panel shares one scroll area across features. Giving a text box focus before the rows settle could leave it above the visible area while it took the user's typing.
+
+D2881: Keep warnings about a failed earlier feature in the rebuild report (2026-12-20). Feature history skips `not_rebuilt` warnings on write and read. The engine also removes old copies when reusing a result in memory. It then marks later solid features from the first failure in the current rebuild (D881). Other issues and their fixes stay with the feature. The part and cache formats stay the same.
+Status: Decided
+Reason: A feature can reuse the same solid after a different feature fails or the failure clears. Saving the warning with that solid kept the old cause and added another warning on each reopen.

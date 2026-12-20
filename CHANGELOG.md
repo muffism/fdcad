@@ -814,6 +814,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Reopening a part with a failed feature no longer adds duplicate warnings to the Errors tab. Fixing the feature clears the warnings about that failure (D2881).
 - Opening a feature for editing or moving between fields with Tab or Shift+Tab brings the whole field and its value into view (D2880).
 - The Mac app's licence notices cover the 26 image, compression and run time libraries that come with Open CASCADE. They named the wheel's `.dylibs` folder, which the app bundle calls `__dot__dylibs` (D2873).
 - The source offer gives FDCAD@proton.me as the address to ask for the source (D2870).

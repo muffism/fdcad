@@ -267,6 +267,12 @@ class RebuildEngine:
                 report.rebuilt.append(feature.id)
             elif cached is not None:
                 result = cached if uses_body else replace(cached, body=body)
+                # A reused result can carry a previous report's failure (D2881).
+                # Only _mark_not_rebuilt knows which feature failed this time.
+                if result.issues and any(i.code == NOT_REBUILT for i in result.issues):
+                    result = replace(
+                        result, issues=[i for i in result.issues if i.code != NOT_REBUILT]
+                    )
                 report.reused.append(feature.id)
             else:
                 work = saved.document()
