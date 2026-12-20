@@ -52,9 +52,9 @@ class WelcomeDialog(QDialog):
         lay = QVBoxLayout(page)
         lay.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(area, 1)
-        intro = QLabel(text.WELCOME_INTRO)
-        intro.setWordWrap(True)
-        lay.addWidget(intro)
+        self.intro = QLabel(text.WELCOME_INTRO)
+        self.intro.setWordWrap(True)
+        lay.addWidget(self.intro)
         self.sections: list[QLabel] = []
         for heading, body in text.WELCOME_SECTIONS:
             title = QLabel(f"<b>{heading}</b>")

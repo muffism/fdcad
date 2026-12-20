@@ -79,6 +79,39 @@ def test_welcome_shows_once_and_reopens_from_help(window: MainWindow, settings: 
     window.help.welcome.close()
 
 
+def test_welcome_starts_with_new_part_but_leaves_creation_to_the_user(window: MainWindow) -> None:
+    dialog = window.help.first_run()
+    assert dialog is not None
+    assert dialog.intro.isVisible()
+    assert dialog.intro.text().startswith(
+        "Choose New Part, confirm the units, then press S and pick a plane."
+    )
+    dialog.start_button.click()
+    assert not dialog.isVisible() and window.settings.welcome_seen
+    assert window.tabs.count() == 0 and window.start_page.isVisible()
+
+
+@pytest.mark.parametrize("from_file", [False, True])
+def test_welcome_with_a_part_open_at_start(window: MainWindow, from_file: bool) -> None:
+    from fdcad.ui.session import DocumentSession
+
+    if from_file:
+        window.open_path(ROOT / "samples" / "bracket.fdprt")
+    else:
+        blank = DocumentSession.new(window.settings.default_units, window)
+        blank.auto_blank = True
+        window.add_session(blank)
+    tab = window.current
+    assert tab is not None
+    dialog = window.help.first_run()
+    assert dialog is not None and not dialog.isModal()
+    assert "already open" in dialog.intro.text()
+    dialog.start_button.click()
+    assert window.tabs.count() == 1 and window.current is tab
+    assert not window.start_page.isVisible()
+    assert window.help.first_run() is None
+
+
 def test_closing_the_welcome_window_also_counts(qtbot: QtBot, settings: Settings) -> None:
     dialog = WelcomeDialog(settings)
     qtbot.addWidget(dialog)
@@ -101,6 +134,19 @@ def test_welcome_covers_the_five_topics(qtbot: QtBot, settings: Settings) -> Non
     body = " ".join(b for _, b in text.WELCOME_SECTIONS)
     for word in ("Sketch", "Features", "Feature Tree", "Preferences", "theme", "Help"):
         assert word in body
+
+
+def test_welcome_identifies_both_sketch_controls_and_the_errors_badge(
+    qtbot: QtBot, settings: Settings
+) -> None:
+    dialog = WelcomeDialog(settings)
+    qtbot.addWidget(dialog)
+    sketch, _, panel, *_ = dialog.sections
+    assert "Exit Sketch at the upper left" in sketch.text()
+    assert "check" in sketch.text() and "confirmation corner" in sketch.text()
+    assert "upper right" in sketch.text()
+    assert "across the top" in panel.text()
+    assert "problems" in panel.text() and "warnings" in panel.text()
 
 
 @pytest.mark.parametrize("point_size", [9.0, 13.0, 16.0])

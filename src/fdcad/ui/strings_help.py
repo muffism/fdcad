@@ -84,17 +84,18 @@ SHORTCUTS_EDIT = "Change Shortcuts"
 
 WELCOME_TITLE = "Welcome to FDCAD"
 WELCOME_INTRO = (
-    "FDCAD builds a part from sketches and features. Any value can be changed later, "
-    "and the part rebuilds from its feature tree."
+    "Choose New Part, confirm the units, then press S and pick a plane.\n"
+    "If a part is already open, choose Sketch (S) on the Features tab and pick a "
+    "plane or a flat face."
 )
 #: (heading, text) pairs shown as short sections in the welcome.
 WELCOME_SECTIONS: tuple[tuple[str, str], ...] = (
     (
         "Start a sketch",
-        "Click Sketch on the Features tab, or press S. Click one of the three planes or a "
-        "flat face. Draw with Line (L), Corner Rectangle or Circle, add dimensions with "
-        "Smart Dimension (D), then click Exit Sketch in the top right corner. Extruded "
-        "Boss turns the sketch into a solid.",
+        "Draw with Line (L), Corner Rectangle or Circle. Add dimensions with Smart "
+        "Dimension (D). To finish, click Exit Sketch at the upper left or the check "
+        "in the confirmation corner at the upper right. Extruded Boss turns the "
+        "sketch into a solid.",
     ),
     (
         "The command tabs",
@@ -104,9 +105,9 @@ WELCOME_SECTIONS: tuple[tuple[str, str], ...] = (
     ),
     (
         "The left panel",
-        "The icons down the left side switch the left panel between the Feature Tree, "
-        "Properties, Variables, Errors and Configurations. Hover an icon to see its name. "
-        "The Errors icon shows how many errors the part has.",
+        "The tabs across the top of the left panel show the Feature Tree, Properties, "
+        "Variables, Errors and Configurations. Hover over an icon to see its name. "
+        "The Errors badge counts problems, including warnings.",
     ),
     (
         "Preferences and themes",

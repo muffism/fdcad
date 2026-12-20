@@ -109,6 +109,14 @@ def test_save_keeps_a_picture(window: MainWindow, tmp_path: Path) -> None:
     assert read_thumbnail(cache_folder(), path) == png
 
 
+def test_empty_page_points_to_samples_and_lessons(window: MainWindow) -> None:
+    page = window.start_page
+    assert page.empty.isVisible()
+    prompt = page.empty.text()
+    assert "File > Open Sample" in prompt and "Help > Lessons" in prompt
+    assert "New Part" not in prompt and "drop" in prompt.lower()
+
+
 def test_the_list_leaves_file_drops_to_the_window(window: MainWindow) -> None:
     page = window.start_page
     assert not page.list.acceptDrops() and not page.list.viewport().acceptDrops()

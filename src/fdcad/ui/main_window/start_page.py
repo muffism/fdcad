@@ -37,7 +37,12 @@ WHAT = "Parametric part modeler"
 RECENT = "Recent Parts"
 NEW_PART = "New Part"
 OPEN = "Open..."
-NONE_YET = "No recent parts yet. Use New Part or Open, or drop a part file here."
+NONE_YET = (
+    "No recent parts yet.\n\n"
+    "Explore a part with File > Open Sample.\n"
+    "Choose Help > Lessons for step by step instructions.\n\n"
+    "You can also drop a part file here."
+)
 DROP_HINT = "Drop a part file on the window to open it."
 MENU_OPEN = "Open"
 MENU_PIN = "Pin"
