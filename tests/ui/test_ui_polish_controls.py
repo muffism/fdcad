@@ -624,14 +624,13 @@ def test_warning_and_error_marks_differ_in_shape(qapp: QApplication) -> None:
 
 
 def test_errors_list_rows_have_an_icon(qapp: QApplication, qtbot: QtBot) -> None:
-    from types import SimpleNamespace
-
+    from fdcad.core.features.base import Issue
     from fdcad.ui.errors import panel as errors
 
     shown = errors.ErrorsPanel()
     qtbot.addWidget(shown)
-    issue = SimpleNamespace(state=FeatureState.ERROR, message="Fillet 1 failed.")
-    entry = SimpleNamespace(feature="Fillet 1", issue=issue)
+    issue = Issue(FeatureState.ERROR, "Fillet 1 failed.")
+    entry = errors.Entry("f1", "Fillet 1", issue)
     original = errors.entries
     errors.entries = lambda _s: [entry]  # type: ignore[assignment]
     try:

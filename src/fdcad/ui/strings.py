@@ -1376,6 +1376,9 @@ TAB_ERRORS = "Errors"
 TAB_ERRORS_COUNT = "Errors ({count})"
 OPEN_FEATURE = "Open Feature"
 NO_PROBLEMS = "No warnings or errors."
+NO_FILTER_MATCH = (
+    "No problems match these filters. Tick Show Errors or Show Warnings above to see them."
+)
 ERROR = "Error"
 WARNING = "Warning"
 BODIES = "Solid Bodies ({count})"
@@ -2477,6 +2480,8 @@ SHOW_TYPE_NAMES = {
 HIDE_ALL_TYPES = "Hide All Types"
 # Errors table (TR202, D820)
 ERRORS_KIND = "Kind"
+ERRORS_NAME = "Name"
+ERRORS_ISSUE = "Issue"
 ERRORS_FEATURE = "Feature"
 ERRORS_MESSAGE = "Message"
 ERRORS_SHOW_ERRORS = "Show Errors"

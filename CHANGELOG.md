@@ -816,6 +816,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- The Errors tab shows the first cause and its explanation as soon as you open it. All three headings fit at the default width. After a rebuild, the tab keeps the selected problem if it remains and updates its fixes. It tells you when the filters hide every problem (D2885).
 - The status bar names the failed feature before the rebuild time. After a failed edit it tells you when an input changed and the solid is out of date (D2883).
 - Fillet checks a smaller radius on all selected edges before offering it as a fix. If no radius passes the check in time, the error explains how to edit the fillet (D2882).
 - Reopening a part with a failed feature no longer adds duplicate warnings to the Errors tab. Fixing the feature clears the warnings about that failure (D2881).

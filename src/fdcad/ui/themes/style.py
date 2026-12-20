@@ -188,7 +188,7 @@ QLabel#empty_state[compact="true"] {{ padding: {u}px {2 * u}px {2 * u}px {2 * u}
 QTabWidget#left_tabs > QTabBar {{ background: {c.surface}; }}
 QTabWidget#left_tabs > QTabBar::tab {{
     border: 1px solid transparent; border-radius: {r1}px;
-    margin: {u}px 0 {u}px {u}px; padding: {u // 2 + 1}px {u + u // 2}px; min-height: {5 * u}px;
+    margin: {u}px 0 {u}px {u}px; padding: {u // 2 + 1}px {u}px; min-height: {5 * u}px;
 }}
 QTabWidget#left_tabs > QTabBar::tab:selected {{
     background: {c.selected}; border-color: transparent;
@@ -224,6 +224,8 @@ QHeaderView::section {{
     padding: {u}px {2 * u}px;
 }}
 QHeaderView::section:last {{ border-right: none; }}
+QTableWidget#errors_table QHeaderView::section {{ padding: {u}px {u // 2}px; }}
+QTextEdit#error_detail {{ background: transparent; border: none; padding: 0; }}
 QTableCornerButton::section {{
     background: {c.surface}; border: none; border-bottom: 1px solid {c.border};
 }}
