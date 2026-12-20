@@ -27,5 +27,5 @@ def test_a_failed_feature_is_not_called_built() -> None:
     """D1041: the owner's Fillet 2 failed and the line read "built; the solid did not change"."""
     report = SimpleNamespace(change=Change("Fillet 2", 0.0, 0.0, 0, failed=True))
     line = change_text(report, _tab(UnitSystem.MM))  # type: ignore[arg-type]
-    assert line.startswith("Fillet 2 failed: the part is unchanged.")
+    assert line.startswith("Fillet 2 failed.") and "unchanged" not in line
     assert "built" not in line and "Open the Errors tab" in line

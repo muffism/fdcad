@@ -94,6 +94,112 @@ def test_open_part_fills_tree_and_status(qtbot: QtBot, window: MainWindow) -> No
     assert tab.session.report.results[ext].state is FeatureState.OK
 
 
+def test_failed_open_and_edit_status(
+    qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from fdcad.core.document.model import Param
+    from fdcad.core.features.base import Fix
+    from fdcad.core.io import fdef
+
+    spoken: list[str] = []
+    monkeypatch.setattr(
+        "fdcad.ui.main_window.window.announce", lambda label: spoken.append(label.text())
+    )
+    doc = fdef.load(Path(__file__).parents[2] / "samples" / "enclosure.fdprt")
+    corner = doc.features[-3]
+    corner.params["radius"] = Param("500", 500.0)
+    path = tmp_path / "broken.fdprt"
+    fdef.save(doc, path)
+    window.open_path(path)
+    assert window.current is not None
+    session = window.current.session
+
+    def failure() -> str:
+        qtbot.waitUntil(lambda: not session.is_rebuilding, timeout=20000)
+        line = window.status.text()
+        assert line.startswith("Corner Fillet failed.") and "Errors" in line
+        assert spoken[-1] == line
+        return line
+
+    line = failure()
+    assert "changed" not in line and "Rebuild took" in line
+    # Simulate a proposed fix that still fails (R1), independent of the radius search.
+    fix = Fix("Reduce radius", "set_param", {"param": "radius", "value": 490.0})
+    window.apply_fix(corner.id, fix)
+    line = failure()
+    assert "radius changed" in line and "solid" in line and "undo" in line
+    assert session.is_dirty
+    session.request_rebuild()
+    assert "changed" not in failure()  # still dirty, no new edit
+    window.apply_fix(corner.id, fix)
+    assert "changed" not in failure()  # no value changed
+    session.undo.setIndex(0)
+    assert "changed" not in failure()
+    assert not session.is_dirty
+
+
+def test_failed_first_solid_and_undo(qtbot: QtBot, window: MainWindow) -> None:
+    from fdcad.core.document.model import Param
+    from fdcad.ui.commands.document import SetParam
+
+    tab, ext = _open_plate(qtbot, window)
+    session = tab.session
+    with qtbot.waitSignal(session.rebuilt):
+        session.undo.push(SetParam(session, ext, "depth", Param("0", 0)))
+    line = window.status.text()
+    assert line.startswith(session.document.feature(ext).name + " failed.")
+    assert "changed" in line and "undo" in line
+    with qtbot.waitSignal(session.rebuilt):
+        session.undo.undo()
+    assert "failed" not in window.status.text() and "Errors" not in window.status.text()
+
+
+def test_rebuild_status_priority_and_announcements(
+    qtbot: QtBot, window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from fdcad.core.features.base import FeatureResult, Issue
+    from fdcad.core.rebuild.change_line import Change
+    from fdcad.core.rebuild.engine import RebuildReport
+
+    tab, ext = _open_plate(qtbot, window)
+    spoken: list[str] = []
+    monkeypatch.setattr(
+        "fdcad.ui.main_window.window.announce", lambda label: spoken.append(label.text())
+    )
+    issue = Issue(FeatureState.ERROR, "Pick the face again.")
+    report = RebuildReport(results={ext: FeatureResult(None, issues=[issue])})
+
+    def check(expected: str) -> None:
+        window._rebuilt(tab, report)
+        assert window.status.text() == expected
+        assert spoken == [expected]
+        spoken.clear()
+
+    # Without a failed solid marker, an error still outranks a successful change.
+    report.change = Change("Boss 1", 1000.0, 0.0, 2)
+    window._rebuilt(tab, report)
+    assert window.status.text().startswith(tab.session.document.feature(ext).name + " failed.")
+    assert spoken.pop() == window.status.text()
+    report.failed_at = ext
+    report.cancelled = True
+    check(strings.REBUILD_STOPPED)
+    report.cancelled = False
+    report.variable_error = "Missing width"
+    check(strings.VARIABLE_ERROR.format(reason="Missing width"))
+    report.variable_error = None
+    report.variable_warnings = ["Width exceeds its limit."]
+    check(report.variable_warnings[0])
+    report.variable_warnings.clear()
+    tab.session.from_cache = True
+    check(strings.SAVED_PREVIEW)
+    window.note_after_rebuild = "Pick the face again."
+    check("Pick the face again.")
+    tab.session.from_cache = False
+    check("Pick the face again.")
+    tab.session.from_cache = tab.session.not_rebuilt = True
+    check(strings.SHOWN_SAVED)
+
+
 def test_insert_extruded_cut_through_panel_and_undo(qtbot: QtBot, window: MainWindow) -> None:
     tab, ext = _open_plate(qtbot, window)
     session = tab.session

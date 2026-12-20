@@ -243,6 +243,7 @@ class DocumentTab(QWidget):
         from fdcad.ui.main_window.recovery import Autosaver
 
         self.session = session
+        self.rebuilt_index = session.undo.index()
         self.autosaver: Autosaver = Autosaver()
         self.selection: list[Any] = []  # picked faces, edges and vertices (TopoDS_Shape)
         #: Sketch of the feature open in the panel, kept visible under the preview.
@@ -1671,6 +1672,10 @@ class MainWindow(QMainWindow):
 
     def _rebuilt(self, tab: DocumentTab, report: RebuildReport) -> None:
         self.feedback.end("rebuild")  # even when another tab is active now
+        preview = tab.session.from_cache and not tab.session.not_rebuilt
+        previous_index = tab.rebuilt_index
+        if not preview:
+            tab.rebuilt_index = tab.session.undo.index()
         if tab is not self.current:
             return
         count = report.body_count
@@ -1681,7 +1686,8 @@ class MainWindow(QMainWindow):
         )
         self.model_dims.refresh()
         held = getattr(self, "note_after_rebuild", "")
-        self.note_after_rebuild = ""
+        if not preview:
+            self.note_after_rebuild = ""
         if report.variable_error:
             self.status.setText(strings.VARIABLE_ERROR.format(reason=report.variable_error))
         elif report.variable_warnings:  # TR274
@@ -1690,16 +1696,22 @@ class MainWindow(QMainWindow):
             self.status.setText(strings.REBUILD_STOPPED)  # was "Rebuilt in" (D710)
         elif held:
             self.status.setText(held)  # a note that asks for something, kept (D708)
-        elif getattr(tab.session, "not_rebuilt", False):
+        elif tab.session.not_rebuilt:
             self.status.setText(strings.SHOWN_SAVED)  # D1106
+        elif preview:
+            self.status.setText(strings.SAVED_PREVIEW)
         else:
             from fdcad.ui.main_window.expected_values import status_suffix
 
             self.status.setText(
-                (change_text(report, tab) or strings.REBUILT.format(seconds=report.seconds))
+                (
+                    _failure_text(report, tab, previous_index)
+                    or change_text(report, tab)
+                    or strings.REBUILT.format(seconds=report.seconds)
+                )
                 + status_suffix(report)  # TR359
             )
-            announce(self.status)
+        announce(self.status)
         graph = getattr(self, "curvature_graph", None)
         if graph is not None:
             graph.refresh()
@@ -4145,6 +4157,41 @@ def _unused_blank(session: Any) -> bool:
     """True for the empty part made at start while it is untouched (D1033)."""
     unused = session.undo.count() == 0 and not session.is_dirty
     return bool(getattr(session, "auto_blank", False) and unused and session.path is None)
+
+
+def _failure_text(report: RebuildReport, tab: DocumentTab, previous_index: int) -> str:
+    """Name the failure even on a full build or when no solid was made (D2883)."""
+    from fdcad.core.features.base import FeatureState
+    from fdcad.ui.commands.document import ReplaceFeature, SetParam
+
+    session = tab.session
+    fid = report.failed_at
+    if fid is None:  # A sketch or reference can fail without a failed solid.
+        fid = next(
+            (key for key, result in report.results.items() if result.state is FeatureState.ERROR),
+            None,
+        )
+    if fid is None:
+        return ""
+    name = session.document.feature(fid).name
+    # A dirty tab can also be rebuilding unchanged inputs, or undoing a fix.
+    stack = session.undo
+    if stack.index() > previous_index:
+        command = stack.command(stack.index() - 1)
+        changed: set[str] = set()
+        if isinstance(command, SetParam) and command.before != command.after:
+            changed = {command.name}
+        elif isinstance(command, ReplaceFeature):
+            before, after = command.before.params, command.after.params
+            changed = {
+                key for key in before.keys() | after.keys() if before.get(key) != after.get(key)
+            }
+        if changed:
+            what = strings.RADIUS_CHANGED if changed == {"radius"} else strings.INPUT_CHANGED
+            return strings.EDIT_FAILED.format(name=name, what=what)
+    return strings.CHANGE_ERROR.format(name=name) + strings.REBUILD_TIME.format(
+        seconds=report.seconds
+    )
 
 
 def change_text(report: RebuildReport, tab: DocumentTab) -> str:

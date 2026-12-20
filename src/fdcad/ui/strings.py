@@ -279,6 +279,7 @@ FILTER_3MF = "3MF files (*.3mf)"
 READY = "Ready"
 REBUILDING = "Rebuilding {name} ({index} of {total})"
 REBUILT = "Rebuilt in {seconds:.2f} s"
+SAVED_PREVIEW = "Showing the saved shape while the part opens."
 #: The opened part is its saved solid, not rebuilt (D1106).
 SHOWN_SAVED = (
     "Opened the saved shape without rebuilding. Sketches and planes appear after a "
@@ -2696,9 +2697,13 @@ CHANGE_FACES_MORE = "{n} more faces"
 CHANGE_FACES_LESS = "{n} fewer faces"
 CHANGE_AND = ", "
 CHANGE_NONE = "{name} built; the solid did not change."
-# A failed feature leaves the part as it was. It used to read as CHANGE_NONE (D1041).
-CHANGE_ERROR = (
-    "{name} failed: the part is unchanged. Open the Errors tab for the reason and what to do."
+# The feature can fail even though the new inputs are in the document (D2883).
+CHANGE_ERROR = "{name} failed. Open the Errors tab for details."
+REBUILD_TIME = " Rebuild took {seconds:.2f} s."
+RADIUS_CHANGED = "The radius changed."
+INPUT_CHANGED = "An input changed."
+EDIT_FAILED = (
+    "{name} failed. {what} The solid is out of date. Open the Errors tab or undo the edit."
 )
 # Results that did not rebuild (TR352, D881)
 STALE_RESULTS = (
