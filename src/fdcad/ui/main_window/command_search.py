@@ -72,6 +72,8 @@ class CommandSearch(QLineEdit):
             label = action.text().replace("&", "")
             shortcut = action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
             item = QListWidgetItem(action.icon(), f"{label}    {shortcut}" if shortcut else label)
+            if not action.isEnabled():
+                item.setFlags(Qt.ItemFlag.NoItemFlags)
             tip = action.toolTip()
             if tip and tip != label:
                 item.setToolTip(tip)
@@ -106,6 +108,8 @@ class CommandSearch(QLineEdit):
         if not 0 <= index < len(self.matches):
             return False
         action = self.matches[index]
+        if not action.isEnabled():
+            return False
         self.clear()  # hides the list
         self.clearFocus()
         action.trigger()

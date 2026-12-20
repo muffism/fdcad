@@ -393,6 +393,8 @@ def test_relation_tags_and_ctrl_click_relations(qtbot: QtBot, window: MainWindow
     mode.relations_action.trigger()
 
     canvas.set_tool("point")
+    # Let the queued resize after switching tools land before mapping the first click.
+    qtbot.wait(1)
     click(qtbot, canvas, 5, 12)
     click(qtbot, canvas, 6, 25)
     canvas.set_tool(None)

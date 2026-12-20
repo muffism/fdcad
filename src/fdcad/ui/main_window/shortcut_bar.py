@@ -24,20 +24,23 @@ def _plain(text: str) -> str:
 def match_actions(
     text: str, actions: list[QAction], words: dict[int, str], limit: int = MAX_MATCHES
 ) -> list[QAction]:
-    """Enabled actions whose name or search words contain ``text``; names that start
-    with it first, then by name. Also used by the search box above the tabs."""
+    """Matching commands, with runnable commands first and part hints on the start page."""
     needle = text.strip().lower()
     if not needle:
         return []
     seen: set[int] = set()
     matches: list[QAction] = []
     for action in actions:
-        if id(action) in seen or not action.isEnabled() or not _plain(action.text()):
+        if not action.isEnabled() and not action.property("blockedForPart"):
+            continue
+        if id(action) in seen or not _plain(action.text()):
             continue
         if needle in _plain(action.text()) or needle in words.get(id(action), "").lower():
             seen.add(id(action))
             matches.append(action)
-    matches.sort(key=lambda a: (not _plain(a.text()).startswith(needle), _plain(a.text())))
+    matches.sort(
+        key=lambda a: (not a.isEnabled(), not _plain(a.text()).startswith(needle), _plain(a.text()))
+    )
     return matches[:limit]
 
 
@@ -51,6 +54,7 @@ def unavailable_matches(text: str, actions: list[QAction], words: dict[int, str]
         id(a)
         for a in actions
         if not a.isEnabled()
+        and not a.property("blockedForPart")
         and _plain(a.text())
         and (needle in _plain(a.text()) or needle in words.get(id(a), "").lower())
     }
@@ -71,6 +75,7 @@ class ShortcutBar(QMenu):
         #: Extra search words per action (by ``id``), from the shortcut editor (T14.7.2).
         self.words = words or {}
         self.setObjectName("shortcut_bar")
+        self.setToolTipsVisible(True)
         self.context = context
         self.all_actions = all_actions
         self.search = QLineEdit()
@@ -120,7 +125,7 @@ class ShortcutBar(QMenu):
         """Run the highlighted command, or the first listed one. False when none is listed."""
         current = self.activeAction()
         action = current if current in self.listed else (self.listed[0] if self.listed else None)
-        if action is None:
+        if action is None or not action.isEnabled():
             return False
         self.close()
         action.trigger()

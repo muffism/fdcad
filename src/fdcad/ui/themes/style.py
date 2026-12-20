@@ -120,6 +120,7 @@ QMenu {{
     background: {c.raised}; color: {c.text}; border: 1px solid {c.border_strong};
     border-radius: {r2}px; padding: {u}px;
 }}
+QMenu::item:disabled {{ color: {c.muted}; }}
 QMenu::separator {{ height: 1px; background: {c.border}; margin: {u}px {2 * u}px; }}
 
 QToolBar {{ background: {c.window}; border: none; spacing: {u}px; padding: 0; }}

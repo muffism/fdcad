@@ -224,3 +224,23 @@ def test_status_bar_has_a_top_border(
         bar = window.statusBar().grab().toImage()
         assert bar.pixelColor(bar.width() // 2, 0).name().upper() == c.border
         assert bar.pixelColor(bar.width() // 2, bar.height() // 2).name().upper() == c.window
+
+
+def test_disabled_menu_text_dims(themed: QApplication, qtbot: QtBot) -> None:
+    from PySide6.QtCore import QPoint
+    from PySide6.QtGui import QFontMetrics
+    from PySide6.QtWidgets import QMenu
+
+    theme.apply_theme(themed, Theme.DARK)
+    menu = QMenu()
+    qtbot.addWidget(menu)
+    if not QFontMetrics(menu.font()).inFontUcs4(ord("S")):
+        pytest.skip("No font glyphs on this offscreen platform")
+    action = menu.addAction("Sketch")
+    menu.popup(QPoint(50, 50))
+    qtbot.waitExposed(menu)
+    menu.setActiveAction(None)
+    rect = menu.actionGeometry(action)
+    normal = menu.grab(rect).toImage()
+    action.setEnabled(False)
+    assert menu.grab(rect).toImage() != normal

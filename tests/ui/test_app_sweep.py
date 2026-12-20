@@ -417,6 +417,7 @@ def test_every_command_tab_button_runs_a_swept_command(window: MainWindow) -> No
     """Every button and dropdown entry of every command tab is a window command with a
     handler, so the command sweep above runs it. Choosing a dropdown entry puts it on
     its button."""
+    tab = open_part(window, PLATE)
     known = {id(a): cid for cid, a in window.commands.actions.items()}
     tabs = window.command_tabs
     seen: set[str] = set()
@@ -434,16 +435,7 @@ def test_every_command_tab_button_runs_a_swept_command(window: MainWindow) -> No
                 menu = button.menu()
                 assert menu is not None and menu.actions() == actions
                 actions[-1].trigger()
-                settle_all(window)
+                settle(window, tab)
                 assert button.defaultAction() is actions[-1], actions[-1].text()
     assert len(seen) > 100
     assert seen <= set(window.commands.actions)
-
-
-def settle_all(window: MainWindow) -> None:
-    """Leave whatever a command opened when no part is open."""
-    mode = window.sketch_mode
-    if mode is not None and mode.picker.active:
-        mode.picker.cancel()
-    if window.panel is not None and window.panel.is_editing:
-        window.panel.reject()

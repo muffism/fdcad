@@ -64,7 +64,7 @@ from fdcad.ui import strings, strings_a11y, strings_extra
 from fdcad.ui import strings_feedback as feedback
 from fdcad.ui import strings_phase3 as text3
 from fdcad.ui.errors.message import show_error
-from fdcad.ui.main_window.actions import CommandActions
+from fdcad.ui.main_window.actions import PART_REQUIRED, CommandActions
 from fdcad.ui.main_window.phase4_features import PHASE4_INSERTS
 from fdcad.ui.main_window.view_bar import DISPLAY_STYLES
 from fdcad.ui.preferences.settings import Settings
@@ -872,6 +872,7 @@ class MainWindow(QMainWindow):
         self.appearance_tool = AppearanceTool(self)
         self._build_menus()
         self._build_command_tabs()
+        self._update_command_availability()
         self.tabs.currentChanged.connect(self._tab_changed)
         self.tabs.tabCloseRequested.connect(self.close_tab)
         self.autosave_timer.start(self.settings.autosave_minutes * 60_000)
@@ -915,6 +916,7 @@ class MainWindow(QMainWindow):
 
         file.addAction(a.add("file.save_image", lambda: save_image(self)))  # TR24
         export = file.addMenu(strings.MENU_EXPORT)
+        self._export_action = export.menuAction()
         self._action(export, strings.EXPORT_STEP, lambda: self.export("step"))
         self._action(export, strings.EXPORT_STL, lambda: self.export("stl"))
         self._action(export, strings.EXPORT_3MF, lambda: self.export("3mf"))
@@ -1599,6 +1601,18 @@ class MainWindow(QMainWindow):
             update_title(self, tab.session)  # name, unsaved mark, FDCAD (U9.3)
             self._update_unit_button()
 
+    def _update_command_availability(self) -> None:
+        opened = self.current is not None
+        if not self.commands.set_part_open(opened):
+            return
+        # The Export submenu also holds file formats without a command id.
+        self._export_action.setEnabled(opened)
+        self._export_action.setToolTip("" if opened else PART_REQUIRED)
+        for menu in self.menuBar().findChildren(QMenu):
+            menu.setToolTipsVisible(not opened)
+        if self.command_search.popup.isVisible():
+            self.command_search.refresh()
+
     def _tab_changed(self, _index: int) -> None:
         mode = self.sketch_mode
         leaving = mode is not None and mode.is_open and mode.tab is not self.current
@@ -1609,6 +1623,9 @@ class MainWindow(QMainWindow):
             self.tabs.blockSignals(False)
             return
         tab = self.current
+        if mode is not None and mode.picker.active and mode.picker.tab is not tab:
+            mode.picker.cancel()
+        self._update_command_availability()
         session = tab.session if tab else None
         if tab is not None:
             self.undo_group.setActiveStack(tab.session.undo)

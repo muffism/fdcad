@@ -15,6 +15,37 @@ from fdcad.ui.preferences.settings import Settings
 #: How many commands the Recent Commands menu lists.
 RECENT_COUNT = 5
 
+PART_REQUIRED = "Open or create a part first."
+
+
+def _needs_part(cid: str) -> bool:
+    # These start parts, change preferences or control the window itself.
+    if cid in {
+        "file.new",
+        "file.open",
+        "file.open_view_only",
+        "sketch.snap_options",
+        "print.fit_calibration",
+        "print.keep_fit",
+        "graph.editor",
+        "tree.flat",
+        "view.perspective",
+        "view.temporary_axes",
+        "view.show_origins",
+        "view.show_sketches",
+        "view.all_dimensions",
+        "view.sketch_relations",
+        "view.curvature_combs",
+        "select.paint",
+        "select.lasso",
+        "edit.undo",
+        "edit.redo",  # managed by the undo group
+    }:
+        return False
+    if cid.startswith("ui."):
+        return cid in {"ui.next_part", "ui.previous_part", "ui.context_menu", "ui.confirm_corner"}
+    return not cid.startswith(("help.", "select.filter", "select.only_"))
+
 
 class CommandActions:
     """One QAction per command id. Shortcuts come from the defaults plus the user's changes."""
@@ -24,6 +55,7 @@ class CommandActions:
         self.settings = settings
         self.shortcuts = ShortcutMap(settings.shortcut_overrides, mac=sys.platform == "darwin")
         self.actions: dict[str, QAction] = {}
+        self._part_open = True
         self.last: str | None = None
         #: Repeatable commands run lately, newest first (Recent Commands menu, T9.1).
         self.recent: list[str] = []
@@ -72,6 +104,38 @@ class CommandActions:
         self.shortcuts = ShortcutMap(self.settings.shortcut_overrides, mac=sys.platform == "darwin")
         for cid in self.actions:
             self._apply(cid)
+
+    def set_part_open(self, opened: bool) -> bool:
+        """Block part commands on the start page. Return True when availability changed."""
+        if self._part_open == opened:
+            return False
+        self._part_open = opened
+        for cid, action in self.actions.items():
+            if not _needs_part(cid):
+                continue
+            # A sketch-only tool, for example, can already be disabled when the part closes.
+            if opened and not action.property("blockedForPart"):
+                continue
+            if not opened and not action.isEnabled():
+                continue
+            action.setProperty("blockedForPart", not opened)
+            action.setEnabled(opened)
+            self.update_tip(cid)
+        return True
+
+    def update_tip(self, cid: str) -> None:
+        """Keep the command description, current shortcut and reason it cannot run together."""
+        from fdcad.ui import strings
+        from fdcad.ui.command_tabs.ribbon import tooltip
+
+        action = self.actions[cid]
+        tip = tooltip(cid, BY_ID[cid].label, self.shortcuts.keys(cid))
+        status = strings.TOOLTIP_TEXT.get(cid, "")
+        if action.property("blockedForPart"):
+            tip += f"<br><b>{PART_REQUIRED}</b>"
+            status = PART_REQUIRED
+        action.setToolTip(tip)
+        action.setStatusTip(status)
 
     def trigger(self, cid: str) -> bool:
         """Run a command by id. Returns False when it does not exist or is disabled."""
