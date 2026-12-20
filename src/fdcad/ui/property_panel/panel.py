@@ -22,7 +22,7 @@ import math
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QKeyEvent
+from PySide6.QtGui import QFocusEvent, QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractButton,
     QCheckBox,
@@ -374,6 +374,9 @@ class PropertyPanel(QWidget):
         self.tab_bar_box.hide()
         layout.addWidget(self.tab_bar_box)
         self.groups_scroll = scroll
+        self._opening = QTimer(self)
+        self._opening.setSingleShot(True)
+        self._opening.timeout.connect(self._show_initial_field)
         self.page_tabs: PanelTabs | None = None
         self._tab_of: dict[str, str] = {}
         self._other_tab = ""
@@ -447,12 +450,32 @@ class PropertyPanel(QWidget):
         self.setEnabled(True)
         self.started.emit()
         self._changed()
-        first = self.values.get(self.active_param)
-        if first is None and self.form is not None:
-            first = self.form.fields.get(self.active_param)
+        first = self._active_field()
         if first is not None:
             first.edit.setFocus()
             first.edit.selectAll()
+        # The window queues a width fit on started. Let it place the rows first.
+        self._opening.start(0)
+
+    def _active_field(self) -> ValueField | None:
+        field = self.values.get(self.active_param)
+        if field is None and self.form is not None:
+            field = self.form.fields.get(self.active_param)
+        if field is None or not field.edit.isVisibleTo(self) or not field.edit.isEnabled():
+            return None
+        return field
+
+    def _show_initial_field(self) -> None:
+        """Start at the first group, scrolling only as far as the active field needs."""
+        scroll = self.groups_scroll
+        scroll.verticalScrollBar().setValue(0)
+        scroll.horizontalScrollBar().setValue(0)
+        self._reveal_active_field()
+
+    def _reveal_active_field(self) -> None:
+        field = self._active_field()
+        if field is not None:
+            self.groups_scroll.ensureWidgetVisible(field)
 
     def align_columns(self) -> int:
         """One label column for the whole panel (D2742): the fields of every row, in
@@ -487,6 +510,7 @@ class PropertyPanel(QWidget):
         group.form.addRow(self.presets_box)
 
     def _clear(self) -> None:
+        self._opening.stop()
         for group in self.groups.values():
             self.groups_layout.removeWidget(group)
             group.hide()  # out of the label column at once (D2742), deleted a turn later
@@ -585,6 +609,7 @@ class PropertyPanel(QWidget):
         return True
 
     def _tab_changed(self, _key: str) -> None:
+        self._opening.stop()
         self.groups_scroll.verticalScrollBar().setValue(0)  # a new page starts at its top
         self.align_columns()
 
@@ -1200,6 +1225,12 @@ class PropertyPanel(QWidget):
             name = watched.property("param_name")
             if isinstance(name, str):
                 self._set_active(name)
+                # Qt reveals only the text box when tabbing between rows.
+                if isinstance(event, QFocusEvent) and event.reason() in (
+                    Qt.FocusReason.TabFocusReason,
+                    Qt.FocusReason.BacktabFocusReason,
+                ):
+                    self._reveal_active_field()
         return super().eventFilter(watched, event)
 
     def ask_value_name(self, target: str, name: str | None = None) -> str:
