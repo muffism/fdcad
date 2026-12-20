@@ -88,6 +88,19 @@ def _mib(text: str) -> float:
         return -1.0
 
 
+def unlock_frame_rate() -> None:
+    """Disable the screen's frame lock for views created by this measurement process."""
+    from fdcad.ui.viewport.widget import ViewportWidget
+
+    start_view = ViewportWidget._init_view
+
+    def unlocked(self: Any) -> None:
+        self._driver.ChangeOptions().swapInterval = 0
+        start_view(self)
+
+    ViewportWidget._init_view = unlocked  # type: ignore[method-assign]
+
+
 def child(args: argparse.Namespace) -> int:
     """One setting: open the part, turn the view, print one line of JSON."""
     os.environ.pop("QT_QPA_PLATFORM", None)
@@ -105,19 +118,11 @@ def child(args: argparse.Namespace) -> int:
     from fdcad.ui.main_window.window import MainWindow
     from fdcad.ui.preferences.settings import Settings
     from fdcad.ui.viewport import look
-    from fdcad.ui.viewport.widget import ViewportWidget
 
     samples = int(args.samples)
     look.msaa_samples = lambda *_a, **_k: samples  # type: ignore[assignment]
 
-    start_view = ViewportWidget._init_view
-
-    def unlocked(self: Any) -> None:
-        # Without the screen's frame lock a frame takes as long as it takes to draw.
-        self._driver.ChangeOptions().swapInterval = 0
-        start_view(self)
-
-    ViewportWidget._init_view = unlocked  # type: ignore[method-assign]
+    unlock_frame_rate()
 
     app = QApplication(sys.argv)
     settings = Settings(QSettings(str(scratch / "prefs.ini"), QSettings.Format.IniFormat))
