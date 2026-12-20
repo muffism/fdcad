@@ -130,3 +130,31 @@ def test_edit_feature_opens_the_fillet_form(qtbot: QtBot, window: MainWindow) ->
     window.edit_feature(fid)
     assert panel.form is not None and panel.form.items.names()
     panel.reject()
+
+
+def test_enclosure_reduction_builds_all_four_corners_and_undo_restores_failure(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    from fdcad.core.io import fdef
+
+    doc = fdef.load(Path(__file__).parents[2] / "samples" / "enclosure.fdprt")
+    corner = next(f for f in doc.features if f.type == "fillet")
+    assert len(corner.refs["edges"]) == 4
+    original = Param("100", 100.0)
+    corner.params["radius"] = original
+    session = DocumentSession(doc, None, window)
+    with qtbot.waitSignal(session.rebuilt, timeout=20000):
+        window.add_session(session)
+    assert session.report is not None and session.report.failed_at == corner.id
+    issue = session.report.results[corner.id].issues[0]
+    reduce = next(f for f in issue.fixes if f.action == "set_param")
+    assert doc.feature(corner.id).params["radius"] == original
+    with qtbot.waitSignal(session.rebuilt, timeout=20000):
+        window.apply_fix(corner.id, reduce)
+    assert session.report.results[corner.id].state is FeatureState.OK
+    radius = doc.feature(corner.id).params["radius"]
+    assert isinstance(radius, Param) and radius.value == reduce.data["value"]
+    with qtbot.waitSignal(session.rebuilt, timeout=20000):
+        session.undo.undo()
+    assert doc.feature(corner.id).params["radius"] == original
+    assert session.report.failed_at == corner.id

@@ -4246,3 +4246,7 @@ Reason: The panel shares one scroll area across features. Giving a text box focu
 D2881: Keep warnings about a failed earlier feature in the rebuild report (2026-12-20). Feature history skips `not_rebuilt` warnings on write and read. The engine also removes old copies when reusing a result in memory. It then marks later solid features from the first failure in the current rebuild (D881). Other issues and their fixes stay with the feature. The part and cache formats stay the same.
 Status: Decided
 Reason: A feature can reuse the same solid after a different feature fails or the failure clears. Saving the warning with that solid kept the old cause and added another warning on each reopen.
+
+D2882: Check a smaller fillet radius on the whole selection before offering it (2026-12-20). The rebuild worker tries the rounded value the fix will enter in the part's units. It checks all picked edges together and checks Edges to Keep. If the rounds interfere, it halves the limit and tries again within the four second budget and the one sixteenth floor (D1043). Meeting rounds still share one limit (D2680). If no value passes in time, the error tells the user how to edit the fillet. The check covers this fillet only. Applying the fix remains one undoable edit.
+Status: Decided
+Reason: At 500 mm each corner of the enclosure allowed 57.4 mm on its own, but all four failed together at that radius. Even a limit found on all edges can fail after rounding.

@@ -43,8 +43,8 @@ Face roles: ``fillet/<edge name>`` for the face that rounds a picked edge, and
 ``corner/face#k`` for corner blends where fillets meet.
 
 Before the result is used every edge is checked. When some edges fail, the
-feature stops with a list of them, the largest radius each allows, and two
-fixes for the user to click: fillet the rest, or use the largest radius.
+feature lists them and offers a smaller radius only after trying the rounded
+value on the whole selection.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ from typing import Any
 
 from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
 from OCP.collections import Array1_gp_Pnt2d
-from OCP.gp import gp_Pnt2d
+from OCP.gp import gp_Pnt, gp_Pnt2d
 from OCP.TopAbs import TopAbs_FACE
 from OCP.TopoDS import TopoDS, TopoDS_Edge, TopoDS_Face
 
@@ -111,7 +111,7 @@ from fdcad.core.features.modify import (
 from fdcad.core.features.solids import breaks_solid, check_result, is_valid
 from fdcad.core.naming.names import NamedFace, NamedShape, carry, restrict
 from fdcad.core.occ import shape_list
-from fdcad.core.units import Kind
+from fdcad.core.units import Kind, UnitSystem
 
 MAX_CONTROL_POINTS = 5
 FILLET_TYPES = ("constant", "variable", "face", "full_round")
@@ -490,6 +490,7 @@ def meeting_limit(
     law_of: Callable[[Item], RadiusLaw],
     left_out: list[Item],
     together: set[int],
+    deadline: float,
 ) -> tuple[set[int], float] | None:
     """When edges that round alone fail together because their rounds meet: the ids
     of the kept edges they meet, and the largest radius at which every edge rounds
@@ -506,10 +507,16 @@ def meeting_limit(
 
     def meet(a: Item, b: Item) -> bool:
         nonlocal trials
+        if time.perf_counter() >= deadline:
+            trials = _PAIR_TRIALS
+            return False
         trials += 1
         if round_edges(fid, body, [a, b], law_of) is not None:
             return False
-        return round_edges(fid, body, [a, b], _scaled(law_of, _LARGER)) is None
+        return (
+            time.perf_counter() < deadline
+            and round_edges(fid, body, [a, b], _scaled(law_of, _LARGER)) is None
+        )
 
     partners: set[int] = set()
     for k in kept:
@@ -524,7 +531,7 @@ def meeting_limit(
     low, high, best = 0.0, 1.0, None
     for _ in range(_SEARCH_STEPS):
         share = (low + high) / 2
-        if share < SMALLEST_SHARE:
+        if share < SMALLEST_SHARE or time.perf_counter() >= deadline:
             break
         if round_edges(fid, body, items, _scaled(law_of, share)) is not None:
             best, low = share, share
@@ -559,6 +566,45 @@ def no_radius(feature: Feature, items: list[Item], law_of: Callable[[Item], Radi
         )
 
 
+def _candidate(limit: float, units: UnitSystem) -> float:
+    """The radius after rounding and entering the fix in the part's units (D2882)."""
+    value = _round_down(limit)
+    # Match the four significant digits in fixes._typed and the fillet form.
+    if units is UnitSystem.IN:
+        return float(f"{value / 25.4:.4g}") * 25.4
+    return float(f"{value:g}")
+
+
+def _verified_radius(
+    feature: Feature,
+    body: NamedShape,
+    items: list[Item],
+    limit: float,
+    units: UnitSystem,
+    points: list[tuple[str, gp_Pnt]],
+    deadline: float,
+) -> float | None:
+    """Try the rounded limit on all picks, halving if the rounds interfere (D2882)."""
+    from fdcad.core.features.fillet_limits import swallowed
+
+    wanted = length(feature, "radius", "radius")
+    for _ in range(_SEARCH_STEPS):
+        value = _candidate(limit, units)
+        if not wanted * SMALLEST_SHARE <= value < wanted or time.perf_counter() >= deadline:
+            break
+
+        def law(item: Item, r: float = value) -> RadiusLaw:
+            return radius_law(feature, item, r)
+
+        result = round_edges(feature.id, body, items, law)
+        if result is not None and not swallowed(result, points):
+            if time.perf_counter() >= deadline:
+                return None
+            return value
+        limit /= 2
+    return None
+
+
 def pinpoint(
     feature: Feature,
     body: NamedShape,
@@ -566,10 +612,13 @@ def pinpoint(
     law_of: Callable[[Item], RadiusLaw],
     radius_param: str,
     can_skip: bool = True,
+    *,
+    units: UnitSystem = UnitSystem.MM,
+    points: list[tuple[str, gp_Pnt]] | None = None,
 ) -> PartialResultError:
     """Find the failing edges and build the result with the rest (PLAN 5A item 5)."""
     fid, owner = feature.id, feature.name
-    started = time.perf_counter()
+    deadline = time.perf_counter() + EXTRAS_SECONDS
     checks = check_edges(fid, body, items, law_of)
     place = {id(i): n for n, i in enumerate(items, 1)}
     failed = [(i, c) for i, c in zip(items, checks, strict=True) if not c.ok]
@@ -592,14 +641,14 @@ def pinpoint(
     left_out = [i for i, _c in failed]  # the edges the partial result leaves out
     skipped = [c.name for _i, c in failed]
     helped: list[Fix] = []
-    if can_skip and time.perf_counter() - started < EXTRAS_SECONDS:
+    if can_skip and time.perf_counter() < deadline:
         from fdcad.core.features.fillet_help import ways
 
         helped = ways(feature, body, items, law_of)  # TR346 (D1405)
     met = None
-    # After the other ways, which keep the radius, so a slow part still gets those.
-    if together and radius_param and time.perf_counter() - started < EXTRAS_SECONDS:
-        met = meeting_limit(fid, body, items, law_of, left_out, together)  # audit E8 (D2680)
+    # After the other ways, which keep the radius, so a slow part still gets those (D2680).
+    if together and radius_param and time.perf_counter() < deadline:
+        met = meeting_limit(fid, body, items, law_of, left_out, together, deadline)
         if met is not None:
             partners, largest = met
             failed = [
@@ -608,16 +657,22 @@ def pinpoint(
                 if id(i) in partners or any(i is f for f, _c in failed)
             ]
             together.clear()
+    limits = [c.largest for _i, c in failed if c.largest is not None]
+    value = None
+    if limits and len(limits) == len(failed) and radius_param:
+        value = _verified_radius(feature, body, items, min(limits), units, points or [], deadline)
     names = [c.name for _i, c in failed]
     details: list[str] = []
     for item, c in failed:
         # Each edge by its own place in the list: two picked edges can share a name
         # (D1043), and the pieces of one split edge are named once.
         words = edge_words(item, place[id(item)])
-        if c.largest is not None:
-            # The same safe value the Reduce fix offers: the raw limit read 9.96 mm beside a
-            # 9.76 mm button (audit E item 8, D746).
-            words = f"{words} (largest radius {_round_down(c.largest):g} mm)"
+        if c.largest is not None and (not radius_param or value is not None):
+            if value is not None and value != _candidate(c.largest, units):
+                words = f"{words} (rounds at {value:g} mm)"
+            else:
+                shown = value if value is not None else _round_down(c.largest)
+                words = f"{words} (largest radius {shown:g} mm)"
         elif id(item) in together:
             words = f"{words} (rounds on its own)"
         if words not in details:
@@ -634,9 +689,7 @@ def pinpoint(
                 skip,
             )
         )
-    limits = [c.largest for _i, c in failed if c.largest is not None]
-    if limits and len(limits) == len(failed) and radius_param:
-        value = _round_down(min(limits))
+    if value is not None:
         fixes.append(
             Fix(
                 f"Reduce the radius to {value:g} mm",
@@ -645,7 +698,7 @@ def pinpoint(
             )
         )
     fixes.extend(helped)
-    if can_skip and time.perf_counter() - started < EXTRAS_SECONDS:
+    if can_skip and time.perf_counter() < deadline:
         from fdcad.core.features.fillet_limit_areas import limit_fix
 
         failing_items = [i for i, _c in failed]
@@ -655,20 +708,27 @@ def pinpoint(
     if failed and all(id(i) in together for i, _c in failed):
         cause = (
             "Each of these edges rounds on its own, but the kernel cannot round them "
-            "together with the others in one fillet. Use a fix to round them as separate "
-            "fillets, or fillet the other edges and leave these out."
+            "together with the others in one fillet."
+        )
+        advice = (
+            "Use a fix to round them as separate fillets, or fillet the other edges "
+            "and leave these out."
         )
     elif met is not None:
-        cause = (
-            "At this radius the rounds of these edges run into each other. Reduce the "
-            "radius, or fillet some of these edges and leave the others out."
-        )
+        cause = "At this radius the rounds of these edges run into each other."
+        advice = "Reduce the radius, or fillet some of these edges and leave the others out."
     else:
         cause = (
             "The radius is larger than the faces next to these edges allow, or the edges "
-            "are too short. Reduce the radius, or fillet the other edges and leave these out."
+            "are too short."
         )
-    message = f"{owner} failed on {len(names)} of {len(items)} edges: {', '.join(details)}. {cause}"
+        advice = "Reduce the radius, or fillet the other edges and leave these out."
+    if radius_param and value is None:
+        advice = "Edit the fillet and enter a smaller radius, or select fewer edges."
+    message = (
+        f"{owner} failed on {len(names)} of {len(items)} edges: {', '.join(details)}. "
+        f"{cause} {advice}"
+    )
     return PartialResultError(message, partial, names, fixes)
 
 
@@ -726,33 +786,47 @@ class Fillet(FeatureType):
         from fdcad.core.features import fillet_limits as limits
 
         points, kept_issues = limits.kept_points(feature, ctx)
-        result, issues = self._round_core(feature, ctx)
+        result, issues = self._round_core(feature, ctx, points)
         if not points:
             return result, issues
         lost = limits.swallowed(result, points)
         if not lost:
             return result, issues + kept_issues
-        largest = None
+        value = None
         radius = feature.params.get("radius")
         plain = feature.params.get("fillet_type", "constant") == "constant" and (
             feature.params.get("multiple_radius") is not True
         )
         if plain and isinstance(radius, Param):
+            deadline = time.perf_counter() + EXTRAS_SECONDS
 
             def build(r: float) -> NamedShape | None:
                 import copy
 
+                if r < radius.value * SMALLEST_SHARE or time.perf_counter() >= deadline:
+                    return None
                 trial = copy.deepcopy(feature)
                 trial.params["radius"] = Param(f"{r:g}", r)
                 try:
-                    return self._round_core(trial, ctx)[0]
+                    return self._round_core(trial, ctx, points=None)[0]
                 except FeatureError:
                     return None
 
             largest = limits.largest_keeping(build, points, radius.value)
-        raise limits.keep_error(feature, lost, largest)
+            if largest is not None:
+                candidate = _candidate(largest, ctx.document.units)
+                trial = build(candidate)
+                if (
+                    trial is not None
+                    and not limits.swallowed(trial, points)
+                    and time.perf_counter() < deadline
+                ):
+                    value = candidate
+        raise limits.keep_error(feature, lost, value)
 
-    def _round_core(self, feature: Feature, ctx: BuildContext) -> tuple[NamedShape, list[Issue]]:
+    def _round_core(
+        self, feature: Feature, ctx: BuildContext, points: list[tuple[str, gp_Pnt]] | None
+    ) -> tuple[NamedShape, list[Issue]]:
         body = require_body(feature, ctx)
         if feature.params.get("fillet_type") == "full_round":
             rounded, found, _tool = full_round(feature, ctx)
@@ -822,11 +896,22 @@ class Fillet(FeatureType):
         if result is None and constant and method_of(feature) == "radius":
             result = self._overflow(feature, body, items, law_of)  # D1041
         if result is None:
+            if points is None:  # A trial for Edges to Keep must not start another fix search.
+                raise FeatureError(f"{feature.name}: the trial radius failed.")
             kind = feature.params.get("fillet_type", "constant")
             plain = kind != "variable" and feature.params.get("multiple_radius") is not True
             plain = plain and method_of(feature) == "radius"
             radius_param = "radius" if plain else ""
-            raise pinpoint(feature, body, items, law_of, radius_param, kind != "face")
+            raise pinpoint(
+                feature,
+                body,
+                items,
+                law_of,
+                radius_param,
+                kind != "face",
+                units=ctx.document.units,
+                points=points,
+            )
         return result, issues
 
     def _overflow(

@@ -118,3 +118,115 @@ def test_the_gearbox_boss_roots_at_a_slightly_larger_draft() -> None:
     labels = [f.label for f in issue.fixes]
     assert "Fillet each chain as its own feature (2 fillets)" in labels, labels
     assert "Reduce the radius to 1.82 mm" in labels
+
+
+def test_enclosure_corners_have_no_common_radius_above_a_sixteenth() -> None:
+    doc = fdef.load(Path(__file__).parents[3] / "samples" / "enclosure.fdprt")
+    corner = next(f for f in doc.features if f.type == "fillet")
+    corner.params["radius"] = Param("500", 500.0)
+    issue = rebuild(doc)[corner.id].issues[0]
+    assert "failed on 4 of 4 edges" in issue.message
+    assert not any(f.action == "set_param" for f in issue.fixes)
+    assert "57.4" not in issue.message
+    assert "Edit the fillet" in issue.message
+
+
+@pytest.mark.parametrize("meeting", [False, True])
+def test_recheck_the_rounded_radius_even_when_the_raw_limit_built(
+    monkeypatch: pytest.MonkeyPatch, meeting: bool
+) -> None:
+    from fdcad.core.features.fixes import fixed_feature
+
+    doc, ext = plate()
+    b = body(rebuild(doc), ext)
+    edges = _corner_edges(b) if meeting else top_edges(b, ext)[:1]
+    fid = add_fillet(doc, 30.0 if meeting else 12.0, edges=[reference_for(b, e) for e in edges])
+    original = rebuild(doc)[fid].issues[0]
+    rejected = next(f.data["value"] for f in original.fixes if f.action == "set_param")
+    real = fillet.round_edges
+    tried = []
+
+    def refuse_rounded(fid: str, b: NamedShape, items: list[Any], law: Any) -> NamedShape | None:
+        if len(items) == len(edges) and law(items[0])[0][1] == rejected:
+            tried.append(rejected)
+            return None
+        return real(fid, b, items, law)
+
+    monkeypatch.setattr(fillet, "round_edges", refuse_rounded)
+    issue = rebuild(doc)[fid].issues[0]
+    assert tried
+    for fix in issue.fixes:
+        if fix.action == "set_param":
+            assert fix.data["value"] != rejected
+            fixed = fixed_feature(doc, fid, fix)
+            assert fixed is not None
+            doc.features[-1] = fixed
+            assert rebuild(doc)[fid].state is FeatureState.OK
+            return
+    assert "Edit the fillet" in issue.message
+
+
+def test_no_unchecked_reduction_after_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    doc, ext = plate()
+    b = body(rebuild(doc), ext)
+    fid = add_fillet(doc, 12.0, edges=[reference_for(b, top_edges(b, ext)[0])])
+    monkeypatch.setattr(fillet, "EXTRAS_SECONDS", 0.0)
+    issue = rebuild(doc)[fid].issues[0]
+    assert not any(f.action == "set_param" for f in issue.fixes)
+    assert "Edit the fillet" in issue.message
+
+
+def test_a_reduction_must_also_preserve_edges_to_keep() -> None:
+    doc, ext = plate()
+    b = body(rebuild(doc), ext)
+    ref = reference_for(b, top_edges(b, ext)[0])
+    fid = add_fillet(doc, 12.0, edges=[ref], keep_edges=[ref])
+    issue = rebuild(doc)[fid].issues[0]
+    assert not any(f.action == "set_param" for f in issue.fixes)
+
+
+def test_reduction_matches_the_value_entered_in_inches() -> None:
+    from fdcad.core.features.fixes import fixed_feature
+    from fdcad.core.units import UnitSystem
+
+    doc, ext = plate()
+    b = body(rebuild(doc), ext)
+    fid = add_fillet(doc, 12.0, edges=[reference_for(b, top_edges(b, ext)[0])])
+    doc.units = UnitSystem.IN
+    doc.feature(ext).params["depth"] = Param("10 mm", 10.0)
+    doc.feature(fid).params["radius"] = Param("12 mm", 12.0)
+    issue = rebuild(doc)[fid].issues[0]
+    reduce = next(f for f in issue.fixes if f.action == "set_param")
+    fixed = fixed_feature(doc, fid, reduce)
+    assert fixed is not None
+    radius = fixed.params["radius"]
+    assert isinstance(radius, Param) and float(radius.expr) * 25.4 == reduce.data["value"]
+    doc.features[-1] = fixed
+    assert rebuild(doc)[fid].state is FeatureState.OK
+
+
+def test_timeout_during_the_first_combined_trial_stops_the_search(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    doc, ext = plate()
+    b = body(rebuild(doc), ext)
+    refs = [reference_for(b, e) for e in _corner_edges(b)]
+    fid = add_fillet(doc, 60.0, edges=refs)
+    real = fillet.round_edges
+    trials: list[float] = []
+    monkeypatch.setattr(
+        fillet, "time", SimpleNamespace(perf_counter=lambda: 5.0 if trials else 0.0)
+    )
+
+    def counted(fid: str, b: NamedShape, items: list[Any], law: Any) -> NamedShape | None:
+        radius = law(items[0])[0][1]
+        if len(items) == 4 and radius < 60.0:
+            trials.append(radius)
+        return real(fid, b, items, law)
+
+    monkeypatch.setattr(fillet, "round_edges", counted)
+    issue = rebuild(doc)[fid].issues[0]
+    assert len(trials) == 1
+    assert not any(f.action == "set_param" for f in issue.fixes)
