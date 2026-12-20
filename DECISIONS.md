@@ -4266,3 +4266,7 @@ Reason: Qt sorted warnings ahead of errors when sorting was enabled. Row numbers
 D2886: Disable commands that need a part while the start page is showing (2026-12-20). Use the same action for buttons, menus, shortcuts, right drags, search and Repeat. Keep Q, search and settings for future parts such as Perspective (D747) available. List commands that can run first and show dimmed part commands with a hint to open or create a part. Opening a part restores only the actions disabled for this reason. Leaving a part cancels a pending plane pick. Keep the last command and Recent Commands across parts.
 Status: Decided
 Reason: Sketch and Extruded Boss entered the history before their handlers found there was no part. Checking availability on the shared action keeps the original shortcuts (D13) and the selection rules for starting a feature (W2).
+
+D2887: Check Mac dialog shutdown after panel presets (2026-12-20). The Mac CI and release jobs each run the preset tests followed by four cycles of Preferences and sketch relation selection. Each cycle checks that Qt deletes the dialog, both shortcut lists and the sketch relation list. Run the pair of files in three fresh processes so a crash during shutdown fails the job too. Any reproduced crash blocks release. Keep the D2811 exclusions in the width sweep pending repeated clean Mac exits.
+Status: Decided
+Reason: The Mac crashes were intermittent and depended on which tests ran first (IDEAS 85). The release runner saw failures when CI passed. Exercise both paths before changing how the lists own their items.
