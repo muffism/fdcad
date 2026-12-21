@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QStyle,
+    QTabBar,
     QVBoxLayout,
     QWidget,
 )
@@ -544,6 +545,12 @@ class PropertyPanel(QWidget):
                 self.groups_layout.removeWidget(page)
             self.page_tabs.discard()
             self.page_tabs = None
+        elif self.tab_bar_layout.count():  # a form's own tab bar (D2892)
+            item = self.tab_bar_layout.takeAt(0)
+            bar = item.widget() if item is not None else None
+            if bar is not None:
+                bar.hide()
+                bar.deleteLater()
         self._tab_of, self._other_tab = {}, ""
         self.tab_bar_box.hide()
         self.sketch_box = QComboBox()
@@ -599,6 +606,12 @@ class PropertyPanel(QWidget):
             self.groups_layout.insertWidget(self.groups_layout.count() - 1, group)
         return group
 
+    def use_tab_bar(self, bar: QTabBar) -> None:
+        """Keep the tabs above the scrolling groups, even on forms without pages."""
+        self.tab_bar_layout.addWidget(bar)
+        self.tab_bar_box.show()
+        bar.currentChanged.connect(self._tab_changed)
+
     def use_tabs(
         self, tabs: list[tuple[str, str, str]], where: dict[str, str], other: str
     ) -> PanelTabs:
@@ -612,15 +625,13 @@ class PropertyPanel(QWidget):
 
         self.page_tabs = PanelTabs(tabs, self)
         self._tab_of, self._other_tab = dict(where), other
-        self.tab_bar_layout.addWidget(self.page_tabs.bar)
-        self.tab_bar_box.show()
+        self.use_tab_bar(self.page_tabs.bar)
         index = self.groups_layout.count() - 1
         if self.form is not None:
             index = max(0, self.groups_layout.indexOf(self.form.check))
         for page in self.page_tabs.pages.values():
             self.groups_layout.insertWidget(index, page)
             index += 1
-        self.page_tabs.changed.connect(self._tab_changed)
         return self.page_tabs
 
     def _on_tab(self, key: str, group: Group) -> bool:
@@ -630,7 +641,7 @@ class PropertyPanel(QWidget):
         self.page_tabs.add(self._tab_of.get(key, self._other_tab), group)
         return True
 
-    def _tab_changed(self, _key: str) -> None:
+    def _tab_changed(self) -> None:
         self._opening.stop()
         self.groups_scroll.verticalScrollBar().setValue(0)  # a new page starts at its top
         self.align_columns()

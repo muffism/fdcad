@@ -133,12 +133,11 @@ class PickBox(QWidget):
         self.list.setObjectName("pick_box")
         self.list.setToolTip(spec.tip)
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        rows = 4 if spec.multiple else 1
-        self.list.setFixedHeight(self.list.fontMetrics().height() * (rows + 1) + 8)
-        self._rows = rows
+        self._grow()
         pick_menu(self.list, self.remove_selected, self.clear_all)  # TR206
         self.list.model().rowsInserted.connect(lambda *_a: self._grow())
         self.list.model().rowsRemoved.connect(lambda *_a: self._grow())
+        self.list.model().modelReset.connect(self._grow)  # clear() resets the model
         self.list.installEventFilter(self)
         self.list.itemSelectionChanged.connect(self._selection)
         layout.addWidget(self.list)
@@ -199,8 +198,10 @@ class PickBox(QWidget):
         self.changed.emit()
 
     def _grow(self) -> None:
-        if self.spec.multiple:
-            grow(self.list, self._rows, 10)  # the box grows with its list (TR206)
+        if self.spec.multiple and self.list.count():
+            grow(self.list, 4, 10)  # keep room for more picks (D861)
+        else:
+            grow(self.list, 1, 1)
 
     def clear_all(self) -> None:
         """Clear Selections: remove every pick."""

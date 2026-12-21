@@ -528,8 +528,7 @@ class HoleForm(SpecForm):
         self.tabs.addTab(text.TAB_TYPE)
         self.tabs.addTab(text.TAB_POSITIONS)
         self.tabs.currentChanged.connect(lambda _i: self._changed())
-        holder = self.group("tabs", text.GROUP_HOLE, T["hole_type"])
-        holder.form.addRow(self.tabs)
+        self.panel.use_tab_bar(self.tabs)
         self.own_points: list[tuple[float, float]] = []
         data = self.feature.data.get("positions")
         if isinstance(data, dict):

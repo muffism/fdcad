@@ -719,6 +719,9 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Changed
 
+- The Hole Tool keeps Type and Positions above the fields as you scroll (D2892).
+- Empty pick lists in patterns and body tools take one row. They expand on the first pick (D2892).
+- Show Me and Turn off hints each stay on one line when a panel hint wraps (D2892).
 - Command tabs show an arrow on each side with more tools. Click it to move one group at a time. Tab and Shift+Tab bring the whole focused tool into view (D2891).
 - Extrude labels Depth, Depth 2, End scale and Offset. Sweep labels Start scale and End scale. Sweep and Loft both label Show section (D2890).
 - Welcome explains how to start a part and finish a sketch. It also shows where to find the left panel tabs and what the Errors badge counts (D2884).
