@@ -33,7 +33,7 @@ All colours live in `src/fdcad/ui/themes/theme.py`. Widgets never write a colour
 
 ## 3. Shape and layout
 
-1. **Command tabs.** The chosen tab is a raised pill. The tools sit on one rounded card that floats on the window colour. Main tools are large with the label under the icon. Small tools flow into balanced columns of at most four rows, each row 24 px, in the order `docs/RIBBON_SPEC.md` lists them. Each column fills from the top and the block of columns is centred beside the large tools.
+1. **Command tabs.** The chosen tab is a raised pill. The tools sit on one rounded card that floats on the window colour. Main tools are large with the label under the icon. Small tools flow into balanced columns of at most four rows, each row 24 px, in the order `docs/RIBBON_SPEC.md` lists them. Each column fills from the top and the block of columns is centred beside the large tools. Each edge with more tools beyond it shows an arrow button. It is 24 px wide by default and grows with Large Controls. Check that the whole tool comes into view when it gets keyboard focus (D2891).
 2. **Left panel.** Flat, one colour from its tab row to the bottom. The chosen tab is a tinted pill.
 3. **Document tabs.** The chosen part's tab joins the view under it, with a cobalt line on top.
 4. **View toolbar.** A see through pill over the view.

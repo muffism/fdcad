@@ -80,6 +80,9 @@ def apply_large_controls(window: MainWindow, on: bool) -> None:
         role = getattr(button, "role", "")
         if role == "large":
             size = ribbon.large_icon_size(button)
+        elif button.objectName() == "ribbon_step":
+            button.setFixedWidth(ribbon.step_width())
+            size = ribbon.small_icon_size(button)
         elif role == "compact":
             size = ribbon.small_icon_size(button)
         else:

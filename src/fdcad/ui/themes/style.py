@@ -153,6 +153,14 @@ QScrollArea#ribbon_scroll {{
     background: {c.raised}; border: 1px solid {c.border}; border-radius: {r2}px;
 }}
 QWidget#ribbon_content {{ background: transparent; }}
+QToolButton#ribbon_step {{
+    background: {c.raised}; color: {c.text}; padding: 0; border: none;
+    border-radius: 0;
+}}
+QToolButton#ribbon_step[previous="true"] {{ border-right: 1px solid {c.border}; }}
+QToolButton#ribbon_step[previous="false"] {{ border-left: 1px solid {c.border}; }}
+QToolButton#ribbon_step:hover {{ background: {c.hover}; }}
+QToolButton#ribbon_step:pressed {{ background: {c.pressed}; }}
 QScrollArea#ribbon_scroll QScrollBar:horizontal {{ height: {u}px; }}
 QScrollArea#ribbon_scroll QScrollBar::handle:horizontal {{
     margin: 0 {u // 2}px; border-radius: {u // 2}px;
@@ -172,6 +180,9 @@ QToolButton#ribbon_large:checked, QToolButton#ribbon_compact:checked {{
     background: {c.pressed};
 }}
 QToolButton#ribbon_large:disabled, QToolButton#ribbon_compact:disabled {{ color: {c.muted}; }}
+QToolButton#ribbon_large:focus, QToolButton#ribbon_compact:focus {{
+    border: 1px solid {c.accent};
+}}
 QToolButton#ribbon_compact[popupMode="1"] {{ padding-right: {4 * u}px; }}
 QToolButton#ribbon_large[popupMode="1"] {{ padding-bottom: {3 * u}px; }}
 QToolButton::menu-button {{

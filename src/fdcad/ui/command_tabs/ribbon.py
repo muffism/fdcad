@@ -21,6 +21,7 @@ from PySide6.QtGui import (
     QAction,
     QActionEvent,
     QColor,
+    QFocusEvent,
     QFont,
     QFontMetricsF,
     QIcon,
@@ -56,6 +57,8 @@ COLUMN_ROWS = 4
 #: Text lines under a large button's icon. Every large button keeps room for
 #: two, so icons and labels line up whatever the label length.
 LABEL_LINES = 2
+#: Width in logical pixels of the step button over each hidden end of the row.
+STEP_WIDTH = 24
 
 
 #: Large Controls scale (TR294 item 3, D2017): 1 normally, 1.5 with Large Controls.
@@ -66,6 +69,11 @@ def set_scale(scale: float) -> None:
     """Scale every button icon size from now on (Large Controls)."""
     global _SCALE
     _SCALE = scale
+
+
+def step_width() -> int:
+    """Width of each scroll button at the current control size."""
+    return round(STEP_WIDTH * _SCALE)
 
 
 def large_icon_size(widget: QWidget | None = None) -> int:
@@ -207,6 +215,16 @@ class _ToolButton(QToolButton):
     def is_dropdown(self) -> bool:
         """True when the button holds more than one tool."""
         return self.menu() is not None
+
+    def focusInEvent(self, event: QFocusEvent) -> None:  # noqa: N802
+        """Keep the whole tool, including its menu strip, clear of the step buttons."""
+        super().focusInEvent(event)
+        parent = self.parentWidget()
+        while parent is not None:
+            if isinstance(parent, RibbonPanel):
+                parent.reveal_focus()
+                break
+            parent = parent.parentWidget()
 
     def setDefaultAction(self, action: QAction) -> None:  # noqa: N802  (Qt override)
         """Show ``action`` on the button (the last used tool of a group)."""
@@ -652,6 +670,75 @@ class RibbonPanel(QWidget):
         self.layout_.setSpacing(u // 2)
         self.layout_.addStretch(1)
         self.groups: list[RibbonGroup] = []
+
+        # Overlay the ends so showing a button never changes the scroll range.
+        edges = QHBoxLayout(self.scroll_area.viewport())
+        edges.setContentsMargins(0, 0, 0, 0)
+        edges.setSpacing(0)
+        self.previous_group = self._step_button(
+            "ribbon.step_previous", strings.RIBBON_PREVIOUS_GROUP
+        )
+        self.next_group = self._step_button("ribbon.step_next", strings.RIBBON_NEXT_GROUP)
+        edges.addWidget(self.previous_group)
+        edges.addStretch()
+        edges.addWidget(self.next_group)
+        self.previous_group.clicked.connect(self._step_back)
+        self.next_group.clicked.connect(self._step_forward)
+        bar = self.scroll_area.horizontalScrollBar()
+        bar.rangeChanged.connect(self._update_edges)
+        bar.rangeChanged.connect(self.reveal_focus)
+        bar.valueChanged.connect(self._update_edges)
+        self._update_edges()
+
+    def _step_button(self, icon_name: str, name: str) -> QToolButton:
+        button = QToolButton(self.scroll_area.viewport())
+        button.setObjectName("ribbon_step")
+        button.setProperty("previous", icon_name == "ribbon.step_previous")
+        button.setProperty("icon_name", icon_name)
+        button.setIcon(icons.icon(icon_name))
+        size = small_icon_size(button)
+        button.setIconSize(QSize(size, size))
+        button.setAccessibleName(name)
+        button.setToolTip(name)
+        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        button.setFixedWidth(step_width())
+        button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
+        return button
+
+    def refresh_icons(self) -> None:
+        """Draw the step arrows again in the current theme's colours."""
+        for button in (self.previous_group, self.next_group):
+            button.setIcon(icons.icon(str(button.property("icon_name"))))
+
+    def _update_edges(self) -> None:
+        bar = self.scroll_area.horizontalScrollBar()
+        self.previous_group.setVisible(bar.value() > 0)
+        self.next_group.setVisible(bar.value() < bar.maximum())
+
+    def reveal_focus(self) -> None:
+        """Scroll a focused command clear of both edges, even inside the viewport."""
+        button = self.focusWidget()
+        if not isinstance(button, _ToolButton) or not button.hasFocus():
+            return
+        bar = self.scroll_area.horizontalScrollBar()
+        left = button.mapTo(self.content, QPoint()).x()
+        right = left + button.width()
+        width = self.scroll_area.viewport().width()
+        if left < bar.value() + step_width():
+            bar.setValue(left - step_width())
+        elif right > bar.value() + width - step_width():
+            bar.setValue(right + step_width() - width)
+
+    def _step_forward(self) -> None:
+        """Align the next group with the inside edge of the left button."""
+        bar = self.scroll_area.horizontalScrollBar()
+        stops = (group.x() - step_width() for group in self.groups)
+        bar.setValue(next((x for x in stops if x > bar.value()), bar.maximum()))
+
+    def _step_back(self) -> None:
+        bar = self.scroll_area.horizontalScrollBar()
+        stops = (group.x() - step_width() for group in reversed(self.groups))
+        bar.setValue(next((x for x in stops if x < bar.value()), 0))
 
     def add_group(self, title: str) -> RibbonGroup:
         """Add a titled group after the last one."""

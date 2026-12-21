@@ -610,4 +610,6 @@ class CommandTabs(QTabWidget):
         """Draw the icons again in the new theme's colours."""
         icons.clear_cache()
         self.refresh()
+        for panel in self.panels():
+            panel.refresh_icons()  # the step arrows (D2891)
         self.icons_changed.emit()

@@ -78,6 +78,9 @@ GROUP_CUT = "Remove Material"
 GROUP_SKETCH = "Sketch"
 GROUP_DRAW = "Draw"
 GROUP_SKETCH_TOOLS = "Tools"
+#: Arrow buttons over the hidden ends of a command tab (D2891).
+RIBBON_PREVIOUS_GROUP = "Previous Group"
+RIBBON_NEXT_GROUP = "Next Group"
 TOOLTIP = "<b>{name}</b><br>{text}"
 TOOLTIP_SHORTCUT = "<br><span style='color:gray'>Shortcut: {keys}</span>"
 TOOLTIP_TEXT = {

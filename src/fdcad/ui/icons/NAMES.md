@@ -374,6 +374,8 @@ Feature rows use the feature icons above and `tree.sketch` for sketches.
 
 ## Interface
 
+- ribbon.step_next
+- ribbon.step_previous
 - ui.preferences
 - ui.toggle_left
 - ui.toggle_toolbars

@@ -719,6 +719,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Changed
 
+- Command tabs show an arrow on each side with more tools. Click it to move one group at a time. Tab and Shift+Tab bring the whole focused tool into view (D2891).
 - Extrude labels Depth, Depth 2, End scale and Offset. Sweep labels Start scale and End scale. Sweep and Loft both label Show section (D2890).
 - Welcome explains how to start a part and finish a sketch. It also shows where to find the left panel tabs and what the Errors badge counts (D2884).
 - When there are no recent parts, the start page points to File > Open Sample and Help > Lessons (D2884).
