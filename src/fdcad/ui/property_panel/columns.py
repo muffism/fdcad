@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QBoxLayout,
     QComboBox,
     QFormLayout,
+    QHBoxLayout,
     QLabel,
     QSizePolicy,
     QStyle,
@@ -79,6 +80,21 @@ def _forms(root: QWidget) -> list[tuple[QWidget, QFormLayout]]:
     return [(g, g.form) for g in root.findChildren(Group) if g.isVisibleTo(root)]
 
 
+def with_label(
+    name: str, field: QWidget, editor: QWidget | None = None, tooltip: str = ""
+) -> QWidget:
+    """Keep a name and its field on one row. A value field has an editor inside it."""
+    row = QWidget()
+    layout = QHBoxLayout(row)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setSpacing(2 * unit(row.font()))
+    label = QLabel(name)
+    label.setToolTip(tooltip or field.toolTip())
+    add_value_label(layout, label, editor if editor is not None else field)
+    layout.addWidget(field, 1)
+    return row
+
+
 def add_value_label(layout: QBoxLayout, label: QLabel, editor: QWidget) -> None:
     """Fit a short name beside its editor, or above it in a wide font (D2890)."""
     label.setObjectName(_VALUE_LABEL)
@@ -91,7 +107,7 @@ def add_value_label(layout: QBoxLayout, label: QLabel, editor: QWidget) -> None:
     step = unit(label.font())
     if width > min(12 * step, NARROW_WORD_LETTERS * metrics.averageCharWidth()):
         row = layout.parentWidget()
-        assert row is not None  # ValueField.row gives the layout its widget first
+        assert row is not None  # with_label gives the layout its widget first
         row.setProperty(_STACKED_VALUE, True)
         layout.setDirection(QBoxLayout.Direction.TopToBottom)
         layout.setSpacing(step)

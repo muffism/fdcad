@@ -20,6 +20,7 @@ from fdcad.core.document.model import Document, Feature
 from fdcad.core.sketch.model import sketch_from_data
 from fdcad.core.units import Kind, UnitSystem
 from fdcad.ui import strings
+from fdcad.ui.property_panel.columns import with_label
 from fdcad.ui.property_panel.groups import Group, tool_button, with_icon
 
 START_CHOICES = ("sketch_plane", "surface", "vertex", "offset")
@@ -46,9 +47,7 @@ class StartControls(QObject):
             self.condition.addItem(strings.START_CHOICES[choice], choice)
         stored = str(feature.params.get("start_condition", "sketch_plane"))
         self.condition.setCurrentIndex(max(self.condition.findData(stored), 0))
-        group.form.addRow(
-            with_icon("field.sketch", strings.PANEL_TIPS["start_condition"], self.condition)
-        )
+        group.form.addRow(with_label(strings.FIELD_START, self.condition))
         self.pick = QComboBox()
         self.pick.setToolTip(strings.PANEL_TIPS["start_pick"])
         self.pick.setPlaceholderText(strings.START_PICK_HINT)

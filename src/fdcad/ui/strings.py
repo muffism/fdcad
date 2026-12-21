@@ -753,6 +753,8 @@ PANEL_TIPS.update(
 
 # Sweep and loft panels (PHASE2_SPEC P2.2, P2.3)
 GROUP_PROFILE_PATH = "Profile and Path"
+FIELD_PROFILE_TYPE = "Type"
+FIELD_PROFILE = "Profile"
 GROUP_OPTIONS = "Options"
 GROUP_PROFILES = "Profiles"
 GROUP_START_END = "Start and End Constraints"

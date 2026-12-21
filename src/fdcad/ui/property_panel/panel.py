@@ -51,7 +51,7 @@ from fdcad.core.units import ExpressionError, Kind, UnitSystem, evaluate
 from fdcad.ui import strings
 from fdcad.ui.commands.document import AddFeature
 from fdcad.ui.icons import icon
-from fdcad.ui.property_panel.columns import add_value_label
+from fdcad.ui.property_panel.columns import with_label
 from fdcad.ui.property_panel.end_group import EndControls, ThinControls
 from fdcad.ui.property_panel.groups import Group, tool_button, with_icon
 from fdcad.ui.property_panel.region_group import RegionControls
@@ -215,15 +215,7 @@ class ValueField(QWidget):
         self.setToolTip(tooltip)
         if not label:
             return with_icon(icon_name, tooltip, self)
-        row = QWidget()
-        layout = QHBoxLayout(row)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(2 * unit(row.font()))
-        lead = QLabel(label)
-        lead.setToolTip(tooltip)
-        add_value_label(layout, lead, self.edit)
-        layout.addWidget(self, 1)
-        return row
+        return with_label(label, self, self.edit, tooltip)
 
     def param(self) -> Param | None:
         """The value as a parameter, or None when the text is wrong."""
@@ -711,7 +703,11 @@ class PropertyPanel(QWidget):
         if current is not None:
             self.sketch_box.setCurrentIndex(max(self.sketch_box.findData(current), 0))
         self.sketch_box.setToolTip(_TIP["sketch"])
-        source.form.addRow(with_icon("field.sketch", _TIP["sketch"], self.sketch_box))
+        source.form.addRow(
+            with_icon("field.sketch", _TIP["sketch"], self.sketch_box)
+            if revolve
+            else with_label(strings.FIELD_SKETCH, self.sketch_box)
+        )
         self.sketch_box.currentIndexChanged.connect(self._changed)
         if not revolve:
             self.start = StartControls(

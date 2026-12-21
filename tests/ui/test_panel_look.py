@@ -180,7 +180,7 @@ def test_no_table_of_a_panel_scrolls_sideways(window: MainWindow) -> None:  # no
 def test_drop_downs_under_long_words_fill_their_group(window: MainWindow) -> None:  # noqa: F811
     """D2801 in real panels: in Sweep and the Hole Tool every drop down that follows a
     word sits under it, flush with it and as wide as the group's rows, and none shows
-    a cut entry. Only icons and the short value names set the Sweep column."""
+    a cut entry. Only icons and the short field names set the Sweep column."""
     tab = open_part(window, PART)
     for command, kind in (("feature.sweep", "sketch"), ("feature.hole", "face")):
         _start(window, tab, command, kind)
@@ -204,10 +204,11 @@ def test_drop_downs_under_long_words_fill_their_group(window: MainWindow) -> Non
         assert len({box.width() for box in under}) == 1, command
         if command == "feature.sweep":
             widths = [icon_cell(root)]
-            for key in ("scale_start", "scale_end", "show_section"):
-                field = window.panel.form.fields[key]
+            form = window.panel.form
+            values = [form.fields[key] for key in ("scale_start", "scale_end", "show_section")]
+            for field in (form.profile_type, form.profile, *values):
                 label = field.parentWidget().layout().itemAt(0).widget()
-                if _left(window, field) > _left(window, label):
+                if field.isVisible() and _left(window, field) > _left(window, label):
                     widths.append(label.width())
             assert columns.column_width(root) == max(widths)
         window.panel.reject()

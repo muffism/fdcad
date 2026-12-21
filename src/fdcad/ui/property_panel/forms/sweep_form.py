@@ -18,6 +18,7 @@ from fdcad.core.features.sweep import TWISTS
 from fdcad.core.naming.names import NamedShape
 from fdcad.core.units import Kind
 from fdcad.ui import strings
+from fdcad.ui.property_panel.columns import with_label
 from fdcad.ui.property_panel.end_group import ThinControls
 from fdcad.ui.property_panel.forms.base import FeatureForm, PickList, form, ref_label
 from fdcad.ui.property_panel.forms.fillet_form import default_length
@@ -98,7 +99,7 @@ class SweepForm(FeatureForm):
         self.profile_type.setCurrentIndex(
             max(self.profile_type.findData(f.params.get("profile_type")), 0)
         )
-        source.form.addRow(with_icon("field.sketch", _TIP["profile_type"], self.profile_type))
+        source.form.addRow(with_label(strings.FIELD_PROFILE_TYPE, self.profile_type))
         self.profile_face = PickList(self.doc, strings.SWEEP_PROFILE_FACE_TIP)  # TR138
         self.profile_face.set_refs(f.refs.get("profile_face", []))
         self.profile_face.changed.connect(lambda: self.changed.emit())
@@ -110,7 +111,7 @@ class SweepForm(FeatureForm):
         source.form.addRow(self.tool_body)
         current = f.refs.get("profile", {}).get("feature")
         self.profile = sketch_box(self, current, _TIP["sweep_profile"])
-        self.profile_row = with_icon("field.sketch", _TIP["sweep_profile"], self.profile)
+        self.profile_row = with_label(strings.FIELD_PROFILE, self.profile)
         source.form.addRow(self.profile_row)
         self.field(source, "diameter", Kind.LENGTH, _TIP["diameter"], default_length(units, 5.0))
         self.path = sketch_box(self, f.refs.get("path", {}).get("feature"), _TIP["sweep_path"])

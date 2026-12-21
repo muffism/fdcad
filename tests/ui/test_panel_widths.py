@@ -18,14 +18,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QComboBox, QTableView, QWidget
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QTableView, QWidget
 from pytestqt.qtbot import QtBot
 
 from fdcad.samples.make import SAMPLE_DIR
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.preferences.settings import Theme
 from fdcad.ui.property_panel.elide import is_cut, shown_text
+from fdcad.ui.property_panel.forms.sweep_form import SweepForm
 from fdcad.ui.property_panel.groups import Group
 from fdcad.ui.themes import app_style, theme
 from tests.ui.panel_checks import blank_rows, raw_labels
@@ -297,6 +298,71 @@ def _report(wide: list[str], default: int) -> None:
 def _none(found: list[str], what: str) -> None:
     listed = "\n".join(found[:60])
     assert not found, f"{len(found)} {what}:\n{listed}"
+
+
+def _named_choice(box: QComboBox, name: str) -> QLabel:
+    row = box.parentWidget()
+    assert row is not None and row.findChild(QLabel, "field_icon") is None
+    label = row.findChild(QLabel, "value_label")
+    assert label is not None and label.text() == name and label.isVisible()
+    assert label.buddy() is box and label.toolTip() == box.toolTip() != ""
+    assert label.width() >= label.fontMetrics().horizontalAdvance(name)
+    label.buddy().setFocus()
+    assert box.hasFocus()
+    return label
+
+
+def _aligned(window: MainWindow, *fields: QWidget) -> None:
+    pump(30)
+    assert window.panel is not None
+    assert window.panel.groups_scroll.horizontalScrollBar().maximum() == 0
+    assert window.left_dock.width() == window.default_left_width()
+    assert not _cut_short(window)
+    assert all(field.isVisible() for field in fields)
+    assert len({field.mapTo(window.panel, QPoint()).x() for field in fields}) == 1
+
+
+def test_from_choices_share_the_depth_column(window: MainWindow) -> None:
+    window.resize(1280, 720)
+    tab = open_part(window, PART)
+    window.edit_feature(next(f.id for f in tab.session.document.features if f.type == "extrude"))
+    pump(30)
+    panel = window.panel
+    assert panel is not None and panel.start is not None
+    start = panel.start
+    _named_choice(panel.sketch_box, "Sketch")
+    _named_choice(start.condition, "Start")
+    for choice in ("surface", "vertex", "offset", "sketch_plane"):
+        start.condition.setCurrentIndex(start.condition.findData(choice))
+        fields = [panel.sketch_box, start.condition, panel.values["depth"]]
+        if choice in ("surface", "vertex"):
+            fields.append(start.pick)
+        if choice == "offset":
+            fields.append(start.offset_field)
+        _aligned(window, *fields)
+        assert start.pick_row.isVisible() == (choice in ("surface", "vertex"))
+        assert start.reverse.isVisible() == start.offset_field.isVisible() == (choice == "offset")
+
+
+def test_sweep_choices_share_the_path_column(window: MainWindow) -> None:
+    window.resize(1280, 720)
+    tab = open_part(window, SAMPLE_DIR / "twisted_sweep.fdprt")
+    window.edit_feature(next(f.id for f in tab.session.document.features if f.type == "sweep"))
+    pump(30)
+    assert window.panel is not None and isinstance(window.panel.form, SweepForm)
+    form = window.panel.form
+    _named_choice(form.profile_type, "Type")
+    profile = _named_choice(form.profile, "Profile")
+    assert form.path.parentWidget().findChild(QLabel, "field_icon").isVisible()
+    for choice in ("circular", "face", "sketch"):
+        form.profile_type.setCurrentIndex(form.profile_type.findData(choice))
+        fields = [form.profile_type, form.path]
+        if choice == "sketch":
+            fields.append(form.profile)
+        if choice == "circular":
+            fields.append(form.fields["diameter"])
+        _aligned(window, *fields)
+        assert profile.isVisible() == form.profile.isVisible() == (choice == "sketch")
 
 
 def test_no_panel_is_wider_than_the_default(window: MainWindow) -> None:
