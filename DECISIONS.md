@@ -4290,3 +4290,7 @@ Reason: A narrow window could hide Direct Editing with little sign that more too
 D2892: Leave more room for feature settings (2026-12-20). Put the Hole Tool's Type and Positions tabs in the fixed row above the scrolling groups (D2790). Keep the form in charge of which fields take picks and leave Favourites available on both tabs. Start each tab at the top. In body tools, give an empty list the height of a single pick box. Restore the four to ten rows of D861 on the first pick or when opening a saved list. Return to one row after the last pick is removed. Let hints wrap between links and keep the words of each link together.
 Status: Decided
 Reason: A second Hole card held only the tabs and scrolled out of reach. Two empty lists in Items to Copy took eight rows before the first pick. Using the existing pick heights keeps an empty target easy to focus and leaves room to review a selection. A link split over two lines was hard to read in the narrow panel.
+
+D2893: Keep lesson steps readable (2026-12-20). Scroll the introduction, steps and status together between the lesson chooser and the buttons. Return to the top on a lesson change or Start Over. Explain that opening a finished part can tick steps and suggest New Part for practice. Keep the result checks and progress rules of D2505.
+Status: Decided
+Reason: A tick or a bold step can change where the text wraps. Let the page use its full height at the available width so the last line stays readable. Opening a saved enclosure can complete the first lesson. An untitled sample copy still needs saving.
