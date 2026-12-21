@@ -197,11 +197,10 @@ def test_start_page_empty_state_takes_the_place_of_the_list(
     window: MainWindow,  # noqa: F811
     tmp_path: Path,
 ) -> None:
-    """D2695: with no recent part the words sit in the middle of the list's place and
-    no empty card shows; the page is the panel colour, and its two buttons are the
-    size of main buttons."""
-    from PySide6.QtCore import Qt
+    """D2695, D2903: centre the choices in the list's place, keep the panel colour
+    and use the main button size in the header."""
     from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import QLabel
 
     from fdcad.core.document.model import new_document
     from fdcad.core.io import fdef
@@ -212,7 +211,12 @@ def test_start_page_empty_state_takes_the_place_of_the_list(
     qtbot.wait(20)
     assert page.isVisible() and page.empty.isVisible()
     assert not page.list.isVisible() and not page.drop_hint.isVisible()
-    assert page.empty.alignment() == Qt.AlignmentFlag.AlignCenter
+    centre = page.empty.rect().center()
+    heading, hint = page.empty.findChildren(QLabel)
+    assert abs(heading.y() + hint.geometry().bottom() - 2 * centre.y()) <= 2
+    assert heading.geometry().bottom() < page.empty.samples.y()
+    assert page.empty.samples.geometry().bottom() < hint.y()
+    assert abs(page.empty.samples.x() + page.empty.lessons.geometry().right() - 2 * centre.x()) <= 2
     assert page.empty.height() > page.height() // 2
     assert page.grab().toImage().pixelColor(4, 4) == QColor(theme.chrome().surface)
     assert page.new_button.height() >= 28 and page.open_button.height() >= 28

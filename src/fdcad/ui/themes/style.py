@@ -319,12 +319,12 @@ QToolButton {{ border-radius: {r1}px; }}
 QToolButton:hover {{ background: {c.hover}; }}
 
 QWidget#start_page {{ background: {c.surface}; }}
-QLabel#start_what {{ color: {c.muted}; }}
+QLabel#start_what, QLabel#start_hint {{ color: {c.muted}; }}
 QListWidget#start_recent {{
     background: {c.raised}; border: 1px solid {c.border}; border-radius: {r2}px;
     padding: {2 * u}px;
 }}
-QLabel#start_empty, QLabel#empty_box {{
+QFrame#start_empty, QLabel#empty_box {{
     color: {c.muted}; border: 1px dashed {c.border_strong}; border-radius: {r2}px;
     padding: {6 * u}px;
 }}

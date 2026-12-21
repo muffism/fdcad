@@ -4330,3 +4330,7 @@ Reason: The owner asked that a feature that does not apply gives a proper error.
 D2902: Give the rollback bar a grip (2026-12-21). The owner approved proposal 06 on 2026-12-21. Put the grip in the feature icon column and use title type for the name. Keep the warning colour and the usual row height. The whole row still takes a drag or keyboard selection (D173). Leave Freeze (D2507) and the problem marks (D2696) alone.
 Status: Decided
 Reason: Plain text in the icon column gave little sign that the boundary moves. Opposing chevrons show both directions. Move each edge of the proposed grip by 0.75 units to fit the icon grid (D670). The shared icon loader caches the drawing by theme and screen pixel ratio (D2698).
+
+D2903: Open samples and lessons from the empty start page (2026-12-21). The owner approved proposal 05 under D48 on 2026-12-21, including both entry points and the changes to D2695 and D2884. Replace the menu directions in the dashed outline with a heading, Open Sample and Lessons above the drop hint. Stack the buttons when they no longer fit side by side. Keep New Part as the only filled action. A recent or pinned part takes the place of this group (D2504).
+Status: Decided
+Reason: A first time user can try a sample or a lesson without looking through menus. Share the File menu's sample choices so discovery waits until the menu opens and a sample opens as an untitled copy. Open the existing Lessons window on demand (D2505). Neither showing the page nor starting a lesson opens a part. Commands that need one stay disabled (D2886).

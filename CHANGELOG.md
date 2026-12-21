@@ -719,6 +719,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Changed
 
+- When Recent Parts is empty, you can open a sample or start a lesson right on the start page (D2903).
 - The rollback bar has a grip and a semibold label that lines up with feature names. Drag anywhere on the row to move it (D2902).
 - Extrude and Extruded Cut label the two choices in From as Sketch and Start. Sweep labels its profile choices as Type and Profile (D2900).
 - Tab and Shift+Tab show a thicker focus ring around the whole command button, including its menu strip (D2898).

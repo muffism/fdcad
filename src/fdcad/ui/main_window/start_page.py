@@ -16,6 +16,8 @@ from typing import TYPE_CHECKING, Any
 from PySide6.QtCore import QEvent, QObject, QPoint, QSize, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QIcon, QPixmap
 from PySide6.QtWidgets import (
+    QBoxLayout,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -37,12 +39,10 @@ WHAT = "Parametric part modeler"
 RECENT = "Recent Parts"
 NEW_PART = "New Part"
 OPEN = "Open..."
-NONE_YET = (
-    "No recent parts yet.\n\n"
-    "Explore a part with File > Open Sample.\n"
-    "Choose Help > Lessons for step by step instructions.\n\n"
-    "You can also drop a part file here."
-)
+EXPLORE = "Explore a sample or start a lesson"
+OPEN_SAMPLE = "Open Sample"
+LESSONS = "Lessons"
+NONE_YET = "No recent parts yet. You can drop a part file here."
 DROP_HINT = "Drop a part file on the window to open it."
 MENU_OPEN = "Open"
 MENU_PIN = "Pin"
@@ -127,6 +127,52 @@ def saved(path: Path, png: bytes | None) -> None:
         write_cache(cache_folder(), path, png)
 
 
+class _EmptyRecent(QFrame):
+    """Offer samples and lessons in the space for recent parts (D2903)."""
+
+    def __init__(self, window: MainWindow) -> None:
+        super().__init__()
+        from fdcad.ui.themes.typography import Role, type_font
+
+        self.setObjectName("start_empty")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
+        layout.addStretch()
+        heading = QLabel(EXPLORE)
+        heading.setFont(type_font(Role.DIALOG_TITLE))
+        hint = QLabel(NONE_YET)
+        hint.setObjectName("start_hint")
+        for label in (heading, hint):
+            label.setWordWrap(True)
+            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(heading)
+        self.samples = QPushButton(OPEN_SAMPLE)
+        self.samples.setMenu(window.sample_menu)
+        self.lessons = QPushButton(LESSONS)
+        # The Help menu is installed after the start page.
+        self.lessons.clicked.connect(lambda: window.help.show_lessons())
+        self._choices = QHBoxLayout()
+        self._choices.setSpacing(12)
+        self._choices.addStretch()
+        self._choices.addWidget(self.samples, 0, Qt.AlignmentFlag.AlignHCenter)
+        self._choices.addWidget(self.lessons, 0, Qt.AlignmentFlag.AlignHCenter)
+        self._choices.addStretch()
+        layout.addLayout(self._choices)
+        layout.addWidget(hint)
+        layout.addStretch()
+
+    def event(self, event: QEvent) -> bool:
+        # A font or control size change can alter the fit without a resize.
+        if event.type() in (QEvent.Type.Resize, QEvent.Type.LayoutRequest):
+            width = self.samples.sizeHint().width() + self.lessons.sizeHint().width()
+            stack = width + self._choices.spacing() > self.contentsRect().width()
+            self._choices.setDirection(
+                QBoxLayout.Direction.TopToBottom if stack else QBoxLayout.Direction.LeftToRight
+            )
+        return super().event(event)
+
+
 class StartPage(QWidget):
     """Recent parts with pictures, shown over the empty document area."""
 
@@ -197,13 +243,7 @@ class StartPage(QWidget):
         self.list.customContextMenuRequested.connect(self._menu_at)
         self.list.itemActivated.connect(self._activated)
         layout.addWidget(self.list, 1)
-        # The empty state (D2695): the words sit in the middle of the place where
-        # the parts will be, in a dashed outline of the list's size. Before, an
-        # empty white card filled the page with a line of text under it.
-        self.empty = QLabel(NONE_YET)
-        self.empty.setObjectName("start_empty")
-        self.empty.setWordWrap(True)
-        self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.empty = _EmptyRecent(window)
         layout.addWidget(self.empty, 1)
         self.drop_hint = QLabel(DROP_HINT)
         self.drop_hint.setEnabled(False)
