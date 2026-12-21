@@ -83,14 +83,14 @@ def test_panel_fields_share_one_left_edge_and_icons_sit_level(
     def middle(widget: QWidget) -> int:
         return widget.mapTo(panel, widget.rect().center()).y()
 
-    end, depth = panel.choices["end_condition"], panel.values["depth"]
-    assert left(end) == left(depth) == left(panel.sketch_box)
+    end, twist = panel.choices["end_condition"], panel.values["end_twist"]
+    assert left(end) == left(twist) == left(panel.sketch_box)
     reverse = panel.flags["reverse"]
     icons = [label for label in panel.findChildren(QLabel, "field_icon") if label.isVisible()]
     assert icons
     assert {label.width() for label in icons} == {reverse.width()}
-    icon = next(label for label in icons if label.parentWidget() is depth.parentWidget())
-    assert abs(middle(icon) - middle(depth.edit)) <= 1
+    icon = next(label for label in icons if label.parentWidget() is twist.parentWidget())
+    assert abs(middle(icon) - middle(twist.edit)) <= 1
     panel.reject()
 
 

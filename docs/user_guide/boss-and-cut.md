@@ -186,7 +186,7 @@ The same sketch can be used by several features with different regions. The tree
 2. The path does not start or end on the profile's plane. Move the path or the profile.
 3. "the path crosses itself" or "the swept result crosses itself about 24 mm along the path (40% of its length), where it bends with a radius of 5 mm". The message names the tightest bend of the path and says when the profile reaches further from the path than that radius. Make that bend gentler, make the profile smaller, or split the path there and sweep each part.
 
-**Scale at start** and **Scale at end** grow or shrink the profile along the path (as factors of its drawn size), **Even**ly or **Smooth**ly. A scaled sweep cannot also twist by an angle.
+**Start scale** and **End scale** grow or shrink the profile along the path (as factors of its drawn size), **Even**ly or **Smooth**ly. A scaled sweep cannot also twist by an angle.
 
 ### Guide curves for a sweep
 

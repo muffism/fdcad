@@ -30,7 +30,7 @@ from fdcad.core.document.dependencies import referenced_ids
 from fdcad.core.document.model import Document, Feature, Param
 from fdcad.core.units import Kind
 from fdcad.ui import strings
-from fdcad.ui.property_panel.groups import Group, with_icon
+from fdcad.ui.property_panel.groups import Group
 from fdcad.ui.themes.theme import chrome
 
 if TYPE_CHECKING:
@@ -408,6 +408,8 @@ class FeatureForm(QObject):
         tooltip: str,
         default: tuple[str, float],
         icon_name: str = "",
+        *,
+        label: str = "",
     ) -> ValueField:
         """A typed value field for parameter ``name``, filled from the feature or ``default``."""
         current = self.feature.params.get(name)
@@ -415,14 +417,13 @@ class FeatureForm(QObject):
             text, value = default
             current = Param(text, value)
         field = self.panel.make_field(kind, current)
-        field.setToolTip(tooltip)
         field.edit.textChanged.connect(lambda _t: self.changed.emit())
         field.edit.returnPressed.connect(self.panel.accept)
         field.edit.setProperty("param_name", name)
         field.edit.installEventFilter(self.panel)
         self.fields[name] = field
         icon = icon_name or ("field.angle" if kind is Kind.ANGLE else "field.depth")
-        group.form.addRow(with_icon(icon, tooltip, field))
+        group.form.addRow(field.row(icon, tooltip, label))
         return field
 
     def write_fields(self, feature: Feature, names: list[str] | None = None) -> str | None:

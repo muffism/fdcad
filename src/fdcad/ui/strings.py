@@ -363,6 +363,8 @@ FIELD_END_CONDITION = "End condition"
 FIELD_DIRECTION = "Direction"
 FIELD_DEPTH = "Depth"
 FIELD_DEPTH2 = "Depth 2"
+FIELD_END_SCALE = "End scale"
+FIELD_PROFILE_OFFSET = "Offset"
 FIELD_ANGLE = "Angle"
 FIELD_ANGLE2 = "Angle 2"
 FIELD_REVERSE = "Reverse direction"
@@ -798,6 +800,7 @@ SWEEP_DIRECTION_TIP = (
     "When the profile sits part way along the path: sweep along the path, against it, "
     "or both ways. A profile at an end of the path sweeps along it."
 )
+SHOW_SECTION = "Show section"
 SHOW_SECTION_TIP = (  # TR139 (D1909)
     "Show section: step through the sections from 1 (the start) to 11 (the end) to find "
     "where the shape goes wrong. It is drawn in the view. 0 shows none."
@@ -2387,8 +2390,8 @@ ALONG_PICK_EDGE = "Pick a straight edge for the direction."
 DEPTH_MEASURED = "Depth measured"
 DEPTH_ALONG = {"direction": "Along the direction", "normal": "Square to the sketch"}
 # Sweep scale along the path (TR241, D816)
-SWEEP_SCALE_START = "Scale at start"
-SWEEP_SCALE_END = "Scale at end"
+SWEEP_SCALE_START = "Start scale"
+SWEEP_SCALE_END = "End scale"
 SWEEP_SCALE_LAW = "Scale change"
 SWEEP_SCALE_LAWS = {"linear": "Even", "smooth": "Smooth"}
 SWEEP_SCALE_TIP = (

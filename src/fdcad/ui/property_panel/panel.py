@@ -50,6 +50,7 @@ from fdcad.core.units import ExpressionError, Kind, UnitSystem, evaluate
 from fdcad.ui import strings
 from fdcad.ui.commands.document import AddFeature
 from fdcad.ui.icons import icon
+from fdcad.ui.property_panel.columns import add_value_label
 from fdcad.ui.property_panel.end_group import EndControls, ThinControls
 from fdcad.ui.property_panel.groups import Group, tool_button, with_icon
 from fdcad.ui.property_panel.region_group import RegionControls
@@ -65,6 +66,12 @@ if TYPE_CHECKING:
 
 _DECIMALS = {UnitSystem.MM: 2, UnitSystem.IN: 3}  # PLAN 8 item 13
 _TIP = strings.PANEL_TIPS
+_VALUE_LABELS = {
+    "depth": strings.FIELD_DEPTH,
+    "depth2": strings.FIELD_DEPTH2,
+    "end_scale": strings.FIELD_END_SCALE,
+    "profile_offset": strings.FIELD_PROFILE_OFFSET,
+}
 #: Defaults for Phase 2 extrude fields that are not stored yet: (text, mm or radians).
 _FIELD_DEFAULTS = {
     "end_twist": ("0", 0.0),  # TR240
@@ -201,6 +208,21 @@ class ValueField(QWidget):
         text = f"{text}<br>{EXPRESSION_TIP}" if text else EXPRESSION_TIP
         super().setToolTip(text)
         self.edit.setToolTip(text)
+
+    def row(self, icon_name: str, tooltip: str, label: str = "") -> QWidget:
+        """Keep the lead and the value together when a mode hides the row."""
+        self.setToolTip(tooltip)
+        if not label:
+            return with_icon(icon_name, tooltip, self)
+        row = QWidget()
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(2 * unit(row.font()))
+        lead = QLabel(label)
+        lead.setToolTip(tooltip)
+        add_value_label(layout, lead, self.edit)
+        layout.addWidget(self, 1)
+        return row
 
     def param(self) -> Param | None:
         """The value as a parameter, or None when the text is wrong."""
@@ -903,7 +925,6 @@ class PropertyPanel(QWidget):
             primary = self.feature.params.get(name.rstrip("2"))
             current = primary if isinstance(primary, Param) else None
         field = ValueField(kind, units, variables, current)
-        field.setToolTip(_TIP[name])
         field.edit.textChanged.connect(self._changed)
         field.edit.returnPressed.connect(self.accept)
         field.tools.create = self._create_variable
@@ -911,7 +932,7 @@ class PropertyPanel(QWidget):
         field.edit.setProperty("param_name", name)
         self.values[name] = field
         icon_name = "field.angle" if kind is Kind.ANGLE else "field.depth"
-        group.form.addRow(with_icon(icon_name, _TIP[name], field))
+        group.form.addRow(field.row(icon_name, _TIP[name], _VALUE_LABELS.get(name, "")))
         return field
 
     def _fill_axes(self) -> None:

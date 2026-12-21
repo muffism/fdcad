@@ -199,8 +199,22 @@ class SweepForm(FeatureForm):
         options.form.addRow(self.ground_ends)
         self.merge = merge_box(self, options)
         # Scale along the path (TR241, D816).
-        self.field(options, "scale_start", Kind.NUMBER, strings.SWEEP_SCALE_TIP, ("1", 1.0))
-        self.field(options, "scale_end", Kind.NUMBER, strings.SWEEP_SCALE_TIP, ("1", 1.0))
+        self.field(
+            options,
+            "scale_start",
+            Kind.NUMBER,
+            strings.SWEEP_SCALE_TIP,
+            ("1", 1.0),
+            label=strings.SWEEP_SCALE_START,
+        )
+        self.field(
+            options,
+            "scale_end",
+            Kind.NUMBER,
+            strings.SWEEP_SCALE_TIP,
+            ("1", 1.0),
+            label=strings.SWEEP_SCALE_END,
+        )
         self.scale_law = QComboBox()
         self.scale_law.setToolTip(strings.SWEEP_SCALE_TIP)
         for key, label in strings.SWEEP_SCALE_LAWS.items():
@@ -208,7 +222,14 @@ class SweepForm(FeatureForm):
         self.scale_law.setCurrentIndex(max(self.scale_law.findData(f.params.get("scale_law")), 0))
         self.scale_law.currentIndexChanged.connect(lambda _i: self.changed.emit())
         options.form.addRow(strings.SWEEP_SCALE_LAW, self.scale_law)
-        self.field(options, "show_section", Kind.NUMBER, strings.SHOW_SECTION_TIP, ("0", 0.0))
+        self.field(
+            options,
+            "show_section",
+            Kind.NUMBER,
+            strings.SHOW_SECTION_TIP,
+            ("0", 0.0),
+            label=strings.SHOW_SECTION,
+        )
         self.section_values = QLineEdit(str(f.params.get("section_values", "")))  # TR396
         self.section_values.setPlaceholderText("d1 = 10 + 10 * t")
         self.section_values.setToolTip(strings.SECTION_VALUES_TIP)
