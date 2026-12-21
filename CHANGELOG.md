@@ -816,6 +816,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Turning a part in Hidden Lines Removed or Hidden Lines Visible is smoother. While you drag, the view shows all edges. Release the middle button to see the full hidden line drawing at the new angle (D2889).
 - With no part open, modelling commands are dimmed. Point to one to see how to start. Trying one leaves Repeat and Recent Commands unchanged (D2886).
 - The Errors tab shows the first cause and its explanation as soon as you open it. All three headings fit at the default width. After a rebuild, the tab keeps the selected problem if it remains and updates its fixes. It tells you when the filters hide every problem (D2885).
 - The status bar names the failed feature before the rebuild time. After a failed edit it tells you when an input changed and the solid is out of date (D2883).

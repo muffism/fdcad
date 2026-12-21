@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import math
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
+
+#: A turn can end without a middle button release in the original view.
+TURN_INTERRUPTED = (QEvent.Type.UngrabMouse, QEvent.Type.Hide, QEvent.Type.WindowDeactivate)
 
 #: Degrees an arrow key rotates the view.
 ARROW_DEG = 15.0

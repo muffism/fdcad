@@ -20,6 +20,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock, call
 
 import pytest
 from OCP.AIS import AIS_TOI_IsoU, AIS_TOI_IsoV, AIS_WireFrame
@@ -28,7 +29,8 @@ from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
 from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_VERTEX
 from OCP.TopExp import TopExp_Explorer
-from PySide6.QtCore import QPointF
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from fdcad.ui.icons import ACCENT
@@ -608,6 +610,74 @@ def test_wireframe_stays_a_still_drawing() -> None:
     So Wireframe is not one of them."""
     assert widget_module.HIDDEN_LINE_STYLES == ("hidden_lines", "hidden_lines_visible")
     assert "wireframe" not in widget_module.HIDDEN_LINE_STYLES
+
+
+@pytest.mark.parametrize("style", ["hidden_lines", "hidden_lines_visible"])
+@pytest.mark.parametrize("split", [False, True])
+def test_hidden_lines_return_once_after_a_turn(view: Any, style: str, split: bool) -> None:
+    """D2889. Only the moving view can skip the camera dependent pass."""
+    from fdcad.ui.viewport.view_pane import ViewPane
+
+    box = BRepPrimAPI_MakeBox(10.0, 10.0, 10.0).Shape()
+    view.show_part(box)
+    view.set_style(style)
+    face = _shapes(box, TopAbs_FACE)[0]
+    view.select_shapes([face])
+    view._hover_pos = QPointF(10, 10)
+    view._hover()
+    assert view.rim.shapes("hover")
+    view._hover_timer.start()
+    target = ViewPane(view, view) if split else view
+    if split:
+        target._view = view._viewer.CreateView()
+        target._view.SetComputedMode(True)
+    else:
+        view._large_part = True  # smoothing comes back in the same redraw
+    # Only the pixel based rotation needs a real window.
+    drawn = Mock(wraps=target._view)
+    drawn.StartRotation = Mock()
+    frames: list[bool] = []
+    drawn.Rotation = Mock(side_effect=lambda x, y: frames.append(drawn.ComputedMode()))
+    target._view = drawn
+    QTest.mousePress(target, Qt.MiddleButton, pos=QPoint(10, 10))
+    assert drawn.ComputedMode()  # a plain middle click keeps the drawing
+    for x in (20, 30, 40):
+        QTest.mouseMove(target, QPoint(x, 10))
+        assert not drawn.ComputedMode()
+        assert view.display_style == style
+        if split:
+            assert view._view.ComputedMode()
+    assert frames == [False, False, False]
+    QTest.mouseRelease(target, Qt.MiddleButton, pos=QPoint(40, 10))
+    drawn.Redraw.assert_called_once_with()
+    assert drawn.SetComputedMode.call_args_list == [call(False), call(True)]
+    assert drawn.ComputedMode()
+    assert view._part.Attributes().DrawHiddenLine() == (style == "hidden_lines_visible")
+    assert not view._hover_timer.isActive()
+    assert not view.rim.shapes("hover")
+    assert view.selected()[0].IsSame(face)
+    assert view.rim.shapes("selected")[0].IsSame(face)
+    if split:
+        target.close_view()
+
+
+@pytest.mark.parametrize("end", ["ungrab", "hide", "change_style"])
+def test_interrupted_hidden_line_turn(view: Any, end: str) -> None:
+    view.set_style("hidden_lines")
+    view.arcball = True
+    QTest.mousePress(view, Qt.MiddleButton, pos=QPoint(10, 10))
+    QTest.mouseMove(view, QPoint(50, 20))
+    assert not view._view.ComputedMode()
+    if end == "change_style":
+        view.set_style("hidden_lines_visible")
+        assert not view._view.ComputedMode()
+        view.set_style("shaded_edges")
+        QTest.mouseRelease(view, Qt.MiddleButton, pos=QPoint(50, 20))
+        assert not view._view.ComputedMode()
+    else:
+        QApplication.sendEvent(view, QEvent(QEvent.UngrabMouse if end == "ungrab" else QEvent.Hide))
+        assert view._drag is None
+        assert view._view.ComputedMode()
 
 
 @ALL

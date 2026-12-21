@@ -343,6 +343,7 @@ class ViewportWidget(QWidget):
         self._future: list[Any] = []  # cameras Previous View left, for a swipe (TR380)
         self._through: tuple[object, Any] | None = None  # see through subshapes (TR224)
         self._turning_simple = False
+        self._hidden_lines_paused = False
         #: Smoothing samples of this view (D2820), and whether it has its window yet.
         self._samples = look.MSAA_SAMPLES
         self._drawing = False
@@ -497,7 +498,10 @@ class ViewportWidget(QWidget):
         self._sync_size()
 
     def event(self, event: QEvent) -> bool:
-        """Handle screen changes (DPI) and trackpad pinch gestures."""
+        """Handle interrupted turns, screen changes (DPI) and trackpad gestures."""
+        if event.type() in keynav.TURN_INTERRUPTED and self._drag == "rotate":
+            self._drag, self._press = None, None
+            self._end_rotation()
         if event.type() in (QEvent.Type.DevicePixelRatioChange, QEvent.Type.ScreenChangeInternal):
             self._sync_size()
         if (
@@ -1495,8 +1499,38 @@ class ViewportWidget(QWidget):
         params = self._view.ChangeRenderingParams()
         params.NbMsaaSamples = 0 if on else self._samples
         params.IsAntialiasingEnabled = not on
-        if not on:
+        if not on and not self._hidden_lines_paused:  # otherwise resume_hidden_lines redraws
             self._view.Redraw()
+
+    def pause_hidden_lines(self, view: V3d_View) -> bool:
+        """During a turn draw the existing edges in just the moving view (D2889)."""
+        if self.display_style not in HIDDEN_LINE_STYLES or not view.ComputedMode():
+            return False
+        # The next camera position invalidates the visibility of every edge.
+        view.SetComputedMode(False)
+        self._hover_timer.stop()
+        self._hover_pos = None
+        self._context.ClearDetected(False)
+        self.sync_hover_rim()
+        if self._plane_hover is not None:
+            self._plane_hover = None
+            self._restyle_planes()
+        self._regions.set_hover(None)
+        self.cursor_point.emit(None)
+        return True
+
+    def resume_hidden_lines(self, view: V3d_View) -> None:
+        """Draw the final angle using the style selected at the end of the turn."""
+        if self.display_style in HIDDEN_LINE_STYLES:
+            view.SetComputedMode(True)
+        view.Redraw()
+
+    def _end_rotation(self) -> None:
+        self._orbit_start = None
+        self._simple_while_turning(False)
+        if self._hidden_lines_paused and self._view is not None:
+            self._hidden_lines_paused = False
+            self.resume_hidden_lines(self._view)
 
     def set_edge_options(self, smooth: str, hidden: str) -> None:
         """Smooth edges shown, dashed or removed; hidden edges dashed or solid (TR212)."""
@@ -2564,6 +2598,8 @@ class ViewportWidget(QWidget):
         if self._view is None:
             return super().mouseMoveEvent(event)
         pos = event.position()
+        if self._drag == "rotate" and not self._hidden_lines_paused:
+            self._hidden_lines_paused = self.pause_hidden_lines(self._view)
         if self._drag == "handle" or (self._drag is None and self._click_handle):
             alt = bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
             self._drag_handle(pos, snap=alt)
@@ -2622,8 +2658,7 @@ class ViewportWidget(QWidget):
             return super().mouseReleaseEvent(event)
         drag, press = self._drag, self._press
         self._drag, self._press = None, None
-        self._orbit_start = None
-        self._simple_while_turning(False)
+        self._end_rotation()
         if (
             (drag == "rotate" or (drag == "pan" and not event.modifiers()))  # TR312
             and press is not None
@@ -3027,7 +3062,7 @@ class ViewportWidget(QWidget):
             self._context.Activate(self._part, AIS_Shape.SelectionMode_s(_KINDS[kind]))
 
     def _apply_style(self, update: bool) -> None:
-        computed = self.display_style in HIDDEN_LINE_STYLES
+        computed = self.display_style in HIDDEN_LINE_STYLES and not self._hidden_lines_paused
         if self._part is not None:
             drawer = self._part.Attributes()
             # The hidden line pass copies the flag from the default drawer each time it
