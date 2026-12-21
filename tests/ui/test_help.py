@@ -359,3 +359,15 @@ def test_help_text_has_no_dashes_or_protected_names() -> None:
         assert chr(0x2013) not in value and chr(0x2014) not in value
         if value != text.NOT_AFFILIATED:  # the one sentence CLAUDE.md 7.5 allows
             assert re.search(r"SOLIDWORKS|Rhinoceros|Grasshopper", value) is None
+
+
+def test_panel_help_tip_names_no_key_it_does_not_have() -> None:
+    """The panel's Help tooltip names a key only when Help for This Tool has one.
+
+    D1002 leaves the default key of help.tool to the owner, so the tooltip must not
+    promise F1 (or any other key) while the command ships without a key."""
+    from fdcad.ui import strings_help
+    from fdcad.ui.input.commands import BY_ID
+
+    named = re.findall(r"\(([^()]*)\)", strings_help.PANEL_HELP_TIP)
+    assert set(named) <= set(BY_ID["help.tool"].keys)
