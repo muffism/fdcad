@@ -3,7 +3,8 @@
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QSettings, Qt
+from PySide6.QtWidgets import QDialogButtonBox, QLabel
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.units import UnitSystem
@@ -13,6 +14,87 @@ from fdcad.ui.preferences.settings import Navigation, Settings, Theme
 
 def _settings(tmp_path: Path) -> Settings:
     return Settings(QSettings(str(tmp_path / "prefs.ini"), QSettings.Format.IniFormat))
+
+
+def test_empty_messages_take_one_row_and_skip_tab(qtbot: QtBot, tmp_path: Path) -> None:
+    dialog = PreferencesDialog(_settings(tmp_path))
+    qtbot.addWidget(dialog)
+    dialog.show()
+    qtbot.waitUntil(dialog.isActiveWindow)
+    assert not dialog.hidden_messages.isVisible()
+    assert not dialog.show_again.isVisible()
+    assert dialog.no_hidden_messages.isVisible()
+    assert dialog.no_hidden_messages.text() == "None"
+    # One heading, beside None: the list's own label row is hidden with it.
+    headings = [
+        label
+        for label in dialog.findChildren(QLabel)
+        if label.isVisible() and label.text() == "Hidden messages"
+    ]
+    assert len(headings) == 1
+    assert abs(headings[0].y() - dialog.no_hidden_messages.y()) <= 4
+    dialog.fraction_box.setFocus()
+    qtbot.keyClick(dialog.fraction_box, Qt.Key.Key_Tab)
+    assert dialog.colour_safe_box.hasFocus()
+
+
+def test_restore_last_message_and_cancel(qtbot: QtBot, tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    settings.hide_message("low_disk")
+    settings.hide_message("low_memory")
+    dialog = PreferencesDialog(settings)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    qtbot.waitUntil(dialog.isActiveWindow)
+    dialog.fraction_box.setFocus()
+    qtbot.keyClick(dialog.fraction_box, Qt.Key.Key_Tab)
+    assert dialog.hidden_messages.hasFocus()
+    dialog.hidden_messages.setCurrentRow(0)
+    qtbot.keyClick(dialog.hidden_messages, Qt.Key.Key_Tab)
+    assert dialog.show_again.hasFocus()
+    qtbot.keyClick(dialog.show_again, Qt.Key.Key_Space)
+    assert dialog.hidden_messages.count() == 1
+    assert dialog.hidden_messages.isVisible() and dialog.show_again.isVisible()
+    assert not dialog.no_hidden_messages.isVisible()
+    dialog.hidden_messages.clearSelection()
+    qtbot.keyClick(dialog.show_again, Qt.Key.Key_Space)
+    assert dialog.no_hidden_messages.isVisible()
+    assert not dialog.hidden_messages.isVisible() and not dialog.show_again.isVisible()
+    assert dialog.colour_safe_box.hasFocus()
+    qtbot.keyClick(dialog.colour_safe_box, Qt.Key.Key_Backtab)
+    assert dialog.fraction_box.hasFocus()
+    dialog.buttons.button(QDialogButtonBox.StandardButton.Cancel).click()
+    assert settings.hidden_messages == ["low_disk", "low_memory"]
+
+
+def test_shortcut_bar_explains_pending_keys(qtbot: QtBot, tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    settings.shortcut_overrides = {"ui.shortcut_bar": ["F12"]}
+    dialog = PreferencesDialog(settings)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    qtbot.waitUntil(dialog.isActiveWindow)
+    tabs = {dialog.tabs.tabText(i): i for i in range(dialog.tabs.count())}
+    dialog.tabs.setCurrentIndex(tabs["Shortcut Bar"])
+    bar = dialog.shortcut_bar
+    assert bar.hint.isVisible() and "Press F12" in bar.hint.text()
+    bar.lists["part"].setFocus()
+    qtbot.keyClick(bar.lists["part"], Qt.Key.Key_Tab)
+    assert bar.lists["sketch"].hasFocus()
+    dialog.tabs.setCurrentIndex(tabs["Shortcuts"])
+    editor = dialog.shortcuts
+    editor.select("ui.shortcut_bar")
+    editor.reset_all()
+    assert "Press Q" in bar.hint.text()
+    editor.assign_current("F12")
+    assert "Q or F12" in bar.hint.text()
+    editor.clear_current()
+    assert "Shortcuts" in bar.hint.text() and "Press" not in bar.hint.text()
+    editor.assign_current("F13")
+    dialog.tabs.setCurrentIndex(tabs["Shortcut Bar"])
+    assert "Press F13" in bar.hint.text()
+    dialog.reject()
+    assert settings.shortcut_overrides == {"ui.shortcut_bar": ["F12"]}
 
 
 def test_shows_current_values(qtbot: QtBot, tmp_path: Path) -> None:

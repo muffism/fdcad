@@ -3199,6 +3199,9 @@ MESSAGE_NAMES = {
     "view_only": "Open for viewing only",
 }
 PREF_HIDDEN_MESSAGES = "Hidden messages"
+PREF_NOTHING_HIDDEN = "None"  # beside Hidden messages when the list is empty (D2894)
+PREF_BAR_KEYS = "Press {keys} to open the shortcut bar at the pointer."
+PREF_BAR_KEY_UNSET = "To open the shortcut bar with a key, assign one in Shortcuts."
 PREF_HIDDEN_MESSAGES_TIP = (
     "Messages you chose not to see again. Pick some and press Show Again to see them again."
 )

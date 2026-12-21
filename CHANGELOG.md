@@ -719,6 +719,8 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Changed
 
+- Preferences shows Hidden messages: None in place of the empty list and Show Again (D2894).
+- Shortcut Bar in Preferences shows which keys open the bar, including changes you make in Shortcuts (D2894).
 - The Hole Tool keeps Type and Positions above the fields as you scroll (D2892).
 - Empty pick lists in patterns and body tools take one row. They expand on the first pick (D2892).
 - Show Me and Turn off hints each stay on one line when a panel hint wraps (D2892).

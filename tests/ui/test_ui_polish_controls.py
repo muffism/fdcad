@@ -496,20 +496,33 @@ def test_ring_draws_on_the_frame_round_the_view(styled: QApplication, qtbot: QtB
 # U4.2: tab order, Esc and Enter ------------------------------------------------------------
 
 
+@pytest.mark.parametrize("has_messages", [False, True])
 def test_preferences_tab_order_follows_reading_order(
-    styled: QApplication, qtbot: QtBot, tmp_path: Path
+    styled: QApplication, qtbot: QtBot, tmp_path: Path, has_messages: bool
 ) -> None:
-    dialog = PreferencesDialog(_settings(tmp_path))
+    settings = _settings(tmp_path)
+    if has_messages:
+        settings.hide_message("low_disk")
+    dialog = PreferencesDialog(settings)
     qtbot.addWidget(dialog)
     dialog.show()
     qtbot.waitExposed(dialog)
     page = dialog.tabs.widget(0)
     chain: list[QWidget] = []
     widget = dialog.units_box
-    while widget not in chain:
-        if page.isAncestorOf(widget) and widget.focusPolicy() & Qt.FocusPolicy.TabFocus:
+    while True:
+        # Qt keeps hidden controls in the chain but skips them on Tab.
+        if (
+            page.isAncestorOf(widget)
+            and widget.isVisible()
+            and widget.focusPolicy() & Qt.FocusPolicy.TabFocus
+        ):
             chain.append(widget)
         widget = widget.nextInFocusChain()
+        if widget is dialog.units_box:
+            break
+    assert (dialog.hidden_messages in chain) == has_messages
+    assert (dialog.show_again in chain) == has_messages
     tops = [w.mapTo(page, QPoint(0, 0)).y() for w in chain]
     assert len(chain) >= 5
     assert tops == sorted(tops)

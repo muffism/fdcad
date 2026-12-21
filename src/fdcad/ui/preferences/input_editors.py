@@ -105,6 +105,7 @@ class ShortcutEditor(QWidget):
 
     #: The user chose Reset to Defaults for everything: gestures and the bar too.
     reset_everything = Signal()
+    keys_changed = Signal()
 
     COLUMNS = 4  # category, command, shortcut, search words
 
@@ -179,11 +180,15 @@ class ShortcutEditor(QWidget):
         self.table.resizeColumnsToContents()
         self._filling = False
 
-    def _text(self, cid: str) -> str:
-        return ", ".join(
+    def key_names(self, cid: str) -> list[str]:
+        """Display names of the command's shortcuts, including pending edits."""
+        return [
             key_text(QKeySequence(k).toString(QKeySequence.SequenceFormat.NativeText))
             for k in self.map.keys(cid)
-        )
+        ]
+
+    def _text(self, cid: str) -> str:
+        return ", ".join(self.key_names(cid))
 
     def _refresh_keys(self) -> None:
         self._filling = True
@@ -197,6 +202,7 @@ class ShortcutEditor(QWidget):
                 if words is not None:
                     words.setText(search_words(cid, self.words))
         self._filling = False
+        self.keys_changed.emit()
 
     def _item_changed(self, item: QTableWidgetItem) -> None:
         """Typing in the search words column stores the words (T14.7.2)."""
@@ -438,7 +444,13 @@ class ShortcutBarEditor(QWidget):
         super().__init__(parent)
         bar = settings.shortcut_bar
         self.lists: dict[str, QListWidget] = {}
-        layout = QHBoxLayout(self)
+        self.hint = QLabel()
+        self.hint.setTextFormat(Qt.TextFormat.PlainText)
+        self.hint.setWordWrap(True)
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.hint)
+        columns = QHBoxLayout()
+        layout.addLayout(columns, 1)
         for context, title in _CONTEXTS.items():
             group = QGroupBox(title)
             inner = QVBoxLayout(group)
@@ -457,7 +469,7 @@ class ShortcutBarEditor(QWidget):
                 )
                 items.addItem(item)
             inner.addWidget(items)
-            layout.addWidget(group)
+            columns.addWidget(group)
             self.lists[context] = items
 
     def reset(self) -> None:

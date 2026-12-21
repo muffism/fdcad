@@ -4294,3 +4294,7 @@ Reason: A second Hole card held only the tabs and scrolled out of reach. Two emp
 D2893: Keep lesson steps readable (2026-12-20). Scroll the introduction, steps and status together between the lesson chooser and the buttons. Return to the top on a lesson change or Start Over. Explain that opening a finished part can tick steps and suggest New Part for practice. Keep the result checks and progress rules of D2505.
 Status: Decided
 Reason: A tick or a bold step can change where the text wraps. Let the page use its full height at the available width so the last line stays readable. Opening a saved enclosure can complete the first lesson. An untitled sample copy still needs saving.
+
+D2894: Show when there is something to restore and how to open the shortcut bar (2026-12-20). In Preferences, replace the hidden messages list and Show Again with "None" beside the same label when the list is empty, including after the last restore. Keep the selection and OK rules of D959. On Shortcut Bar, show the keys as displayed in Shortcuts. If the command has no key, point to Shortcuts.
+Status: Decided
+Reason: An empty list pushed settings down and added two stops to Tab. The shortcut editor uses the same defaults and overrides as the window actions. Reading its working copy keeps the hint current through reassignments and resets without saving anything before OK.
