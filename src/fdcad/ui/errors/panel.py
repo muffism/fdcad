@@ -103,8 +103,10 @@ class _ProblemsTable(QTableWidget):
             feature = strings.ERRORS_NAME
         if kind + heading(feature) + heading(message) > width:
             message = strings.ERRORS_ISSUE
-        self.horizontalHeaderItem(1).setText(feature)
-        self.horizontalHeaderItem(2).setText(message)
+        for column, words in ((1, feature), (2, message)):
+            item = self.horizontalHeaderItem(column)
+            if item is not None:  # set in __init__; None only for a table without headings
+                item.setText(words)
         header.resizeSection(0, kind)
         header.resizeSection(1, heading(feature))
 
