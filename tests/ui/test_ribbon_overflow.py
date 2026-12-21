@@ -11,8 +11,9 @@ from fdcad.ui.main_window.window import MainWindow
 from fdcad.ui.themes import theme
 from fdcad.ui.themes.theme import Theme
 from tests.ui.test_main_window import _folders, window
+from tests.ui.test_ui_polish_controls import styled
 
-__all__ = ["_folders", "window"]
+__all__ = ["_folders", "styled", "window"]
 
 
 def _check_edges(panel: RibbonPanel) -> None:
@@ -57,7 +58,9 @@ def test_command_edges(window: MainWindow, qtbot: QtBot, width: int, height: int
 
 
 @pytest.mark.parametrize(("width", "height"), [(1280, 720), (1440, 900)])
-def test_tab_through_tools(window: MainWindow, qtbot: QtBot, width: int, height: int) -> None:
+def test_tab_through_tools(
+    styled: QApplication, window: MainWindow, qtbot: QtBot, width: int, height: int
+) -> None:
     window.resize(width, height)
     window.activateWindow()
     tabs = window.command_tabs
@@ -71,16 +74,24 @@ def test_tab_through_tools(window: MainWindow, qtbot: QtBot, width: int, height:
             button.setEnabled(True)
         qtbot.wait(10)
         viewport = panel.scroll_area.viewport()
+        bar = panel.scroll_area.horizontalScrollBar()
+        maximum = bar.maximum()
+        positions = [group.geometry() for group in panel.groups]
         buttons[0].setFocus()
         for key, path in [(Qt.Key.Key_Tab, buttons), (Qt.Key.Key_Backtab, buttons[::-1])]:
             for i, button in enumerate(path):
                 if i:
                     qtbot.keyClick(path[i - 1], key)
+                    assert button.property("keyfocus")
+                    assert not path[i - 1].property("keyfocus")
                 assert button.hasFocus(), button.text()
                 rect = QRect(button.mapTo(viewport, QPoint()), button.size())
                 assert viewport.rect().contains(rect), button.text()
                 for arrow in (panel.previous_group, panel.next_group):
                     assert not arrow.isVisible() or not rect.intersects(arrow.geometry())
+            styled.processEvents()
+            assert bar.maximum() == maximum
+            assert [group.geometry() for group in panel.groups] == positions
 
 
 def test_resize_and_focus(qtbot: QtBot, window: MainWindow) -> None:

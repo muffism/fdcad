@@ -4310,3 +4310,7 @@ Reason: F1 and Cmd+? are the help keys users expect on each system, and F1 was f
 D2897: Make shortcuts readable in command tooltips (2026-12-21). The owner approved proposal 04 on 2026-12-21. Use the theme's text colour on the raised background for the whole tooltip. Keep the bold title and the description. On the shortcut line, put only the keys in bold and let Qt wrap long lists. Keep the key assignments, type scale and tooltip behaviour of D13, D660 and D1088.
 Status: Decided
 Reason: The grey in the shortcut line overrode the theme and fell below 4.5 to 1 in Light Gray, Beige and Dark Grey. Checking the palette alone missed it. Check the rich text as well so every run inherits the tooltip colour when the theme changes.
+
+D2898: Draw keyboard focus inside command buttons (2026-12-21). The owner approved proposal 03 on 2026-12-21. Retire the command button exception in D662 and replace the 1 px focus border associated with D2891. Both button sizes use the same keyboard focus flag as other controls. Draw a 2 px accent ring last around the whole button, including its menu strip. Keep the transparent frame and padding in every state. Keep the geometry of D642, the arrow placement of D2744 and the scrolling and reveal rules of D2891.
+Status: Decided
+Reason: The thin border was easy to miss among the group dividers. Painting inside the button keeps the label, arrow and click areas still. A click clears the ring even if the button keeps focus.

@@ -719,6 +719,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Changed
 
+- Tab and Shift+Tab show a thicker focus ring around the whole command button, including its menu strip (D2898).
 - Preferences shows Hidden messages: None in place of the empty list and Show Again (D2894).
 - Shortcut Bar in Preferences shows which keys open the bar, including changes you make in Shortcuts (D2894).
 - The Hole Tool keeps Type and Positions above the fields as you scroll (D2892).

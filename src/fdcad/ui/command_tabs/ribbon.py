@@ -16,7 +16,7 @@ import html
 import math
 from collections.abc import Iterable, Sequence
 
-from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt
+from PySide6.QtCore import QEvent, QPoint, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QAction,
     QActionEvent,
@@ -31,10 +31,12 @@ from PySide6.QtGui import (
     QPainterPath,
     QPaintEvent,
     QPalette,
+    QPen,
     QWheelEvent,
 )
 from PySide6.QtWidgets import (
     QAbstractButton,
+    QApplication,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -50,6 +52,8 @@ from PySide6.QtWidgets import (
 )
 
 from fdcad.ui import icons, strings
+from fdcad.ui.themes.states import radii
+from fdcad.ui.themes.style import unit
 
 #: Tools in one compact column. Four rows fill the height of a large button; each
 #: row is at least 24 px tall, the smallest size for something to click (U3.3, D1034).
@@ -325,6 +329,16 @@ class _ToolButton(QToolButton):
         painter.drawPath(path)
         painter.restore()
 
+    def _paint_focus(self, painter: QStylePainter) -> None:
+        """Draw last, inside the full button including the menu strip (D2898)."""
+        if not self.property("keyfocus"):
+            return
+        radius = radii(unit(QApplication.font()))[0] - 1
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(self.palette().color(QPalette.ColorRole.Highlight), 2))
+        painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), radius, radius)
+
     def _paint_menu_hover(self, painter: QStylePainter, option: QStyleOptionToolButton) -> None:
         """While the pointer is over the menu area, mark it apart from the tool part."""
         if not (self._over_menu and self.underMouse() and self.isEnabled()):
@@ -449,6 +463,7 @@ class LargeButton(_ToolButton):
             "\n".join(self._lines(self.text())),
         )
         self._paint_arrow(painter, color)
+        self._paint_focus(painter)
 
 
 class CompactButton(_ToolButton):
@@ -543,6 +558,7 @@ class CompactButton(_ToolButton):
             self._shown_text(),
         )
         self._paint_arrow(painter, color)
+        self._paint_focus(painter)
 
 
 def spacing(widget: QWidget) -> int:

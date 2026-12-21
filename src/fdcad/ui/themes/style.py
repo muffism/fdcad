@@ -180,9 +180,6 @@ QToolButton#ribbon_large:checked, QToolButton#ribbon_compact:checked {{
     background: {c.pressed};
 }}
 QToolButton#ribbon_large:disabled, QToolButton#ribbon_compact:disabled {{ color: {c.muted}; }}
-QToolButton#ribbon_large:focus, QToolButton#ribbon_compact:focus {{
-    border: 1px solid {c.accent};
-}}
 QToolButton#ribbon_compact[popupMode="1"] {{ padding-right: {4 * u}px; }}
 QToolButton#ribbon_large[popupMode="1"] {{ padding-bottom: {3 * u}px; }}
 QToolButton::menu-button {{
