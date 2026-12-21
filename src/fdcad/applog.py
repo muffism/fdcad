@@ -7,6 +7,7 @@ warnings (bad style sheets, missing icons and the like) to the log too (U10.2).
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import sys
 from logging.handlers import RotatingFileHandler
@@ -59,6 +60,32 @@ def _watch_native_faults(folder: Path) -> None:
         faulthandler.enable(file=_fault_file, all_threads=True)
     except (OSError, ValueError, RuntimeError):
         _fault_file = None
+        return
+    import atexit
+
+    atexit.register(_close_fault_file)
+
+
+#: The last line of a session that ended normally (D2899). The kernel now recovers from
+#: some faults inside its algorithms, and faulthandler still writes those down, so only
+#: a session without this line ended in a crash.
+SESSION_CLOSED = "--- FDCAD closed ---"
+
+
+def _close_fault_file() -> None:
+    global _fault_file
+    if _fault_file is None:
+        return
+    with contextlib.suppress(OSError, ValueError):
+        _fault_file.write(f"{SESSION_CLOSED}\n")
+        _fault_file.flush()
+
+
+def fault_file_folder() -> Path | None:
+    """The folder of the ``crash.log`` this process writes to, or None."""
+    if _fault_file is None:
+        return None
+    return Path(_fault_file.name).parent
 
 
 def log_folder() -> Path:

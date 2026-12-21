@@ -241,6 +241,17 @@ def test_only_a_fault_of_the_last_session_is_included(tmp_path: Path) -> None:
     assert report.last_fault(tmp_path).startswith("--- FDCAD")
 
 
+def test_faults_of_a_session_that_closed_normally_were_recovered(tmp_path: Path) -> None:
+    """The kernel turns some faults into errors and goes on (D2899). faulthandler still
+    writes them down, so only a session without the closed line ended in a crash."""
+    from fdcad.applog import SESSION_CLOSED
+
+    _crash_log(tmp_path, ["", f"{FAULT}\n{SESSION_CLOSED}\n", ""])
+    assert report.last_fault(tmp_path) == ""
+    _crash_log(tmp_path, [f"{FAULT}\n{SESSION_CLOSED}\n", FAULT])
+    assert "access violation" in report.last_fault(tmp_path)
+
+
 def test_save_report_names_the_file_by_date(tmp_path: Path) -> None:
     first = report.save_report("one", tmp_path)
     second = report.save_report("two", tmp_path)

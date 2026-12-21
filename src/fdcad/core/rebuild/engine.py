@@ -36,7 +36,7 @@ from fdcad.core.features.base import (
 from fdcad.core.features.modify import lost_cause
 from fdcad.core.features.solids import measured_volumes
 from fdcad.core.io.fdef import feature_to_json_data
-from fdcad.core.kernel import configure
+from fdcad.core.kernel import catch_faults_in_this_thread, configure
 from fdcad.core.naming.names import NamedShape
 from fdcad.core.rebuild.values import refresh_values
 from fdcad.core.units import ExpressionError, Kind
@@ -171,6 +171,7 @@ class RebuildEngine:
         cancelled: Callable[[], bool] = lambda: False,
     ) -> RebuildReport:
         """Bring every feature up to date, up to the rollback bar."""
+        catch_faults_in_this_thread()  # a rebuild can run on any thread (D2899)
         try:
             with measured_volumes():  # each shape measured once per rebuild (D2661)
                 return self._rebuild(doc, progress, cancelled)
