@@ -97,6 +97,7 @@ from fdcad.core.features.fillet_tangent import (
     split_items,
 )
 from fdcad.core.features.modify import (
+    Corners,
     MakerHistory,
     PartialResultError,
     changed_faces,
@@ -107,6 +108,7 @@ from fdcad.core.features.modify import (
     resolve_edges,
     resolve_faces,
     seam_picks,
+    smooth_picks,
 )
 from fdcad.core.features.solids import breaks_solid, check_result, is_valid
 from fdcad.core.naming.names import NamedFace, NamedShape, carry, restrict
@@ -172,8 +174,14 @@ def gather(feature: Feature, ctx: BuildContext) -> tuple[list[Item], list[Issue]
         if feature.params.get("omit_attach") is True:  # TR64 (D997)
             edges = [e for e in edges if _inside(body, e, made)]
         extra.extend(edges)
+    corners = Corners(body.shape) if extra else None
+    cornerless = 0
     for edge in extra:
         if any(edge.IsSame(i.edge) for i in items):
+            continue
+        # A seam or a smooth edge of a picked face has nothing to round (D2901).
+        if corners is not None and not corners.has_corner(edge):
+            cornerless += 1
             continue
         name = body.edge_name(edge)
         if name is not None:
@@ -190,6 +198,11 @@ def gather(feature: Feature, ctx: BuildContext) -> tuple[list[Item], list[Issue]
         for name, edge in rule_edges(feature, body, ref):
             if not any(edge.IsSame(i.edge) for i in items):
                 items.append(Item(name, edge, 0, own))
+    if not items and cornerless:
+        raise FeatureError(
+            f"{feature.name}: the picked faces and features have no sharp edges, only edges "
+            "where faces join smoothly. Pick sharp edges, or faces that have them."
+        )
     if not items:
         raise FeatureError(
             f"{feature.name}: nothing to round. Pick edges, faces or features in the view."
@@ -619,7 +632,11 @@ def pinpoint(
     """Find the failing edges and build the result with the rest (PLAN 5A item 5)."""
     fid, owner = feature.id, feature.name
     deadline = time.perf_counter() + EXTRAS_SECONDS
-    checks = check_edges(fid, body, items, law_of)
+    # A smooth edge has no corner at any radius: no search for its largest (D2901).
+    corners = Corners(body.shape)
+    smooth = {id(i) for i in items if corners.smooth(i.edge)}
+    rest = iter(check_edges(fid, body, [i for i in items if id(i) not in smooth], law_of))
+    checks = [EdgeCheck(i.name, False) if id(i) in smooth else next(rest) for i in items]
     place = {id(i): n for n, i in enumerate(items, 1)}
     failed = [(i, c) for i, c in zip(items, checks, strict=True) if not c.ok]
     good = [i for i, c in zip(items, checks, strict=True) if c.ok]
@@ -667,7 +684,9 @@ def pinpoint(
         # Each edge by its own place in the list: two picked edges can share a name
         # (D1043), and the pieces of one split edge are named once.
         words = edge_words(item, place[id(item)])
-        if c.largest is not None and (not radius_param or value is not None):
+        if id(item) in smooth:
+            words = f"{words} (smooth)"
+        elif c.largest is not None and (not radius_param or value is not None):
             if value is not None and value != _candidate(c.largest, units):
                 words = f"{words} (rounds at {value:g} mm)"
             else:
@@ -705,7 +724,13 @@ def pinpoint(
         limited = limit_fix(feature, body, failing_items, law_of)  # TR271 (D1802)
         if limited is not None:
             fixes.append(limited)
-    if failed and all(id(i) in together for i, _c in failed):
+    all_smooth = bool(failed) and all(id(i) in smooth for i, _c in failed)
+    if all_smooth:
+        cause = (
+            "These edges join their faces smoothly, so there is no corner to round at any radius."
+        )
+        advice = "Pick sharp edges instead, or leave these edges out."
+    elif failed and all(id(i) in together for i, _c in failed):
         cause = (
             "Each of these edges rounds on its own, but the kernel cannot round them "
             "together with the others in one fillet."
@@ -723,8 +748,10 @@ def pinpoint(
             "are too short."
         )
         advice = "Reduce the radius, or fillet the other edges and leave these out."
-    if radius_param and value is None:
+    if radius_param and value is None and not all_smooth:
         advice = "Edit the fillet and enter a smaller radius, or select fewer edges."
+    if not all_smooth and any(id(i) in smooth for i, _c in failed):
+        advice = f"{advice} Leave out the edges marked smooth: they have no corner to round."
     message = (
         f"{owner} failed on {len(names)} of {len(items)} edges: {', '.join(details)}. "
         f"{cause} {advice}"
@@ -1033,6 +1060,7 @@ class Fillet(FeatureType):
         result, issues = self._round(feature, ctx)
         issues = issues + check_result(feature.id, feature.name, ctx.body, result, None)
         issues += seam_picks(feature, ctx, "rounded")  # D1084
+        issues += smooth_picks(feature, ctx, "rounded")  # D2901
         return FeatureResult(body=result, issues=issues)
 
     def tool(self, feature: Feature, ctx: BuildContext) -> NamedShape:

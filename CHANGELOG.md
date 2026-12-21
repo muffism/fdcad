@@ -825,6 +825,8 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A fillet or chamfer on an edge where two faces join smoothly now says there is no corner to round at any size, instead of asking for a smaller size. Picked beside sharp edges, such an edge gives a warning instead of being left out with no word (D2901).
+- Rounding or chamfering a picked face skips its seams and smooth edges, so a cylinder's side chamfers both ends and a face next to an earlier fillet rounds its sharp edges (D2901).
 - A fillet just past the size its faces allow no longer closes FDCAD on Windows. It fails with the largest radius that fits, like any other fillet that is too large (D2899).
 - Shortcuts in command tooltips are easier to read in all four themes. The keys appear in bold in the same colour as the description (D2897).
 - F1 (Cmd+? on a Mac) opens the user guide at the page of the open panel, the sketch tool in use or the last command. The Help button tooltip in a feature panel shows the current key (D2896).

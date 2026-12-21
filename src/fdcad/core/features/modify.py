@@ -86,6 +86,71 @@ def edge_faces(body: TopoDS_Shape, edge: TopoDS_Edge) -> list[TopoDS_Face]:
     return out
 
 
+#: Faces whose outward normals stay within this many degrees all along an edge meet
+#: smoothly: there is no corner there to round or bevel (D2901).
+SMOOTH_DEGREES = 1.0
+
+
+class Corners:
+    """Which edges of a body have a corner to round or bevel (D2901).
+
+    A seam, where one round face meets itself, has none, and neither has an edge where
+    two faces meet smoothly, such as the edge of an earlier fillet. The faces of every
+    edge are mapped once, so a whole feature's edges are cheap to check."""
+
+    def __init__(self, body: TopoDS_Shape) -> None:
+        self._owners = ShapeListMap()
+        TopExp.MapShapesAndAncestors_s(body, TopAbs_EDGE, TopAbs_FACE, self._owners)
+
+    def faces(self, edge: TopoDS_Edge) -> list[TopoDS_Face]:
+        """The distinct faces that meet at ``edge``."""
+        out: list[TopoDS_Face] = []
+        if self._owners.Contains(edge):
+            for f in shape_list(self._owners.FindFromKey(edge)):
+                if not any(f.IsSame(g) for g in out):
+                    out.append(TopoDS.Face(f))
+        return out
+
+    def smooth(self, edge: TopoDS_Edge) -> bool:
+        """True when two faces meet at ``edge`` with no corner, checked at a quarter,
+        the middle and three quarters of its length. False when it cannot tell."""
+        import math
+
+        from OCP.BRep import BRep_Tool
+        from OCP.BRepAdaptor import BRepAdaptor_Curve
+        from OCP.ShapeAnalysis import ShapeAnalysis_Surface
+
+        from fdcad.core.features.hole import outward_normal
+
+        faces = self.faces(edge)
+        if len(faces) != 2 or BRep_Tool.Degenerated_s(edge):
+            return False
+        limit = math.cos(math.radians(SMOOTH_DEGREES))
+        try:
+            curve = BRepAdaptor_Curve(edge)
+            u0, u1 = curve.FirstParameter(), curve.LastParameter()
+            for t in (0.25, 0.5, 0.75):
+                p = curve.Value(u0 + (u1 - u0) * t)
+                normals = []
+                for face in faces:
+                    uv = ShapeAnalysis_Surface(BRep_Tool.Surface_s(face)).ValueOfUV(p, 1e-6)
+                    n = outward_normal(face, uv.X(), uv.Y())
+                    if n is None:
+                        return False
+                    normals.append(n)
+                a, b = normals
+                dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+                if dot / max(math.dist(a, (0, 0, 0)) * math.dist(b, (0, 0, 0)), 1e-12) < limit:
+                    return False
+        except Exception:  # a curve or surface the kernel cannot evaluate here
+            return False
+        return True
+
+    def has_corner(self, edge: TopoDS_Edge) -> bool:
+        """True for an edge between two faces that meet at an angle."""
+        return len(self.faces(edge)) == 2 and not self.smooth(edge)
+
+
 def unique(edges: Sequence[TopoDS_Edge]) -> list[TopoDS_Edge]:
     """``edges`` without repeats, first one kept."""
     out: list[TopoDS_Edge] = []
@@ -256,6 +321,35 @@ def seam_picks(feature: Feature, ctx: BuildContext, what: str) -> list[Issue]:
             f"itself, so nothing is {what} there. Pick the edge you meant, or remove it.",
             code="seam_edge",
             highlight=seams,
+        )
+    ]
+
+
+def smooth_picks(feature: Feature, ctx: BuildContext, what: str) -> list[Issue]:
+    """A warning for each picked edge where two faces join smoothly (D2901).
+
+    Next to a sharp edge, the kernel leaves a smooth one out with no word, so a fillet
+    of two edges rounded one and said it was done."""
+    from fdcad.core.features.base import FeatureState
+
+    if ctx.body is None or not feature.refs.get("edges"):
+        return []
+    try:
+        picked, _found = resolve_edges(feature, ctx)
+    except FeatureError:
+        return []  # the build itself says what is missing
+    corners = Corners(ctx.body.shape)
+    smooth = [name for name, edge in picked if corners.smooth(edge)]
+    if not smooth:
+        return []
+    which = "edge joins" if len(smooth) == 1 else f"{len(smooth)} edges join"
+    return [
+        Issue(
+            FeatureState.WARNING,
+            f"{feature.name}: a picked {which} its faces smoothly, with no corner, so "
+            f"nothing is {what} there. Pick a sharp edge, or remove it from the list.",
+            code="smooth_edge",
+            highlight=smooth,
         )
     ]
 

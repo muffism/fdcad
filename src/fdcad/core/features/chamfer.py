@@ -62,6 +62,7 @@ from fdcad.core.features.base import (
 )
 from fdcad.core.features.fillet_faces import face_sets, shared_edges
 from fdcad.core.features.modify import (
+    Corners,
     MakerHistory,
     PartialResultError,
     changed_faces,
@@ -72,6 +73,7 @@ from fdcad.core.features.modify import (
     require_body,
     resolve_edges,
     resolve_faces,
+    smooth_picks,
 )
 from fdcad.core.features.solids import breaks_solid, check_result, combine, is_valid, line_ends
 from fdcad.core.naming.names import NamedFace, NamedShape, carry, restrict
@@ -284,8 +286,12 @@ def pinpoint_chamfer(
     fid, owner = feature.id, feature.name
     failed: list[tuple[str, float | None]] = []
     good: list[tuple[str, TopoDS_Edge]] = []
+    corners = Corners(body.shape)
+    smooth = {name for name, edge in items if corners.smooth(edge)}  # D2901
     for item in items:
-        if attempt([item]) is not None:
+        if item[0] in smooth:
+            failed.append((item[0], None))  # no corner at any size: no search
+        elif attempt([item]) is not None:
             good.append(item)
         else:
             failed.append((item[0], _largest(fid, body, item, size)))
@@ -309,7 +315,12 @@ def pinpoint_chamfer(
         # first alone read as if only it had to change.
         return f"largest distances {size.d1 * s:.3g} and {size.d2 * s:.3g} mm"
 
-    details = [f"{place[n]} ({largest(s)})" if s is not None else place[n] for n, s in failed]
+    details = [
+        f"{place[n]} (smooth)"
+        if n in smooth
+        else (f"{place[n]} ({largest(s)})" if s is not None else place[n])
+        for n, s in failed
+    ]
     fixes: list[Fix] = []
     if partial is not None and size.kind != "face_face":
         fixes.append(
@@ -331,11 +342,19 @@ def pinpoint_chamfer(
                 {"feature": fid, "param": size.param, "value": value},
             )
         )
-    message = (
-        f"{owner} failed on {len(names)} of {len(items)} edges: {', '.join(details)}. "
-        "The chamfer is larger than the faces next to these edges allow. "
-        f"Reduce the {what}, or chamfer the other edges and leave these out."
-    )
+    if all(n in smooth for n in names):
+        cause = (
+            "These edges join their faces smoothly, so there is no corner to chamfer at "
+            "any size. Pick sharp edges instead, or leave these edges out."
+        )
+    else:
+        cause = (
+            "The chamfer is larger than the faces next to these edges allow. "
+            f"Reduce the {what}, or chamfer the other edges and leave these out."
+        )
+        if any(n in smooth for n in names):
+            cause += " Leave out the edges marked smooth: they have no corner to chamfer."
+    message = f"{owner} failed on {len(names)} of {len(items)} edges: {', '.join(details)}. {cause}"
     return PartialResultError(message, partial, names, fixes)
 
 
@@ -450,11 +469,24 @@ class Chamfer(FeatureType):
             items, issues = resolve_edges(feature, ctx, "edges", pieces=True)
         faces, more = resolve_faces(feature, ctx, "faces", required=False)
         issues.extend(more)
+        corners = Corners(body.shape) if faces else None
+        cornerless = 0
         for _name, face in faces:
             for edge in edges_of(face):
+                if any(edge.IsSame(e) for _n, e in items):
+                    continue
+                # A seam or a smooth edge of a picked face has nothing to bevel (D2901).
+                if corners is not None and not corners.has_corner(edge):
+                    cornerless += 1
+                    continue
                 name = body.edge_name(edge)
-                if name is not None and not any(edge.IsSame(e) for _n, e in items):
+                if name is not None:
                     items.append((name, edge))
+        if not items and cornerless:
+            raise FeatureError(
+                f"{feature.name}: the picked faces have no sharp edges, only edges where "
+                "faces join smoothly. Pick sharp edges, or faces that have them."
+            )
         if not items:
             raise FeatureError(f"{feature.name}: nothing to chamfer. Pick edges or faces.")
         return items, issues
@@ -615,6 +647,7 @@ class Chamfer(FeatureType):
         """Bevel the edges or corners, or fail with the items that do not work."""
         result, issues = self._build(feature, ctx)
         issues = issues + check_result(feature.id, feature.name, ctx.body, result, None)
+        issues += smooth_picks(feature, ctx, "chamfered")  # D2901
         return FeatureResult(body=result, issues=issues)
 
     def tool(self, feature: Feature, ctx: BuildContext) -> NamedShape:
