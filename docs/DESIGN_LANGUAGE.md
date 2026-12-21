@@ -36,7 +36,7 @@ All colours live in `src/fdcad/ui/themes/theme.py`. Widgets never write a colour
 ## 3. Shape and layout
 
 1. **Command tabs.** The chosen tab is a raised pill. The tools sit on one rounded card that floats on the window colour. Main tools are large with the label under the icon. Small tools flow into balanced columns of at most four rows, each row 24 px, in the order `docs/RIBBON_SPEC.md` lists them. Each column fills from the top and the block of columns is centred beside the large tools. Each edge with more tools beyond it shows an arrow button. It is 24 px wide by default and grows with Large Controls. Check that the whole tool comes into view when it gets keyboard focus (D2891). Draw focus inside the full command button, including its menu strip. Keep both the mark and the label clear of the scroll arrows.
-2. **Left panel.** Flat, one colour from its tab row to the bottom. The chosen tab is a tinted pill.
+2. **Left panel.** Flat, one colour from its tab row to the bottom. The chosen tab is a tinted pill. The rollback row has a grip in the icon column and its name in title type. Keep the warning colour and the usual row height. The whole row moves the boundary.
 3. **Document tabs.** The chosen part's tab joins the view under it, with a cobalt line on top.
 4. **View toolbar.** A see through pill over the view.
 5. **Windows.** Long pages scroll inside the window, so its buttons are always on screen.
@@ -60,6 +60,7 @@ Rules are checked by `src/fdcad/ui/icons/audit.py`; `tools/icon_sheet.py` draws 
 7. **Sharp at every scale.** A picture put on a label is asked for at the screen's pixel ratio (D2698).
 8. **One command, one picture.** A right click menu shows the icon a command has in the menu bar, the command tabs and the context toolbar. A command with no icon shows none, and every menu row keeps the icon column, so the text of all rows starts on one line (D2703, `fdcad/ui/menu_icons.py`).
 9. **A word may become an icon** when the control is small, often seen and in a narrow place. The word stays as the accessible name and starts the tooltip, the target stays 24 px or more, and a state such as pinned changes the drawing as well as the colour (D2701).
+10. Draw the rollback grip on the 24 unit grid with 1.5 unit round strokes. Centre a short bar between two opposing chevrons. Render it at the screen pixel ratio. Keep problem marks for problems.
 
 ## 5. The mark
 

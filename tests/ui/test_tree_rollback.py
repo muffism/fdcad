@@ -6,13 +6,14 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import QMessageBox
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.document.model import Document
 from fdcad.core.features.base import FeatureState, Issue
 from fdcad.core.io import fdef
+from fdcad.ui import icons
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.session import DocumentSession
 from fdcad.ui.themes.theme import palette
@@ -56,6 +57,39 @@ def _row_ids(win: MainWindow) -> list[object]:
     tree = win.tree
     assert tree is not None
     return [tree.topLevelItem(i).data(0, FID_ROLE) for i in range(tree.topLevelItemCount())]  # type: ignore[union-attr]
+
+
+def test_rollback_grip_shares_the_feature_row_height(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    from fdcad.ui.tree import freeze_bar
+
+    tab = _open(qtbot, window)
+    tree = window.tree
+    assert tree is not None
+    _roll(qtbot, tab, lambda: freeze_bar.move(tab.session, "f5"))
+    _roll(qtbot, tab, lambda: tree._rollback("f6"))
+    report = tab.session.report
+    assert report is not None
+    report.results["f6"].issues.append(Issue(FeatureState.WARNING, "Thin wall."))
+    tree.refresh()
+    index = _bar_index(window)
+    bar = tree.topLevelItem(index)
+    feature = tree.item_for("f6")
+    assert bar is not None and feature is not None
+    assert _row_ids(window)[index - 2 : index] == [freeze_bar.MARK, "f6"]
+    assert not bar.icon(0).isNull()
+    assert bar.icon(0).cacheKey() == icons.icon("tree.rollback").cacheKey()
+    assert bar.foreground(0).color() == QColor(palette().state_warning)
+    assert bar.font(0).weight() == QFont.Weight.DemiBold
+    assert tree.visualItemRect(bar).height() == tree.visualItemRect(feature).height() > 0
+    assert bar.flags() & Qt.ItemFlag.ItemIsDragEnabled
+    size = tree.iconSize()
+    for ratio in (1.0, 1.5):
+        grip = bar.icon(0).pixmap(size, ratio)
+        assert grip.size() == size * ratio and grip.devicePixelRatio() == ratio
+        assert grip.toImage() != feature.icon(0).pixmap(size, ratio).toImage()
 
 
 def test_arrow_keys_and_roll_commands(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811

@@ -186,6 +186,7 @@ Feature rows use the feature icons above and `tree.sketch` for sketches.
 - tree.find
 - tree.flat
 - tree.link
+- tree.rollback
 - tree.graph
 - tree.graph_body
 

@@ -40,6 +40,7 @@ from fdcad.ui.commands.document import (
 from fdcad.ui.main_window import visibility
 from fdcad.ui.session import DocumentSession
 from fdcad.ui.themes.theme import chrome, palette
+from fdcad.ui.themes.typography import Role, type_font
 from fdcad.ui.tree import problems
 from fdcad.ui.tree.row_icons import ROW_ICON_SIZE, icon_name, row_icon
 
@@ -731,6 +732,9 @@ class FeatureTree(QTreeWidget):
             if bar_after == feature.id:
                 bar = QTreeWidgetItem([strings.ROLLBACK_BAR])
                 bar.setData(0, FID_ROLE, ROLLBACK_MARK)
+                bar.setIcon(0, row_icon("tree.rollback"))
+                bar.setFont(0, type_font(Role.TITLE, self.font()))
+                bar.setBackground(0, QBrush(QColor(chrome().raised)))
                 bar.setForeground(0, QBrush(QColor(colors.state_warning)))
                 # Selectable and draggable: arrows or a drag move it (T14.5.1).
                 bar.setFlags(
