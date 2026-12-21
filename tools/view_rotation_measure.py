@@ -24,7 +24,7 @@ from tools.view_smoothing_measure import ROOT, _graphics, unlock_frame_rate
 
 PARTS = ("enclosure", "nut_and_bolt", "generated_200")
 STYLES = ("shaded_edges", "wireframe", "hidden_lines", "hidden_lines_visible")
-OUTPUT = ROOT / ".codex-review" / "pkg09" / "frames.csv"
+OUTPUT = ROOT / "build" / "view_rotation" / "frames.csv"
 HEADER = ("part", "style", "phase", "frames", "median_ms", "p95_ms", "fps", "card", "viewport")
 WARMUP = 12
 
