@@ -412,6 +412,8 @@ class EdgeCheck:
     name: str
     ok: bool
     largest: float | None = None  # largest radius that works, when it fails
+    #: The search for a largest radius ran and nothing down to a sixteenth worked (D2906).
+    no_size: bool = False
 
 
 def largest_radius(fid: str, body: NamedShape, item: Item, wanted: float) -> float | None:
@@ -468,17 +470,19 @@ def check_edges(
     for item, chain in zip(items, chains_of(body, items), strict=True):
         first = done.get(chain)
         if first is not None:
-            out.append(EdgeCheck(item.name, first.ok, first.largest))
+            out.append(EdgeCheck(item.name, first.ok, first.largest, first.no_size))
             continue
         if round_edges(fid, body, [item], law_of) is not None:
             check = EdgeCheck(item.name, True)
         else:
             largest = None
+            no_size = False
             if searched < _SEARCH_CHAINS:
                 searched += 1
                 wanted = max(r for _u, r in law_of(item))
                 largest = largest_radius(fid, body, item, wanted)
-            check = EdgeCheck(item.name, False, largest)
+                no_size = largest is None
+            check = EdgeCheck(item.name, False, largest, no_size)
         done[chain] = check
         out.append(check)
     return out
@@ -696,6 +700,8 @@ def pinpoint(
         words = edge_words(item, place[id(item)])
         if id(item) in smooth:
             words = f"{words} (smooth)"
+        elif c.no_size:
+            words = f"{words} (no size works)"
         elif c.largest is not None and (not radius_param or value is not None):
             if value is not None and value != _candidate(c.largest, units):
                 words = f"{words} (rounds at {value:g} mm)"
@@ -737,7 +743,15 @@ def pinpoint(
         if limited is not None:
             fixes.append(limited)
     all_smooth = bool(failed) and all(id(i) in smooth for i, _c in failed)
-    if all_smooth:
+    no_size = [c for _i, c in failed if c.no_size]
+    if no_size and len(no_size) == len(failed):
+        smallest = min(max(r for _u, r in law_of(i)) for i, c in failed) * SMALLEST_SHARE
+        cause = (
+            "The kernel cannot round these edges at any size it tried, down to "
+            f"{smallest:.3g} mm, so a smaller radius will not help."
+        )
+        advice = "Use a chamfer on these edges instead, or leave them out of the fillet."
+    elif all_smooth:
         cause = (
             "These edges join their faces smoothly, so there is no corner to round at any radius."
         )
@@ -760,8 +774,11 @@ def pinpoint(
             "are too short."
         )
         advice = "Reduce the radius, or fillet the other edges and leave these out."
-    if radius_param and value is None and not all_smooth:
+    every_no_size = bool(no_size) and len(no_size) == len(failed)
+    if radius_param and value is None and not all_smooth and not every_no_size:
         advice = "Edit the fillet and enter a smaller radius, or select fewer edges."
+    if no_size and not every_no_size:
+        advice = f"{advice} Use a chamfer on the edges marked no size works, or leave them out."
     if not all_smooth and any(id(i) in smooth for i, _c in failed):
         advice = f"{advice} Leave out the edges marked smooth: they have no corner to round."
     if unchecked:
