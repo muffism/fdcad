@@ -130,6 +130,10 @@ _SEARCH_CHAINS = 6
 #: taken less than this many seconds (D1043): on a part of several hundred faces one
 #: trial takes half a second, and a four edge fillet took 34 s to say it had failed.
 EXTRAS_SECONDS = 4.0
+#: Adding the edges that round on their own back one at a time (D2604) builds the
+#: growing set once per edge. On a whole feature of the living hinge sample (360 edges)
+#: that took 230 s. After this many seconds the rest are named as not checked (D2905).
+TOGETHER_SECONDS = 15.0
 
 
 @dataclass
@@ -642,12 +646,18 @@ def pinpoint(
     good = [i for i, c in zip(items, checks, strict=True) if c.ok]
     partial: NamedShape | None = None
     together: set[int] = set()  # edges that round alone but not with the others (D2604)
+    unchecked: set[int] = set()  # not tried with the others before time ran out (D2905)
     if good:
         partial = round_edges(fid, body, good, law_of)
         if partial is None:
             # Together they still fail: keep adding edges while the result builds.
             kept: list[Item] = []
+            stop = time.perf_counter() + TOGETHER_SECONDS
             for item in good:
+                if time.perf_counter() >= stop:
+                    failed.append((item, EdgeCheck(item.name, False, None)))
+                    unchecked.add(id(item))
+                    continue
                 trial = round_edges(fid, body, [*kept, item], law_of)
                 if trial is not None:
                     kept.append(item)
@@ -694,6 +704,8 @@ def pinpoint(
                 words = f"{words} (largest radius {shown:g} mm)"
         elif id(item) in together:
             words = f"{words} (rounds on its own)"
+        elif id(item) in unchecked:
+            words = f"{words} (not checked)"
         if words not in details:
             details.append(words)
     fixes: list[Fix] = []
@@ -730,7 +742,7 @@ def pinpoint(
             "These edges join their faces smoothly, so there is no corner to round at any radius."
         )
         advice = "Pick sharp edges instead, or leave these edges out."
-    elif failed and all(id(i) in together for i, _c in failed):
+    elif failed and all(id(i) in together or id(i) in unchecked for i, _c in failed):
         cause = (
             "Each of these edges rounds on its own, but the kernel cannot round them "
             "together with the others in one fillet."
@@ -752,11 +764,27 @@ def pinpoint(
         advice = "Edit the fillet and enter a smaller radius, or select fewer edges."
     if not all_smooth and any(id(i) in smooth for i, _c in failed):
         advice = f"{advice} Leave out the edges marked smooth: they have no corner to round."
-    message = (
-        f"{owner} failed on {len(names)} of {len(items)} edges: {', '.join(details)}. "
-        f"{cause} {advice}"
-    )
+    if unchecked:
+        cause = (
+            f"{cause} FDCAD stopped trying the edges together after "
+            f"{TOGETHER_SECONDS:g} s, so the edges marked not checked may round."
+        )
+    count = f"{len(names) - len(unchecked)} of {len(items)} edges"
+    if unchecked:
+        count = f"{count}, and {len(unchecked)} were not checked"
+    message = f"{owner} failed on {count}: {listed(details)}. {cause} {advice}"
     return PartialResultError(message, partial, names, fixes)
+
+
+#: A failure message names at most this many edges, then says how many more (D2905).
+LISTED_EDGES = 10
+
+
+def listed(details: list[str]) -> str:
+    """The first edges of ``details`` and how many more, so a message stays readable."""
+    if len(details) <= LISTED_EDGES:
+        return ", ".join(details)
+    return f"{', '.join(details[:LISTED_EDGES])} and {len(details) - LISTED_EDGES} more"
 
 
 def _round_down(value: float) -> float:

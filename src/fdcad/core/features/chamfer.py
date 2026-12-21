@@ -354,7 +354,9 @@ def pinpoint_chamfer(
         )
         if any(n in smooth for n in names):
             cause += " Leave out the edges marked smooth: they have no corner to chamfer."
-    message = f"{owner} failed on {len(names)} of {len(items)} edges: {', '.join(details)}. {cause}"
+    from fdcad.core.features.fillet import listed
+
+    message = f"{owner} failed on {len(names)} of {len(items)} edges: {listed(details)}. {cause}"
     return PartialResultError(message, partial, names, fixes)
 
 

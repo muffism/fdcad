@@ -828,6 +828,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A fillet of many edges that fails now answers in well under a minute: it stops trying the edges together after 15 s and names the ones it did not check. Failure messages name at most 10 edges and say how many more (D2905).
 - A fillet or chamfer on an edge where two faces join smoothly now says there is no corner to round at any size, instead of asking for a smaller size. Picked beside sharp edges, such an edge gives a warning instead of being left out with no word (D2901).
 - Rounding or chamfering a picked face skips its seams and smooth edges, so a cylinder's side chamfers both ends and a face next to an earlier fillet rounds its sharp edges (D2901).
 - A fillet just past the size its faces allow no longer closes FDCAD on Windows. It fails with the largest radius that fits, like any other fillet that is too large (D2899).

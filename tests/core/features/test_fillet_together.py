@@ -230,3 +230,28 @@ def test_timeout_during_the_first_combined_trial_stops_the_search(
     issue = rebuild(doc)[fid].issues[0]
     assert len(trials) == 1
     assert not any(f.action == "set_param" for f in issue.fixes)
+
+
+@pytest.mark.usefixtures("one_at_a_time")
+def test_trying_edges_together_stops_at_its_time_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Adding edges back one at a time rebuilt the growing set per edge: a whole
+    feature of the living hinge sample (360 edges) took 230 s to fail (D2905). After
+    ``TOGETHER_SECONDS`` the rest are named as not checked, not as failing."""
+    monkeypatch.setattr(fillet, "TOGETHER_SECONDS", 0.0)
+    doc, ext = plate()
+    b = body(rebuild(doc), ext)
+    refs = [reference_for(b, e) for e in top_edges(b, ext)[:3]]
+    fid = add_fillet(doc, 2.0, edges=refs)
+    res = rebuild(doc)[fid]
+    assert res.state is FeatureState.ERROR
+    text = messages(res)
+    assert "failed on 0 of 3 edges, and 3 were not checked" in text
+    assert "edge 1 (not checked)" in text and "may round" in text
+    assert "radius is larger" not in text
+
+
+def test_a_long_list_of_edges_is_cut_short() -> None:
+    names = [f"edge {n}" for n in range(1, 31)]
+    assert fillet.listed(names[: fillet.LISTED_EDGES]) == ", ".join(names[: fillet.LISTED_EDGES])
+    text = fillet.listed(names)
+    assert text.startswith("edge 1, edge 2,") and text.endswith("edge 10 and 20 more")
