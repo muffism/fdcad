@@ -11,14 +11,37 @@ import dataclasses
 from collections.abc import Callable
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QPalette, QTextDocument
 from PySide6.QtWidgets import QApplication
 
 from fdcad.ui import icons, strings
+from fdcad.ui.command_tabs.ribbon import tooltip
 from fdcad.ui.preferences.settings import Theme
 from fdcad.ui.themes import contrast, theme
 
 SCHEMES = list(theme.SCHEMES.items())
 IDS = [t.value for t, _ in SCHEMES]
+
+
+def test_tooltip_runs_follow_live_theme_changes(qapp: QApplication) -> None:
+    """A colour set in rich text bypasses the normal tooltip palette checks."""
+    doc = QTextDocument()
+    doc.setHtml(tooltip("feature.extrude", "Extruded Boss", ["F8"]))
+    assert "Shortcut: F8" in doc.toPlainText()
+    for fmt in doc.allFormats():
+        assert fmt.foreground().style() == Qt.BrushStyle.NoBrush
+    original = theme.current()
+    try:
+        for choice, (_, chrome, _) in SCHEMES:
+            theme.apply_theme(qapp, choice)
+            palette = qapp.palette()
+            ink = palette.color(QPalette.ColorRole.ToolTipText).name()
+            fill = palette.color(QPalette.ColorRole.ToolTipBase).name()
+            assert (ink, fill) == (chrome.text.lower(), chrome.raised.lower())
+            assert contrast.ratio(ink, fill) >= contrast.TEXT, choice
+    finally:
+        theme.apply_theme(qapp, original)
 
 
 @pytest.mark.parametrize(("name", "scheme"), SCHEMES, ids=IDS)

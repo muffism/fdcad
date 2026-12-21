@@ -9,7 +9,7 @@ A datum is the surface a machinist measures everything else from. The look follo
 1. **The part comes first.** The 3D view is the largest and richest thing on screen. Panels are flat and quiet. Only one thing floats: the command tabs' card.
 2. **Two colours carry meaning.** Cobalt means "this is what the tool adds or acts on". Ember means "this is what the tool takes away". Nothing else uses them.
 3. **Solids look solid.** Icons are small lit parts, not wire drawings: a closed outline has a body.
-4. **One step of spacing, two radii.** Every size is a multiple of the 4 px step. Controls have 6 px corners; panels, plates and popups have 10 px.
+4. **One step of spacing, two radii.** Every size is a multiple of the 4 px step. Controls have 6 px corners; panels, plates and popups have 10 px. Use 4 px within a pair, 8 px between rows, 12 px inside a card and 16 px between groups. These are defaults at normal control size. Keep a 24 px minimum target. Respect Large Controls and the system font. Keep the 6 px control and 10 px card radii. Do not add space to a fixed command row.
 5. **Rules stay rules.** Every contrast limit of `docs/UI_POLISH_SPEC.md` still holds, in all four themes, and so does the 24 px smallest size for something to click.
 
 ## 2. Colour
@@ -30,6 +30,7 @@ All colours live in `src/fdcad/ui/themes/theme.py`. Widgets never write a colour
 3. Beige and Stealth are the same system in warm paper and in black. They use the same cobalt and ember.
 4. The brand colours (`BRAND` in `theme.py`) are the same in every theme: a deep cobalt tile from `#24388F` to `#0A1030`, white, and the ember of the mark.
 5. A row has three fills besides the panel's: under the pointer (`hover`), selected (`selected`) and selected under the pointer (`pressed`, also the fill of a pressed button). Every text colour a row can have reads at 4.5:1 on each of them, so `pressed` is only a small step past `selected` in lightness and a stronger blue as well (D2840).
+7. Tooltip text and shortcuts use text on raised. Emphasise the key sequence by weight. Check every rich text run at 4.5 to 1 or better in all four themes.
 
 ## 3. Shape and layout
 

@@ -4306,3 +4306,7 @@ Reason: A manual build adds -dev to the filenames while the app keeps its versio
 D2896: F1 opens Help for This Tool (2026-12-21). The owner chose the default key left open in D1002: F1 on Windows and Cmd+? on Mac. The feature panel's Help tooltip names the current keys of the command, from the defaults when the panel starts and again after Preferences change the shortcuts, and names none when the command has no key.
 Status: Decided
 Reason: F1 and Cmd+? are the help keys users expect on each system, and F1 was free (SHORTCUTS.md). The tooltip had promised F1 while the command had no key; reading the live keys keeps it right after a remap and on the Mac.
+
+D2897: Make shortcuts readable in command tooltips (2026-12-21). The owner approved proposal 04 on 2026-12-21. Use the theme's text colour on the raised background for the whole tooltip. Keep the bold title and the description. On the shortcut line, put only the keys in bold and let Qt wrap long lists. Keep the key assignments, type scale and tooltip behaviour of D13, D660 and D1088.
+Status: Decided
+Reason: The grey in the shortcut line overrode the theme and fell below 4.5 to 1 in Light Gray, Beige and Dark Grey. Checking the palette alone missed it. Check the rich text as well so every run inherits the tooltip colour when the theme changes.

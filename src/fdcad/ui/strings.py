@@ -82,7 +82,7 @@ GROUP_SKETCH_TOOLS = "Tools"
 RIBBON_PREVIOUS_GROUP = "Previous Group"
 RIBBON_NEXT_GROUP = "Next Group"
 TOOLTIP = "<b>{name}</b><br>{text}"
-TOOLTIP_SHORTCUT = "<br><span style='color:gray'>Shortcut: {keys}</span>"
+TOOLTIP_SHORTCUT = "<br>Shortcut: <b>{keys}</b>"
 TOOLTIP_TEXT = {
     "feature.extrude": "Extends a sketch in one or two directions to make a solid.",
     "feature.extruded_cut": "Removes material by extending a sketch through the part.",

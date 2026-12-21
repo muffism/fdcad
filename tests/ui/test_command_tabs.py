@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
-from PySide6.QtGui import QAction, QMouseEvent
+from PySide6.QtGui import QAction, QFont, QKeySequence, QMouseEvent, QTextDocument
 from PySide6.QtWidgets import QApplication, QWidget
 from pytestqt.qtbot import QtBot
 
@@ -12,13 +12,16 @@ from fdcad.core.units import UnitSystem
 from fdcad.ui import icons, strings
 from fdcad.ui.command_tabs.ribbon import CompactButton, LargeButton, RibbonPanel
 from fdcad.ui.command_tabs.tabs import SKETCH_GROUPS, CommandTabs, HoldToMoveTabBar, build_panel
+from fdcad.ui.main_window.actions import CommandActions
 from fdcad.ui.main_window.status_bar import sketch_state
 from fdcad.ui.main_window.window import MainWindow
 from fdcad.ui.node_editor.strings import TAB_GRAPH
+from fdcad.ui.preferences.settings import Settings
 from fdcad.ui.strings_sheetmetal import TAB_SHEET_METAL as SHEET_TAB
+from tests.ui.test_input import settings
 from tests.ui.test_main_window import _folders, _open_plate, window
 
-__all__ = ["_folders", "window"]
+__all__ = ["_folders", "settings", "window"]
 
 
 def _buttons(window: MainWindow, name: str) -> dict[str, LargeButton | CompactButton]:
@@ -83,6 +86,36 @@ def test_every_button_has_an_icon_and_a_rich_tooltip(window: MainWindow) -> None
             assert action.toolTip().startswith("<b>"), cid
             assert strings.TOOLTIP_TEXT[cid] in action.toolTip(), cid
             assert not button.icon().isNull(), cid
+
+
+@pytest.mark.parametrize("keys", [["F8"], ["Ctrl+<", "Alt+&"], []])
+def test_tooltip_emphasises_remapped_keys(
+    qtbot: QtBot, settings: Settings, keys: list[str]
+) -> None:
+    cid = "feature.extrude"
+    owner = QWidget()
+    qtbot.addWidget(owner)
+    commands = CommandActions(owner, settings)
+    action = commands.add(cid, lambda: None)
+    settings.shortcut_overrides = {cid: keys}
+    commands.reload()
+    commands.update_tip(cid)
+    doc = QTextDocument()
+    doc.setHtml(action.toolTip())
+    text = doc.toPlainText()
+    description = strings.TOOLTIP_TEXT[cid]
+    assert description in text
+    assert doc.find(description).charFormat().fontWeight() < QFont.Weight.Bold
+    if not keys:
+        assert "Shortcut:" not in text
+        return
+    shown = ", ".join(
+        QKeySequence(k).toString(QKeySequence.SequenceFormat.NativeText) for k in keys
+    )
+    assert f"{description}\nShortcut: {shown}" in text
+    assert doc.find("Shortcut:").charFormat().fontWeight() < QFont.Weight.Bold
+    for key in shown.split(", "):
+        assert doc.find(key).charFormat().fontWeight() >= QFont.Weight.Bold
 
 
 def test_menu_actions_carry_icons(window: MainWindow) -> None:
