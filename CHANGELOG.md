@@ -823,7 +823,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
-- The Help button tooltip in a feature panel no longer promises F1, which has no default key yet (D1002).
+- F1 (Cmd+? on a Mac) opens the user guide at the page of the open panel, the sketch tool in use or the last command. The Help button tooltip in a feature panel shows the current key (D2896).
 - The first launch instructions now agree for Mac and Windows. Getting started points to the book icon for Help and explains how to save your own copy of a sample (D2895).
 - Lessons shows every line of each step. In a small window, scroll through the steps while Start Over and Resume Later stay in view. Lessons also explains why opening a finished part can tick steps and how to practise with New Part (D2893).
 - Turning a part in Hidden Lines Removed or Hidden Lines Visible is smoother. While you drag, the view shows all edges. Release the middle button to see the full hidden line drawing at the new angle (D2889).

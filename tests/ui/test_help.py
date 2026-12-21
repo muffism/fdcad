@@ -361,13 +361,26 @@ def test_help_text_has_no_dashes_or_protected_names() -> None:
             assert re.search(r"SOLIDWORKS|Rhinoceros|Grasshopper", value) is None
 
 
-def test_panel_help_tip_names_no_key_it_does_not_have() -> None:
-    """The panel's Help tooltip names a key only when Help for This Tool has one.
+def test_panel_help_tip_names_the_current_help_keys(window: MainWindow) -> None:
+    """The panel's Help tooltip names the keys of Help for This Tool, as set now.
 
-    D1002 leaves the default key of help.tool to the owner, so the tooltip must not
-    promise F1 (or any other key) while the command ships without a key."""
+    F1 by default (Cmd+? on a Mac, D2896). A remapped key shows instead, and with no
+    key the tooltip names none (D1002)."""
+    from PySide6.QtGui import QKeySequence
+
     from fdcad.ui import strings_help
-    from fdcad.ui.input.commands import BY_ID
 
-    named = re.findall(r"\(([^()]*)\)", strings_help.PANEL_HELP_TIP)
-    assert set(named) <= set(BY_ID["help.tool"].keys)
+    panel = window.panel
+    assert panel is not None
+    native = QKeySequence.SequenceFormat.NativeText
+    default = QKeySequence(window.commands.shortcuts.keys("help.tool")[0]).toString(native)
+    assert default in panel.help_button.toolTip()
+    window.settings.shortcut_overrides = {"help.tool": ["Ctrl+Shift+F1"]}
+    window.commands.reload()
+    window._show_panel_help_keys()
+    remapped = QKeySequence("Ctrl+Shift+F1").toString(native)
+    assert f"({remapped})" in panel.help_button.toolTip()
+    window.settings.shortcut_overrides = {"help.tool": []}
+    window.commands.reload()
+    window._show_panel_help_keys()
+    assert panel.help_button.toolTip() == strings_help.PANEL_HELP_TIP

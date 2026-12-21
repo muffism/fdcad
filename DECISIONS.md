@@ -4302,3 +4302,7 @@ Reason: An empty list pushed settings down and added two stops to Tab. The short
 D2895: Use one set of first launch instructions for both release checks and users (2026-12-20). The owner checklist links to the README for system warnings and names the manual builds from the Release workflow. Check Welcome on a fresh profile before opening a part. Use a saved sample copy for the first file association and an older part for the second.
 Status: Decided
 Reason: A manual build adds -dev to the filenames while the app keeps its version. System warnings depend on the download and the computer. Keeping those steps together avoids conflicting Mac instructions and leaves distribution and signing as in D4.
+
+D2896: F1 opens Help for This Tool (2026-12-21). The owner chose the default key left open in D1002: F1 on Windows and Cmd+? on Mac. The feature panel's Help tooltip names the current keys of the command, from the defaults when the panel starts and again after Preferences change the shortcuts, and names none when the command has no key.
+Status: Decided
+Reason: F1 and Cmd+? are the help keys users expect on each system, and F1 was free (SHORTCUTS.md). The tooltip had promised F1 while the command had no key; reading the live keys keeps it right after a remap and on the Mac.

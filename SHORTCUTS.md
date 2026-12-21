@@ -115,6 +115,7 @@ No default shortcut for lofted boss, shell or patterns; the owner can add them i
 10. Cancel current command: Escape
 11. Next open part: Ctrl+Tab (Mac: Control+Tab), while the 3D view or the tree has focus (TR22, D683)
 12. Previous open part: no default key; set one in the shortcut editor (D683)
+13. Help for This Tool: F1 (Mac: Cmd+?), opens the user guide at the open panel's, the sketch tool's or the last command's page (D1002, D2896)
 
 ### Node editor (Phase 7)
 

@@ -22,7 +22,7 @@ import math
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QFocusEvent, QKeyEvent
+from PySide6.QtGui import QFocusEvent, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractButton,
     QCheckBox,
@@ -267,6 +267,17 @@ class _Message(QLabel):
         self.hide()
 
 
+def _default_help_keys() -> list[str]:
+    """The default keys of Help for This Tool on this platform, as shown (D2896)."""
+    import sys
+
+    from fdcad.ui.input.commands import ShortcutMap
+
+    native = QKeySequence.SequenceFormat.NativeText
+    keys = ShortcutMap({}, mac=sys.platform == "darwin").default("help.tool")
+    return [k for k in (QKeySequence(key).toString(native) for key in keys) if k]
+
+
 class PropertyPanel(QWidget):
     """Edits one feature at a time."""
 
@@ -348,7 +359,7 @@ class PropertyPanel(QWidget):
         self.help_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.help_button.setIconSize(QSize(4 * u, 4 * u))
         self.help_button.setMinimumSize(6 * u, 6 * u)  # 24 px target size (U3.3)
-        self.help_button.setToolTip(strings_help.PANEL_HELP_TIP)
+        self.show_help_keys(_default_help_keys())  # the window keeps it current
         self.help_button.setAccessibleName(strings_help.PANEL_HELP)
         self.help_button.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         self.help_button.clicked.connect(self.help_requested.emit)
@@ -426,6 +437,15 @@ class PropertyPanel(QWidget):
         button = QPushButton(text)
         button.setToolTip(tip)
         return button
+
+    def show_help_keys(self, keys: list[str]) -> None:
+        """Name the current keys of Help for This Tool in the Help tooltip (D2896)."""
+        from fdcad.ui import strings_help
+
+        tip = strings_help.PANEL_HELP_TIP
+        if keys:
+            tip = strings_help.PANEL_HELP_TIP_KEYS.format(keys=", ".join(keys))
+        self.help_button.setToolTip(tip)
 
     def refresh_icons(self) -> None:
         """Help and Pin in the current theme's colours (again after the theme changes).

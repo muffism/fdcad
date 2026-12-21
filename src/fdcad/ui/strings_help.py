@@ -16,7 +16,9 @@ WHATS_NEW = "&What's New"  # TR291 item 3 (D2018)
 WHATS_NEW_TITLE = "What's New"
 WHATS_NEW_MISSING = "The list of changes was not found. Reinstall FDCAD to get it back."
 PANEL_HELP = "Help"  # the button's name for screen readers; it shows an icon (D2701)
-PANEL_HELP_TIP = "Help: open the user guide at this tool's page."  # TR291 item 1
+PANEL_HELP_TIP = "Help: open the user guide at this tool's page."
+#: The same, with the keys of Help for This Tool (D2896).
+PANEL_HELP_TIP_KEYS = "Help: open the user guide at this tool's page ({keys})."  # TR291 item 1
 HINT_SHOW_ME = "Show Me"
 HINT_TURN_OFF = "Turn off hints"
 

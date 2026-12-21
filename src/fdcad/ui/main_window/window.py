@@ -1209,6 +1209,7 @@ class MainWindow(QMainWindow):
         if self.panel is not None:  # TR291 item 1 (D2018): the panel's help and hints
             self.panel.help_requested.connect(lambda: self.help.help_for_tool())
             self.panel.hint_store = self.settings.store
+            self._show_panel_help_keys()
         from fdcad.ui.main_window.menu_keys import MenuLetters
 
         #: Letter keys inside open menus (TR205, D916).
@@ -1600,6 +1601,16 @@ class MainWindow(QMainWindow):
 
             update_title(self, tab.session)  # name, unsaved mark, FDCAD (U9.3)
             self._update_unit_button()
+
+    def _show_panel_help_keys(self) -> None:
+        """Keep the panel's Help tooltip in step with the keys of Help for This Tool."""
+        if self.panel is None:
+            return
+        from PySide6.QtGui import QKeySequence
+
+        native = QKeySequence.SequenceFormat.NativeText
+        keys = [QKeySequence(k).toString(native) for k in self.commands.shortcuts.keys("help.tool")]
+        self.panel.show_help_keys([k for k in keys if k])
 
     def _update_command_availability(self) -> None:
         opened = self.current is not None
@@ -4064,6 +4075,7 @@ class MainWindow(QMainWindow):
             self.empty_tree_hint.restyle()
             self.autosave_timer.start(self.settings.autosave_minutes * 60_000)
             self.commands.reload()
+            self._show_panel_help_keys()
             tabs = getattr(self, "command_tabs", None)
             if tabs is not None:
                 tabs.theme_changed()  # new icon colours everywhere, shortcuts in tooltips

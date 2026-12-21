@@ -137,7 +137,7 @@ COMMANDS: tuple[CommandDef, ...] = (
     _c("view.trimetric", "Trimetric", group="View"),
     _c("view.save_view", "Save View", group="View"),
     _c("view.home", "Home", group="View"),  # TR333 (D955): no default keys
-    _c("help.tool", "Help for This Tool", group="View"),  # TR380 (D1002): F1 is an owner item
+    _c("help.tool", "Help for This Tool", "F1", mac=("Ctrl+?",), group="View"),  # D1002, D2896
     _c("view.set_view_as", "Set Current View As", group="View"),
     _c("view.reset_views", "Reset Standard Views", group="View"),
     _c("view.temporary_axes", "Temporary Axes", group="View"),  # TR17 (D693)
