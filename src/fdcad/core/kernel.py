@@ -34,8 +34,9 @@ def _kernel_library() -> Path | None:
 
     import OCP.Standard  # noqa: F401  (loads TKernel)
 
-    psapi = ctypes.WinDLL("psapi")
-    kernel32 = ctypes.WinDLL("kernel32")
+    win_dll = getattr(ctypes, "WinDLL")  # noqa: B009  (Windows only, D2704)
+    psapi = win_dll("psapi")
+    kernel32 = win_dll("kernel32")
     kernel32.GetCurrentProcess.restype = wintypes.HANDLE
     process = kernel32.GetCurrentProcess()
     modules = (wintypes.HMODULE * 4096)()
