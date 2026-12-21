@@ -23,6 +23,8 @@ from PySide6.QtWidgets import (
 
 from fdcad.ui import strings_help as text
 from fdcad.ui.preferences.settings import Settings
+from fdcad.ui.themes.style import unit
+from fdcad.ui.themes.typography import Role, type_font
 
 
 class WelcomeDialog(QDialog):
@@ -52,9 +54,19 @@ class WelcomeDialog(QDialog):
         lay = QVBoxLayout(page)
         lay.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(area, 1)
+        heading_label = QLabel(text.WELCOME_FIRST_PART)
+        heading_label.setFont(type_font(Role.DIALOG_TITLE))
+        heading_label.setWordWrap(True)
+        lay.addWidget(heading_label)
+        card = QFrame()
+        card.setObjectName("panel_group")
+        inset = 3 * unit(self.font())
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(inset, inset, inset, inset)
         self.intro = QLabel(text.WELCOME_INTRO)
         self.intro.setWordWrap(True)
-        lay.addWidget(self.intro)
+        card_layout.addWidget(self.intro)
+        lay.addWidget(card)
         self.sections: list[QLabel] = []
         for heading, body in text.WELCOME_SECTIONS:
             title = QLabel(f"<b>{heading}</b>")
@@ -90,9 +102,8 @@ class WelcomeDialog(QDialog):
         else:
             self.lessons_button.hide()
         self.start_button = buttons.addButton(
-            text.WELCOME_START, QDialogButtonBox.ButtonRole.AcceptRole
+            text.WELCOME_CLOSE, QDialogButtonBox.ButtonRole.AcceptRole
         )
-        self.start_button.setDefault(True)
         buttons.accepted.connect(self.accept)
         if open_guide is not None:
             guide = open_guide
@@ -105,8 +116,23 @@ class WelcomeDialog(QDialog):
         else:
             self.guide_button.hide()
         outer.addWidget(buttons)
+        self.start_button.setDefault(True)
+        # The native button order can differ from the order of creation.
+        previous: QWidget = area
+        button_layout = buttons.layout()
+        assert button_layout is not None
+        for button in sorted(buttons.buttons(), key=button_layout.indexOf):
+            QWidget.setTabOrder(previous, button)
+            previous = button
         self._fit(560, outer, lay, buttons)
-        self.finished.connect(lambda _result: self.mark_seen())
+
+        def dismissed(_result: int) -> None:
+            # Help reuses this dialog. Return to the first step with Close as default.
+            self.mark_seen()
+            area.verticalScrollBar().setValue(0)
+            area.setFocus()
+
+        self.finished.connect(dismissed)
 
     def _fit(self, width: int, outer: QVBoxLayout, page: QVBoxLayout, buttons: QWidget) -> None:
         """Open ``width`` wide and tall enough for all the text, within the screen."""

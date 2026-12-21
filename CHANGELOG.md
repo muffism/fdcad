@@ -719,6 +719,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Changed
 
+- Welcome puts the first sketch steps together, whether a part is open or not. Close Welcome dismisses the tour without creating a part (D2904).
 - When Recent Parts is empty, you can open a sample or start a lesson right on the start page (D2903).
 - The rollback bar has a grip and a semibold label that lines up with feature names. Drag anywhere on the row to move it (D2902).
 - Extrude and Extruded Cut label the two choices in From as Sketch and Start. Sweep labels its profile choices as Type and Profile (D2900).

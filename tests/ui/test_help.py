@@ -8,9 +8,10 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings, QUrl
+from PySide6.QtCore import QSettings, Qt, QUrl
 from PySide6.QtGui import QTextDocument
-from PySide6.QtWidgets import QDialog
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QDialog, QLabel, QScrollArea
 from pytestqt.qtbot import QtBot
 
 from fdcad import __version__
@@ -94,9 +95,11 @@ def test_welcome_starts_with_new_part_but_leaves_creation_to_the_user(window: Ma
     dialog = window.help.first_run()
     assert dialog is not None
     assert dialog.intro.isVisible()
-    assert dialog.intro.text().startswith(
-        "Choose New Part, confirm the units, then press S and pick a plane."
+    assert dialog.intro.text() == (
+        "Choose New Part and confirm the units. Skip this step if a part is open. "
+        "Press S for Sketch and pick a plane or a flat face."
     )
+    assert dialog.start_button.text() == "Close Welcome"
     dialog.start_button.click()
     assert not dialog.isVisible() and window.settings.welcome_seen
     assert window.tabs.count() == 0 and window.start_page.isVisible()
@@ -116,11 +119,62 @@ def test_welcome_with_a_part_open_at_start(window: MainWindow, from_file: bool) 
     assert tab is not None
     dialog = window.help.first_run()
     assert dialog is not None and not dialog.isModal()
-    assert "already open" in dialog.intro.text()
+    assert dialog.intro.isVisible()
+    assert "Skip this step if a part is open. Press S for Sketch" in dialog.intro.text()
     dialog.start_button.click()
     assert window.tabs.count() == 1 and window.current is tab
     assert not window.start_page.isVisible()
     assert window.help.first_run() is None
+
+
+def test_welcome_keyboard_and_reopen_on_a_short_screen(window: MainWindow, qtbot: QtBot) -> None:
+    dialog = window.help.show_welcome()
+    dialog.resize(560, 260)
+    area = dialog.findChild(QScrollArea)
+    assert area is not None
+    qtbot.waitUntil(area.verticalScrollBar().isVisible)
+    assert window.help.guide is None and window.help.lessons is None
+    assert dialog.start_button.isDefault()
+    assert dialog.focusWidget() is area
+    QTest.keyClick(area, Qt.Key.Key_Return)
+    assert not dialog.isVisible() and window.settings.welcome_seen
+    assert window.tabs.count() == 0
+
+    window.help.show_welcome()
+    assert dialog.focusWidget() is area
+    bar = area.verticalScrollBar()
+    bar.setValue(bar.maximum())
+    # Follow the platform's button order.
+    buttons = (dialog.start_button, dialog.guide_button, dialog.lessons_button)
+    for button in sorted(buttons, key=lambda b: b.x()):
+        assert button.isVisible() and button.visibleRegion().boundingRect() == button.rect()
+        QTest.keyClick(dialog, Qt.Key.Key_Tab)
+        assert dialog.focusWidget() is button
+    QTest.keyClick(dialog, Qt.Key.Key_Escape)
+    assert not dialog.isVisible()
+    window.help.actions["welcome"].trigger()
+    assert bar.value() == 0
+    assert dialog.focusWidget() is area
+    assert dialog.start_button.isDefault()
+    assert window.help.guide is None and window.help.lessons is None
+    dialog.close()
+
+
+def test_welcome_first_step_above_the_tour(qtbot: QtBot, settings: Settings) -> None:
+    from fdcad.ui.themes.typography import Role, type_font
+
+    dialog = WelcomeDialog(settings)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    area = dialog.findChild(QScrollArea)
+    assert area is not None
+    title = next(lab for lab in area.findChildren(QLabel) if lab.text() == "Make your first part")
+    assert title.font().pointSizeF() == type_font(Role.DIALOG_TITLE).pointSizeF()
+    card = dialog.intro.parentWidget()
+    assert card is not None and card.objectName() == "panel_group"
+    assert title.parentWidget() is card.parentWidget() is area.widget()
+    assert title.geometry().bottom() < card.y() < dialog.sections[0].y()
+    assert dialog.intro.visibleRegion().boundingRect() == dialog.intro.rect()
 
 
 def test_closing_the_welcome_window_also_counts(qtbot: QtBot, settings: Settings) -> None:
@@ -143,7 +197,7 @@ def test_welcome_covers_the_five_topics(qtbot: QtBot, settings: Settings) -> Non
         "The user guide",
     ]
     body = " ".join(b for _, b in text.WELCOME_SECTIONS)
-    for word in ("Sketch", "Features", "Feature Tree", "Preferences", "theme", "Help"):
+    for word in ("Sketch", "shortcut", "Errors", "Preferences", "colours", "Help", "offline"):
         assert word in body
 
 
@@ -154,17 +208,16 @@ def test_welcome_identifies_both_sketch_controls_and_the_errors_badge(
     qtbot.addWidget(dialog)
     sketch, _, panel, *_ = dialog.sections
     assert "Exit Sketch at the upper left" in sketch.text()
-    assert "check" in sketch.text() and "confirmation corner" in sketch.text()
-    assert "upper right" in sketch.text()
-    assert "across the top" in panel.text()
-    assert "problems" in panel.text() and "warnings" in panel.text()
+    assert "check at the upper right" in sketch.text()
+    assert "Hover over a tab" in panel.text()
+    assert "Errors count includes warnings" in panel.text()
 
 
 @pytest.mark.parametrize("point_size", [9.0, 13.0, 16.0])
 def test_welcome_text_is_never_cut_off(qtbot: QtBot, settings: Settings, point_size: float) -> None:
     """Bug hunt F6: at the macOS system font size (13 pt) or larger, or in a small
     window, the welcome squeezed its paragraphs and cut off their lines."""
-    from PySide6.QtWidgets import QApplication, QLabel, QScrollArea
+    from PySide6.QtWidgets import QApplication
 
     app = QApplication.instance()
     assert isinstance(app, QApplication)

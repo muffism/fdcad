@@ -10,7 +10,7 @@ Use a fresh user profile on each system. Follow the [first launch instructions](
 
 - [ ] 1.1 Windows x64. Run `FDCAD-1.0.0-dev-windows-x64-setup.exe`. Check the setup and app icons for the letters FD in white and orange on a dark blue tile. Check the Start menu for FDCAD and its uninstaller. Launch FDCAD.
 - [ ] 1.2 Apple Silicon Mac. Open `FDCAD-1.0.0-dev-macos-arm64.dmg`, drag FDCAD to Applications and open it from there. Check the FD icon in the Dock.
-- [ ] 1.3 Both. Click Start Modeling in Welcome. Check that the start page appears with no part open. Quit and launch again. Welcome stays closed until you choose Help, Welcome.
+- [ ] 1.3 Both. Check that Make your first part explains what to do with and without an open part. Click Close Welcome. Check that the start page appears with no part open. Quit and launch again. Welcome stays closed until you choose Help, Welcome.
 - [ ] 1.4 Both. Close Welcome. Choose File, Open Sample, Bracket. Check that the 3D view draws the bracket. Use File, Save As to save `My bracket.fdprt` in your own folder. Quit FDCAD.
 - [ ] 1.5 Both. Double click `My bracket.fdprt` in Explorer or Finder. Check that FDCAD opens the saved part. With FDCAD running, double click an older `.fdef` part. It opens in the same window. Check the file icons and reopen the Bracket sample to check the original is unchanged.
 - [ ] 1.6 Both: turn on a high resolution display setting (Retina on the Mac, 150 percent scaling on Windows). Icons, text and the 3D view are sharp and sized right.

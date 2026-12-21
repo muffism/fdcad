@@ -85,44 +85,37 @@ SHORTCUTS_EDIT = "Change Shortcuts"
 # First run welcome -----------------------------------------------------------------------
 
 WELCOME_TITLE = "Welcome to FDCAD"
+WELCOME_FIRST_PART = "Make your first part"
 WELCOME_INTRO = (
-    "Choose New Part, confirm the units, then press S and pick a plane.\n"
-    "If a part is already open, choose Sketch (S) on the Features tab and pick a "
-    "plane or a flat face."
+    "Choose New Part and confirm the units. Skip this step if a part is open. "
+    "Press S for Sketch and pick a plane or a flat face."
 )
 #: (heading, text) pairs shown as short sections in the welcome.
 WELCOME_SECTIONS: tuple[tuple[str, str], ...] = (
     (
         "Start a sketch",
         "Draw with Line (L), Corner Rectangle or Circle. Add dimensions with Smart "
-        "Dimension (D). To finish, click Exit Sketch at the upper left or the check "
-        "in the confirmation corner at the upper right. Extruded Boss turns the "
-        "sketch into a solid.",
+        "Dimension (D). Choose Exit Sketch at the upper left or the check at the "
+        "upper right. Choose Extruded Boss to make a solid.",
     ),
     (
         "The command tabs",
-        "The tabs at the top hold the tools: Features, Sketch, Bodies, 3D Print, Sheet "
-        "Metal, Evaluate and Graph. Hover a button to read what it does and its key. A "
-        "button with a small arrow holds more tools.",
+        "Find tools across the top. Hover for a description and a shortcut. "
+        "Use the small arrow on a tool to see its other commands.",
     ),
     (
         "The left panel",
-        "The tabs across the top of the left panel show the Feature Tree, Properties, "
-        "Variables, Errors and Configurations. Hover over an icon to see its name. "
-        "The Errors badge counts problems, including warnings.",
+        "Hover over a tab to see its name. The Errors count includes warnings.",
     ),
     (
         "Preferences and themes",
-        "Tools, Preferences (Ctrl+,) holds units, keys, mouse or trackpad navigation, "
-        "autosave and the colour theme: Beige, Light Gray, Dark Grey, Stealth or Follow "
-        "system.",
+        "Open Tools > Preferences to set units, navigation, keys and colours.",
     ),
     (
         "The user guide",
-        "Help, Open User Guide shows the guide inside FDCAD, with tutorials built on the "
-        "sample parts in File, Open Sample. It needs no internet connection.",
+        "Open Help > Open User Guide for offline tutorials with sample parts.",
     ),
 )
 WELCOME_AGAIN = "Show this again from Help, Welcome."
 WELCOME_OPEN_GUIDE = "Open User Guide"
-WELCOME_START = "Start Modeling"
+WELCOME_CLOSE = "Close Welcome"
