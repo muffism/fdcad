@@ -4298,3 +4298,7 @@ Reason: A tick or a bold step can change where the text wraps. Let the page use 
 D2894: Show when there is something to restore and how to open the shortcut bar (2026-12-20). In Preferences, replace the hidden messages list and Show Again with "None" beside the same label when the list is empty, including after the last restore. Keep the selection and OK rules of D959. On Shortcut Bar, show the keys as displayed in Shortcuts. If the command has no key, point to Shortcuts.
 Status: Decided
 Reason: An empty list pushed settings down and added two stops to Tab. The shortcut editor uses the same defaults and overrides as the window actions. Reading its working copy keeps the hint current through reassignments and resets without saving anything before OK.
+
+D2895: Use one set of first launch instructions for both release checks and users (2026-12-20). The owner checklist links to the README for system warnings and names the manual builds from the Release workflow. Check Welcome on a fresh profile before opening a part. Use a saved sample copy for the first file association and an older part for the second.
+Status: Decided
+Reason: A manual build adds -dev to the filenames while the app keeps its version. System warnings depend on the download and the computer. Keeping those steps together avoids conflicting Mac instructions and leaves distribution and signing as in D4.

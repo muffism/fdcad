@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QSettings, QUrl
+from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QDialog
 from pytestqt.qtbot import QtBot
 
@@ -66,17 +67,27 @@ def test_help_menu_lists_the_four_commands(window: MainWindow) -> None:
     ]
 
 
-def test_welcome_shows_once_and_reopens_from_help(window: MainWindow, settings: Settings) -> None:
+def test_welcome_shows_once_and_reopens_from_help(
+    window: MainWindow, settings: Settings, qtbot: QtBot
+) -> None:
     assert settings.welcome_seen is False
     dialog = window.help.first_run()
     assert dialog is not None and dialog.isVisible()
     assert not dialog.isModal()
     dialog.reject()  # dismiss
     assert settings.welcome_seen is True
-    assert window.help.first_run() is None  # never shown again on start
-    window.help.actions["welcome"].trigger()
-    assert window.help.welcome is not None and window.help.welcome.isVisible()
-    window.help.welcome.close()
+    settings.store.sync()
+    window.close()
+    reopened = MainWindow(
+        Settings(QSettings(settings.store.fileName(), QSettings.Format.IniFormat))
+    )
+    qtbot.addWidget(reopened)
+    reopened.show()
+    reopened.finish_setup()
+    assert reopened.help.first_run() is None
+    reopened.help.actions["welcome"].trigger()
+    assert reopened.help.welcome is not None and reopened.help.welcome.isVisible()
+    reopened.help.welcome.close()
 
 
 def test_welcome_starts_with_new_part_but_leaves_creation_to_the_user(window: MainWindow) -> None:
@@ -181,8 +192,9 @@ def test_welcome_text_is_never_cut_off(qtbot: QtBot, settings: Settings, point_s
             qtbot.addWidget(fresh)
             fresh.show()
             qtbot.wait(10)
-            bar = fresh.findChild(QScrollArea).verticalScrollBar()
-            assert not bar.isVisible()
+            fresh_area = fresh.findChild(QScrollArea)
+            assert fresh_area is not None
+            assert not fresh_area.verticalScrollBar().isVisible()
     finally:
         app.setFont(old)
 
@@ -234,7 +246,12 @@ def test_about_from_the_window_uses_the_new_box(
     window: MainWindow, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     seen: list[str] = []
-    monkeypatch.setattr(QDialog, "exec", lambda self: seen.append(self.objectName()) or 0)
+
+    def record_dialog(dialog: QDialog) -> int:
+        seen.append(dialog.objectName())
+        return 0
+
+    monkeypatch.setattr(QDialog, "exec", record_dialog)
     window.help.actions["about"].trigger()
     window.about()
     assert seen == ["aboutDialog", "aboutDialog"]
@@ -256,10 +273,23 @@ def test_guide_opens_locally_and_follows_links(qtbot: QtBot) -> None:
     assert guide.page() == guide_dir() / "README.md"
     assert "FDCAD User Guide" in guide.browser.toPlainText()
     target = guide_dir() / "getting-started.md"
-    guide.browser.setSource(QUrl.fromLocalFile(str(target)))
+    cursor = guide.browser.document().find(
+        "Getting started", 0, QTextDocument.FindFlag.FindCaseSensitively
+    )
+    link = cursor.charFormat().anchorHref()
+    assert link == target.name
+    guide.browser.setSource(guide.browser.source().resolved(QUrl(link)))
     assert guide.page() == target
+    page = guide.browser.toPlainText()
+    assert "book icon" in page.split("Help menu")[-1]
+    sample = next(line for line in page.splitlines() if "Open Sample" in line)
+    assert "Save As" in sample
     assert guide.back.isEnabled()
-    guide.home()
+    guide.back.click()
+    assert guide.page() == guide.index
+    guide.forward.click()
+    assert guide.page() == target
+    guide.home_button.click()
     assert guide.page() == guide_dir() / "README.md"
 
 

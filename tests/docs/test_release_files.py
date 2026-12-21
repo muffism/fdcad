@@ -54,6 +54,21 @@ def test_release_workflow_refuses_a_tag_that_does_not_match() -> None:
     assert text.count('if [[ "$V" != "$APP" ]]') == 2
 
 
+def test_owner_review_uses_manual_build_names_and_readme_launch_steps() -> None:
+    review = (ROOT / "docs/OWNER_REVIEW_1.0.md").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    assert workflow.count('else V="${APP}-dev"') == 2
+    for suffix in ("windows-x64-setup.exe", "macos-arm64.dmg"):
+        assert "FDCAD-${{ env.VERSION }}-" + suffix in workflow
+        assert f"FDCAD-1.0.0-dev-{suffix}" in review
+    assert "../README.md#first-launch-of-an-unsigned-app" in review
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "### First launch of an unsigned app" in readme
+    assert "Open Anyway" in readme and "Run anyway" in readme
+    assert "letters FD" in review
+    assert "white block with a hole" not in review
+
+
 @pytest.mark.parametrize("size", PNG_SIZES)
 def test_app_icon_png_at_every_size(size: int) -> None:
     data = (ICONS / "png" / f"fdcad_{size}.png").read_bytes()
@@ -126,8 +141,6 @@ def test_windows_installer_has_the_release_items() -> None:
         r"UninstallDisplayIcon = {app}\FDCAD.exe",
         r'Name: "{group}\FDCAD"',  # Start menu
         r'Name: "{group}\{cm:UninstallProgram,FDCAD}"',  # uninstaller in the Start menu
-        r'Subkey: "Software\Classes\.fdprt"',  # file association
-        r'Subkey: "Software\Classes\.fdef"',  # older part files still open
         r"FDCAD.Part\DefaultIcon",
         "ChangesAssociations = yes",
         "ArchitecturesAllowed = x64compatible",
@@ -136,6 +149,23 @@ def test_windows_installer_has_the_release_items() -> None:
         assert needed in iss, needed
     icon = iss.split("SetupIconFile = ")[1].split()[0].replace("\\", "/")
     assert (ROOT / "packaging" / "windows" / icon).resolve().exists()
+
+
+@pytest.mark.parametrize("extension", ["fdprt", "fdef"])
+def test_both_installers_register_part_files(extension: str) -> None:
+    iss = (ROOT / "packaging/windows/fdcad.iss").read_text(encoding="utf-8")
+    assert any(
+        rf'Subkey: "Software\Classes\.{extension}"' in line and 'ValueData: "FDCAD.Part"' in line
+        for line in iss.splitlines()
+    )
+    assert r"FDCAD.Part\shell\open\command" in iss
+    spec = (ROOT / "packaging/fdcad.spec").read_text(encoding="utf-8")
+    assert '"LSItemContentTypes": ["org.fdcad.part"]' in spec
+    assert '"UTTypeIdentifier": "org.fdcad.part"' in spec
+    assert any(
+        '"public.filename-extension"' in line and f'"{extension}"' in line
+        for line in spec.splitlines()
+    )
 
 
 def test_mac_dmg_script_signs_and_verifies() -> None:

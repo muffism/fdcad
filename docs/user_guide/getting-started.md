@@ -120,7 +120,7 @@ On a large part, the freeze bar saves rebuild time. Features above it are not re
 
 ### Property panel
 
-The property panel (the Properties tab) takes over the left panel while you edit a feature or a sketch tool. Its header has the feature name, the words OK and Cancel, and two small icon buttons: Help (the same icon as Help for This Tool) and Pin. Hover an icon to see its word. Below it are groups of options, such as Direction 1 and Direction 2. Every number field accepts units and formulas, see [Typing values](typing-values.md).
+The property panel (the Properties tab) takes over the left panel while you edit a feature or a sketch tool. Its header has the feature name, the words OK and Cancel, and two small icon buttons: Help (the book icon) and Pin. Hover an icon to see its word. Below it are groups of options, such as Direction 1 and Direction 2. Every number field accepts units and formulas, see [Typing values](typing-values.md).
 
 1. OK, or Enter, applies the feature.
 2. Cancel, or Esc, closes the panel without changing the part.
@@ -164,7 +164,8 @@ Press **Shortcut Bar** (Q) in the 3D view. A small bar opens at the cursor with 
 3. **Save** (Ctrl+S) saves the active part. The first save asks for a name.
 4. **Save As** (Ctrl+Shift+S) saves the part under a new name.
 5. **Close** (Ctrl+W) closes the active part. It asks first if there are unsaved changes.
-6. File, Open Recent lists the parts you used last. File, Open Sample opens the sample parts. On Windows the parts you open and save also show in the system's recent list (the FDCAD taskbar jump list and Start). On a Mac, right click FDCAD in the Dock for New Part and your recent parts. Double clicking a part while FDCAD is open opens it in that window instead of starting a second FDCAD.
+6. **File, Open Sample** opens a copy with no file of its own. Try **Bracket**, then choose **File, Save As** and save it in your own folder. The original sample stays unchanged.
+7. **File, Open Recent** lists the parts you used last. On Windows the parts you open and save also show in the system's recent list (the FDCAD taskbar jump list and Start). On a Mac, right click FDCAD in the Dock for New Part and your recent parts. Double clicking a part while FDCAD is open opens it in that window instead of starting a second FDCAD.
 
 **Tips**
 
@@ -264,7 +265,7 @@ The Help menu works without an internet connection.
 4. **What's New** lists the newest changes to FDCAD, at any time.
 5. **About FDCAD** shows the version and the license. FDCAD is free software under the GNU General Public License, version 3 or later. The Licenses tab shows the FDCAD license, the third party notices and the license texts of the parts FDCAD uses.
 
-Every feature panel has a **?** button in its header that opens this guide at that tool's page. The first time you use a tool, its panel shows a one line hint with a **Show Me** link to the same page; **Turn off hints** stops them.
+Click the book icon (**Help**) in a feature panel's header to open this guide at that tool's page. The first time you use a tool, its panel shows a one line hint with a **Show Me** link to the same page; **Turn off hints** stops them.
 
 Error and warning messages always say what failed and what to do next, for example "Extrude 1: Depth must be greater than zero. Enter a positive depth." When a message is not enough, look up the tool's page in this guide.
 

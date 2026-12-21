@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QPoint, QSettings
 from PySide6.QtGui import QKeySequence
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QFileDialog, QMessageBox
 from pytestqt.qtbot import QtBot
 
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
@@ -175,16 +175,30 @@ def test_confirmation_corner_follows_editing(qtbot: QtBot, window: MainWindow) -
     assert tab.session.document.features[-1].type == "sketch"
 
 
-def test_open_sample_as_untitled_copy(qtbot: QtBot, window: MainWindow) -> None:
+def test_open_sample_as_untitled_copy(
+    qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from fdcad.core.io import fdef
     from fdcad.samples.location import sample_files
+    from fdcad.ui import strings
 
     path = next(p for p in sample_files() if p.stem == "bracket")
-    window.open_sample(path)
+    original = path.read_bytes()
+    window.sample_menu.aboutToShow.emit()
+    next(a for a in window.sample_menu.actions() if a.text() == "Bracket").trigger()
     tab = window.current
     assert tab is not None and tab.session.path is None
     assert window.tabs.tabText(window.tabs.currentIndex()) == "Bracket"
     with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
         pass
+    target = tmp_path / "My bracket.fdprt"
+    monkeypatch.setattr(
+        QFileDialog, "getSaveFileName", lambda *args: (str(target), strings.FILTER_FDEF)
+    )
+    assert window.commands.trigger("file.save_as")
+    assert tab.session.path == target
+    assert [f.id for f in fdef.load(target).features] == [f.id for f in fdef.load(path).features]
+    assert path.read_bytes() == original
 
 
 def test_cut_on_a_face_sketch_goes_into_the_part(qtbot: QtBot, window: MainWindow) -> None:
