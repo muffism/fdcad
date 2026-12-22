@@ -24,7 +24,7 @@ While a line, rectangle, circle, arc or slot is being drawn, type a number. A va
 3. Circle and Centerpoint Arc: after the centre, the number is the radius.
 4. Straight slots: after the first click, the number is the length between the end centres. After the second click, it is the width.
 
-Press Enter to fix the size. The shape keeps following the cursor for its direction, but its size stays. Click to finish the shape, or press Enter again to finish it where the cursor is. The shape gets a driving dimension with the value you typed, as if you had used Smart Dimension. The shape and its dimension are one undo step.
+Press Enter after the last size and the shape is placed at once, in the direction the preview shows. For example: Corner Rectangle, click, `60`, Enter, `40`, Enter. A Line goes on with its next segment, a Centerpoint Arc waits for its end point, and a slot waits for its width. If the cursor has not moved since the last click there is no direction yet: the size is kept, and you move the cursor and click or press Enter. A click instead of Enter also takes the typed size. The shape gets a driving dimension with the value you typed, as if you had used Smart Dimension. The shape and its dimension are one undo step.
 
 Values accept units and formulas, see [Typing values](typing-values.md). A size must be greater than zero. A wrong value turns the box red with a message and nothing changes. Esc closes the box without changing anything.
 

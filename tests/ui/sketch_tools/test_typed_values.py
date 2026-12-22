@@ -5,7 +5,8 @@ from __future__ import annotations
 import math
 
 import pytest
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QEvent, QPoint, Qt
+from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QLineEdit, QSpinBox, QWidget
 from pytestqt.qtbot import QtBot
 
@@ -174,16 +175,49 @@ def _dims(canvas: SketchCanvas) -> list[tuple[str, str, float]]:
     return [(d.type, d.param.expr, d.param.value) for d in canvas.edit.sketch.dimensions]
 
 
-def test_typed_line_length_follows_the_cursor_and_adds_its_dimension(qtbot: QtBot) -> None:
+def test_enter_places_a_line_where_the_preview_points_and_the_chain_goes_on(qtbot: QtBot) -> None:
     canvas, _panel = canvas_of(qtbot)
     canvas.set_tool("line")
     canvas.setFocus()
     ui_click(qtbot, canvas, (0.0, 0.0))
-    _move(qtbot, canvas, (10.0, 3.0))
+    _move(qtbot, canvas, (12.0, 9.0))
+    _type(qtbot, canvas, "25")
+    _enter(qtbot, canvas)  # one Enter, no click (D2950)
+    lines = [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Line)]
+    assert len(lines) == 1
+    assert canvas.edit.sketch.xy(lines[0].p2) == pytest.approx((20.0, 15.0), abs=0.2)
+    assert _dims(canvas) == [("distance", "25", pytest.approx(25.0))]
+    assert canvas.tool is not None and canvas.tool.busy and not canvas.tool.locks
+    again = QKeyEvent(QEvent.Type.ShortcutOverride, Qt.Key.Key_Return, NONE)
+    again.ignore()
+    canvas.event(again)
+    assert again.isAccepted()  # Enter twice out of habit is not Repeat Last Command
+    _enter(qtbot, canvas)
+    assert canvas.tool is not None and canvas.tool.busy
+    again.ignore()
+    canvas.event(again)
+    assert not again.isAccepted()  # a third one is
+    _move(qtbot, canvas, (20.0, 30.0))  # the next segment starts at the end
+    _type(qtbot, canvas, "10")
+    _enter(qtbot, canvas)
+    lines = [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Line)]
+    assert len(lines) == 2
+    assert canvas.edit.sketch.xy(lines[1].p2) == pytest.approx((20.0, 25.0), abs=0.4)
+
+
+def test_with_no_direction_yet_the_typed_length_waits_for_the_cursor(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    notes: list[str] = []
+    canvas.status_message.connect(notes.append)
+    canvas.set_tool("line")
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
     _type(qtbot, canvas, "25")
     assert canvas.values.box is not None and canvas.values.box.text() == "25"
     _enter(qtbot, canvas)
     assert canvas.values.box is None
+    assert canvas.tool is not None and len(canvas.tool.clicks) == 1
+    assert "Move to set the direction" in notes[-1]
     _move(qtbot, canvas, (3.0, 40.0))  # the direction still follows the cursor
     end = canvas.tool.cursor.xy
     assert math.hypot(*end) == pytest.approx(25.0)
@@ -198,14 +232,13 @@ def test_typed_line_length_follows_the_cursor_and_adds_its_dimension(qtbot: QtBo
     assert not [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Line)]
 
 
-def test_enter_again_finishes_a_circle_with_its_radius(qtbot: QtBot) -> None:
+def test_enter_places_a_circle_with_its_radius(qtbot: QtBot) -> None:
     canvas, _panel = canvas_of(qtbot)
     canvas.set_tool("circle")
     canvas.setFocus()
     ui_click(qtbot, canvas, (5.0, 5.0))
     _move(qtbot, canvas, (9.0, 5.0))
     _type(qtbot, canvas, "8")
-    _enter(qtbot, canvas)
     _enter(qtbot, canvas)
     circles = [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Circle)]
     assert len(circles) == 1
@@ -223,8 +256,8 @@ def test_rectangle_takes_width_then_height(qtbot: QtBot) -> None:
     _enter(qtbot, canvas)
     assert canvas.values.key == "size:height"  # asks for the height next
     _type(qtbot, canvas, "20")
-    _enter(qtbot, canvas)
-    ui_click(qtbot, canvas, (10.0, 10.0))
+    _enter(qtbot, canvas)  # the last size places it (D2950)
+    assert not canvas.tool.busy
     sk = canvas.edit.sketch
     lines = [e for e in sk.entities.values() if isinstance(e, Line)]
     assert len(lines) == 4
@@ -258,7 +291,10 @@ def test_center_arc_radius_is_kept_and_dimensioned(qtbot: QtBot) -> None:
     _move(qtbot, canvas, (5.0, 0.0))
     _type(qtbot, canvas, "10")
     _enter(qtbot, canvas)
-    ui_click(qtbot, canvas, (4.0, 0.5))  # the start point lands on the typed radius
+    assert len(canvas.tool.clicks) == 2  # the start point lands on the typed radius (D2950)
+    assert canvas.tool.clicks[1].xy == pytest.approx((10.0, 0.0))
+    _enter(qtbot, canvas)  # Enter again does not end the arc before it has a sweep
+    assert len(canvas.tool.clicks) == 2
     _move(qtbot, canvas, (5.0, 5.0))
     ui_click(qtbot, canvas, (0.0, 9.0))
     arcs = [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Arc)]
@@ -275,12 +311,11 @@ def test_slot_length_and_width(qtbot: QtBot) -> None:
     _move(qtbot, canvas, (10.0, 0.0))
     _type(qtbot, canvas, "40")
     _enter(qtbot, canvas)
-    ui_click(qtbot, canvas, (10.0, 0.0))
     assert canvas.tool.clicks[1].xy == pytest.approx((40.0, 0.0))
     _move(qtbot, canvas, (20.0, 3.0))
     _type(qtbot, canvas, "10")
     _enter(qtbot, canvas)
-    ui_click(qtbot, canvas, (20.0, 3.0))
+    assert not canvas.tool.busy
     found = sorted(_dims(canvas))
     assert found == [
         ("diameter", "10", pytest.approx(10.0)),
@@ -309,3 +344,82 @@ def test_typing_before_the_first_click_does_nothing(qtbot: QtBot) -> None:
     canvas.setFocus()
     qtbot.keyClicks(canvas, "5")
     assert canvas.values.box is None
+
+
+def test_a_rectangle_needs_no_move_and_a_click_overrules_the_empty_height(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    notes: list[str] = []
+    canvas.status_message.connect(notes.append)
+    canvas.set_tool("corner_rectangle")
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    for size in ("30", "20"):  # typed right after the click
+        _type(qtbot, canvas, size)
+        _enter(qtbot, canvas)
+    assert sorted(e for _t, e, _v in _dims(canvas)) == ["20", "30"]
+    ui_click(qtbot, canvas, (40.0, 0.0))
+    _move(qtbot, canvas, (50.0, 10.0))
+    _type(qtbot, canvas, "12")
+    _enter(qtbot, canvas)
+    assert "height" in notes[-1]
+    notes.clear()
+    ui_click(qtbot, canvas, (50.0, 10.0))  # the height comes from the mouse
+    assert canvas.values.box is None and not canvas.tool.busy
+    assert not any("Enter a value" in n for n in notes)
+    assert sorted(e for _t, e, _v in _dims(canvas)) == ["12", "20", "30"]
+
+
+def test_a_click_with_a_wrong_size_in_the_box_draws_nothing(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("circle")
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _move(qtbot, canvas, (9.0, 5.0))
+    _type(qtbot, canvas, "=nope")
+    ui_click(qtbot, canvas, (12.0, 5.0))
+    assert canvas.values.box is not None and canvas.values.box.edit.property("error") is True
+    assert not [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Circle)]
+
+
+def test_shift_tab_leaves_the_empty_height_for_the_width(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("corner_rectangle")
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _type(qtbot, canvas, "30")
+    _enter(qtbot, canvas)
+    assert canvas.values.box is not None
+    qtbot.keyClick(canvas.values.box.edit, Qt.Key.Key_Backtab)
+    assert canvas.values.key == "size:width"
+    assert canvas.values.box is not None and canvas.values.box.text() == "30"
+
+
+@pytest.mark.parametrize(
+    ("name", "clicks", "count"),
+    [
+        ("centerline", [(0.0, 0.0)], 1),
+        ("midpoint_line", [(0.0, 0.0)], 1),
+        ("center_rectangle", [(0.0, 0.0)], 2),
+        ("three_point_corner_rectangle", [(0.0, 0.0), (20.0, 0.0)], 1),
+        ("three_point_center_rectangle", [(0.0, 0.0), (20.0, 0.0)], 1),
+        ("parallelogram", [(0.0, 0.0), (20.0, 0.0)], 1),
+    ],
+)
+def test_the_last_typed_size_places_every_shape(
+    qtbot: QtBot, name: str, clicks: list[tuple[float, float]], count: int
+) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool(name)
+    canvas.setFocus()
+    for at in clicks:
+        ui_click(qtbot, canvas, at)
+    _move(qtbot, canvas, (22.0, -9.0))
+    for _k in range(count):
+        _type(qtbot, canvas, "14")
+        _enter(qtbot, canvas)
+    lines = [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Line)]
+    assert lines and len(_dims(canvas)) == count
+    ys = [canvas.edit.sketch.xy(p)[1] for ln in lines for p in (ln.p1, ln.p2)]
+    assert min(ys) < -1.0  # on the side of the cursor
+    canvas.undo()  # the shape and its sizes are one step
+    assert not [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Line)]

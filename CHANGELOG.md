@@ -720,6 +720,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Changed
 
+- Typing sizes while you draw in a sketch needs one key less: Enter after the last size places the shape at once, in the direction the preview shows. A line goes on with its next segment. A click while the size in the box is wrong no longer draws the shape without it (D2950).
 - Welcome puts the first sketch steps together, whether a part is open or not. Close Welcome dismisses the tour without creating a part (D2904).
 - When Recent Parts is empty, you can open a sample or start a lesson right on the start page (D2903).
 - The rollback bar has a grip and a semibold label that lines up with feature names. Drag anywhere on the row to move it (D2902).

@@ -183,6 +183,10 @@ SIZE_NAMES = {
 }
 #: Status bar note once a size is typed.
 SIZE_LOCKED = "{name} set to {value}. Move to set the direction, then click or press Enter."
+#: The same when the shape has another size to type (a rectangle, D2950).
+SIZE_NEXT = "{name} set to {value}. Type the {following} and press Enter, or click to place it."
+#: Enter while the cursor is still on the last click, so there is no direction (D2950).
+SIZE_DIRECTION = "Move to set the direction, then click or press Enter."
 
 # Dynamic mirror (P2.8 item 4, D514) and curvature combs (P2.8 item 10) ----------------
 

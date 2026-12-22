@@ -1,11 +1,12 @@
 """Sizes typed while a shape is being drawn (TOOL_SPEC T15.6, DECISIONS D444).
 
 Typing a number while a line, rectangle, circle, arc or slot is being drawn
-opens the value box for its length, size or radius. Enter locks that size:
-the shape keeps following the cursor for its direction, but its size stays.
-When the shape is finished (the next click, or Enter again) it gets the
-matching driving dimension with the typed text, in the same undo step, as if
-Smart Dimension had been used.
+opens the value box for its length, size or radius. Enter locks that size and,
+when it is the last one the step needs, places the step at once in the direction
+the preview shows (D2950). Until then the shape follows the cursor for its
+direction, but its size stays. A finished shape gets the matching driving
+dimension with the typed text, in the same undo step, as if Smart Dimension had
+been used.
 
 The locks live on the tool (``tool.locks``: target name to Param). Pure
 Python, no Qt.
@@ -50,10 +51,43 @@ def size_target(tool: Any) -> str | None:
 
 
 def next_target(tool: Any) -> str | None:
-    """The size to ask for after one was locked: a rectangle's height, else None."""
-    if tool.name in RECTANGLES and len(tool.clicks) == 1 and "height" not in tool.locks:
-        return "height"
+    """The size to ask for after one was locked: a rectangle's other side, else None."""
+    if tool.name in RECTANGLES and len(tool.clicks) == 1:
+        return next((side for side in ("height", "width") if side not in tool.locks), None)
     return None
+
+
+def points_somewhere(tool: Any, target: str | None) -> bool:
+    """True when the preview shows where the step goes once ``target`` is typed (D2950).
+
+    A circle, a rectangle and a slot's width need no direction. Anything else needs
+    the cursor away from the last click, or there is no direction to follow yet.
+    """
+    if tool.cursor is None or not tool.clicks:
+        return False
+    if target is not None and (
+        tool.name == "circle"
+        or tool.name in RECTANGLES
+        or (tool.name == "slot" and target == "width")
+    ):
+        return True
+    at: Vec = tool.cursor.xy
+    last: Vec = tool.clicks[-1].xy
+    reach = float(tool.tolerance)
+    if tool.name in RECTANGLES:
+        return min(abs(at[0] - last[0]), abs(at[1] - last[1])) > reach
+    if tool.name in THREE_POINT and tool.name != "parallelogram" and len(tool.clicks) == 2:
+        a: Vec = tool.clicks[0].xy
+        length = dist(a, last)
+        side = (last[0] - a[0]) * (at[1] - a[1]) - (last[1] - a[1]) * (at[0] - a[0])
+        return length > 1e-12 and abs(side) / length > reach
+    return dist(at, last) > reach
+
+
+def can_place(tool: Any) -> bool:
+    """True when Enter can place the step: its size is locked, or the cursor shows it."""
+    target = size_target(tool)
+    return (target is not None and target in tool.locks) or points_somewhere(tool, None)
 
 
 def _along(start: Vec, snap: Snap, length: float) -> Snap:

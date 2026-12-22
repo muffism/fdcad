@@ -281,12 +281,9 @@ def test_typed_width_and_height(qtbot: QtBot, name: str, third: tuple[float, flo
     canvas.setFocus()
     ui_click(qtbot, canvas, (0.0, 0.0))
     qtbot.mouseMove(canvas, pos(canvas, (10.0, 0.5)))
-    _type(qtbot, canvas, "24")
-    ui_click(qtbot, canvas, (10.0, 0.5))
-    canvas.setFocus()
+    _type(qtbot, canvas, "24")  # Enter places the second point (D2950)
     qtbot.mouseMove(canvas, pos(canvas, third))
     _type(qtbot, canvas, "12")
-    ui_click(qtbot, canvas, third)
     sk = canvas.edit.sketch
     tool = canvas.tool
     assert tool is not None and len(tool.drawn) == 4

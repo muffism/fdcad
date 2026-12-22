@@ -925,6 +925,7 @@ class SketchCanvas(QWidget):
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
         """Draw, pick for a dimension, select, or start a drag."""
         self.setFocus()
+        self.values.forget_enter()
         pos = event.position()
         self._ctrl = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
         if event.button() == Qt.MouseButton.MiddleButton:
@@ -948,8 +949,8 @@ class SketchCanvas(QWidget):
         if self.mirror_pick:
             self._pick_mirror_line(pos)
             return
-        if self.values.is_open():
-            self.values.click_through()  # an untouched automatic box gives way (D513)
+        if self.values.is_open() and not self.values.click_through():
+            return  # the typed value is wrong: its box says why (D2950)
         if self.tool is not None and (key := self.values.label_at(pos)) is not None:
             self.values.open_option(key)  # a value label opens the value box (T15.5)
             return
@@ -1922,6 +1923,7 @@ class SketchCanvas(QWidget):
                 or (self.editor is not None and _is_return(event))
                 or (_is_return(event) and self.values.is_open())  # not Repeat Last Command
                 or (_is_return(event) and self._tool_wants_enter())
+                or (_is_return(event) and self.values.spare_enter())
                 or self._typing_key(event)
             )
         ):
@@ -1931,6 +1933,10 @@ class SketchCanvas(QWidget):
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
         """Escape, Delete, undo and redo inside the sketch."""
+        spare = _is_return(event) and self.values.spare_enter()
+        self.values.forget_enter()
+        if spare:
+            return  # Enter pressed twice after a typed size (D2950)
         if event.key() == Qt.Key.Key_Escape:
             if self.mirror_pick:
                 self.set_dynamic_mirror(None)  # Escape cancels picking the mirror line
@@ -1957,7 +1963,7 @@ class SketchCanvas(QWidget):
                 self.selection_changed.emit()
             self.update()
         elif self.editor is None and _is_return(event) and self.values.finish():
-            pass  # Enter again finishes a shape with a typed size (T15.6)
+            pass  # Enter with no box places a shape with a typed size (T15.6)
         elif self.editor is None and _is_return(event) and self.tool_enter():
             pass  # Enter applies a tool's typed values (T15.5, TR1.7)
         elif self.editor is None and self._typing_key(event):
