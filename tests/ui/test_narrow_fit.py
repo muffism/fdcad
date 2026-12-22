@@ -379,3 +379,25 @@ def test_a_button_on_two_lines_is_not_squeezed_by_its_row(qtbot: QtBot) -> None:
     root.show()
     qtbot.wait(20)
     assert button.height() >= button.sizeHint().height()
+
+
+def test_full_width_rows_do_not_pay_for_a_wide_field(qtbot: QtBot) -> None:
+    """Circular Sketch Pattern showed "Pick / Center / Point" on a button 210 px wide."""
+    panel = QWidget()
+    qtbot.addWidget(panel)
+    form = QFormLayout(panel)
+    button = QPushButton("Pick Center Point")
+    form.addRow(button)
+    word, field = QLabel("Angle"), QLineEdit()
+    form.addRow(word, field)
+    room = button.minimumSizeHint().width() + 4
+    field.setMinimumWidth(1)
+    field.setProperty("fitted_width", True)  # a width this module may change
+    margins = form.contentsMargins()
+    limit = room + margins.left() + margins.right()
+    _overfull = QLineEdit()
+    _overfull.setMinimumWidth(limit * 2)
+    _overfull.setProperty("fitted_width", True)
+    form.addRow(QLabel("Radius"), _overfull)
+    fit(panel, limit)
+    assert button.text() == "Pick Center Point"

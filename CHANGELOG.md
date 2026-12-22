@@ -834,6 +834,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Buttons and tick boxes of a tool's panel keep their words on one line where there is room. Circular Sketch Pattern broke them word by word.
 - Offset works on a center rectangle. Select chain also took its construction diagonals and stopped with a message about branches (D2953).
 - The sketch panel scrolls. With Offset and the values of a curve open it made the whole window more than 930 px tall.
 - A click while a dimension's value is wrong stays on that value. It used to open a second value box and leave the first one on the sketch. The message about a wrong value goes when the value is changed or cancelled.
