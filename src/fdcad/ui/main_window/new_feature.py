@@ -108,6 +108,8 @@ def phase2_feature(doc: Document, ftype: str, operation: str) -> Feature:
         params["angle"] = Param("1", math.radians(1))
     elif ftype == "shell":
         params["thickness"] = _length(doc, 1.0, 0.05)
+    elif ftype == "sweep":
+        params["corners"] = "mitre"  # Smooth breaks at a sharp corner of the path (D2969)
     elif ftype == "chamfer":
         params.update({"chamfer_type": "distance_distance", "distance": _length(doc, 1.0, 0.05)})
     from fdcad.ui.main_window.phase4_features import phase4_defaults

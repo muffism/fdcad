@@ -851,8 +851,8 @@ SWEEP_MERGE_FACES_TIP = (
     "instead of one per piece."
 )
 SWEEP_CORNERS_TIP = (
-    "How the section passes a sharp corner of the path: Smooth lets the section turn, "
-    "Mitre meets in a sharp edge, Round rounds the outside of the corner."
+    "How the section passes a sharp corner of the path: Mitre meets in a sharp edge, "
+    "Round rounds the outside of the corner. Smooth is only for a path without sharp corners."
 )
 TWISTS = {
     "none": "None",

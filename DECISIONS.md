@@ -4482,3 +4482,7 @@ Reason: The kernel gives the nearest thing in depth, and the wall behind a rim o
 D2968: Escape drops the selection (2026-12-22, adds to D719). With no command open Escape first ends Isolate, as before, and else clears what is selected in the view.
 Status: Default
 Reason: Escape did nothing, and an empty place to click is hard to find when zoomed in. Test: `tests/ui/test_solid_feel.py`.
+
+D2969: New sweeps start with Mitre corners (2026-12-22, changes the default of D1515). At a path corner of more than 5 degrees, Smooth gave 0 to 88 percent of the right volume in the cases tried. New sweeps are stored with Mitre. A sweep without the setting still means Smooth and rebuilds to the same shape as before, and now has a warning when its path has such a corner. Smooth paths and Keep Normal Constant are not affected.
+Status: Default
+Reason: A mug handle came out broken with no message. Saved parts must not change shape on their own, so the user is told and decides. Test: `tests/core/features/test_sweep_corners.py`.
