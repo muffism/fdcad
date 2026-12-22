@@ -121,7 +121,11 @@ def leave_sketch(window: MainWindow) -> bool:
     """Close the open sketch and keep it, as Exit Sketch does. False when it stays open,
     for example because a value is wrong; the sketch says why."""
     mode = window.sketch_mode
-    if mode is None or not mode.is_open:
+    if mode is None:
+        return True
+    if mode.picker.active:  # a plane clicked now is for the command that starts
+        mode.picker.finish()
+    if not mode.is_open:
         return True
     mode.after_accept = None
     return bool(mode.accept())

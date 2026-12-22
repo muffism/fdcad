@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A Sheet Metal tool that cannot start, such as Flatten in a part without a sheet, leaves the open sketch open and says why. It closed the sketch first. Going to another part while drawing the sketch of a Base Flange no longer starts the flange in that other part, and a tool started while a plane is asked for ends that question.
 - Opening the Node Editor no longer makes the left panel too narrow for its own tabs.
 - The Insert menu fits on the screen. The everyday features stay in it, and the others are in submenus that mostly have the names of the command tabs: Holes and Grooves, Pattern, Direct Editing, Bodies, Deform, 3D Print, Sheet Metal and Import (D2974).
 - In Equations several variables can be typed one after the other: after the value of a new one, Enter goes on to the next name. Before, that name was typed into nothing and Enter closed the dialog. The Add rows show their whole text.
