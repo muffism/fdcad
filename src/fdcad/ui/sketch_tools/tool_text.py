@@ -162,8 +162,8 @@ TYPED_REFERENCE = (
     "added as reference dimensions. Delete a relation or dimension to make them driving."
 )
 PATTERN_REFERENCE = (
-    "The pattern was made. The sketch already gives {n} of its sizes, so they were added as "
-    "reference dimensions."
+    "The pattern was made. The sketch already gives {n} of its sizes, shown as reference "
+    "dimensions."
 )
 GROUP_MODIFY = "Modify"
 #: The offset relation that links offset copies to their sources (DECISIONS D272).
