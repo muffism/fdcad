@@ -122,7 +122,7 @@ Hold Shift on the last click of a 3 point rectangle to make a square. Three poin
 
 Only Coincident and Fixed work on ellipses. Smart Dimension measures between their axis points.
 
-Offset, Mirror, Trim, Extend, the sketch patterns, Sketch Fillet and Sketch Chamfer work on lines, circles and arcs (Sketch Fillet and Chamfer on lines, arcs and splines). Clicking a spline or an ellipse with one of them says so in the status bar. Select Chain in Offset stops at a spline and says so. Swept paths, Pipe, Thin Feature and Rib use splines and ellipses, and a spline or ellipse shape can sit beside curves that cross.
+Offset, Mirror and the sketch patterns start with the curves that are selected. Without a selection, click the curves after the tool starts. Offset, Mirror, Trim, Extend, the sketch patterns, Sketch Fillet and Sketch Chamfer work on lines, circles and arcs (Sketch Fillet and Chamfer on lines, arcs and splines). Clicking a spline or an ellipse with one of them says so in the status bar. Select Chain in Offset stops at a spline and says so. Swept paths, Pipe, Thin Feature and Rib use splines and ellipses, and a spline or ellipse shape can sit beside curves that cross.
 
 ## Trim and Extend
 

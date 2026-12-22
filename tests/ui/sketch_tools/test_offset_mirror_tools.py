@@ -199,3 +199,31 @@ def test_the_status_bar_says_what_a_pick_tool_waits_for(qtbot: QtBot) -> None:
     assert shown[-1].startswith("Offset: move to the side") and shown[-1] != first
     canvas.set_tool("circle")
     assert shown[-1] == strings.SKETCH_TOOL_HINT.format(tool="Circle")
+
+
+def test_mirror_starts_with_the_selected_curves(qtbot: QtBot) -> None:
+    sk = Sketch()
+    axis = sk.add_line(0, 0, 0, 20, construction=True)
+    line = sk.add_line(10, 0, 10, 20)
+    canvas, _panel = canvas_of(qtbot, sk)
+    canvas.selection = [line, "e4"]  # a point in the selection is left out
+    canvas.set_tool("mirror")
+    assert canvas.tool is not None and canvas.tool.picks == [line]  # type: ignore[attr-defined]
+    ui_click(qtbot, canvas, (0, 10))
+    lines = [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Line)]
+    assert len(lines) == 3 and lines[-1].id not in (axis, line)
+    assert canvas.edit.sketch.xy(lines[-1].p1)[0] == pytest.approx(-10.0)
+
+
+@pytest.mark.parametrize("name", ["offset", "linear_pattern", "circular_pattern"])
+def test_other_tools_start_with_the_selected_curves(qtbot: QtBot, name: str) -> None:
+    sk = _corner()
+    canvas, _panel = canvas_of(qtbot, sk)
+    canvas.selection = ["e3"]
+    canvas.set_tool(name)
+    picks = canvas.tool.picks  # type: ignore[union-attr]
+    assert picks == (["e3", "e6"] if name == "offset" else ["e3"])
+    canvas.set_tool(None)
+    canvas.selection = []
+    canvas.set_tool(name)
+    assert canvas.tool.picks == []  # type: ignore[union-attr]

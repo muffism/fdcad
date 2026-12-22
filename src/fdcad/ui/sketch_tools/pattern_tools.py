@@ -31,6 +31,10 @@ class _PatternTool(PickTool):
         #: The next clicked item fills a panel pick ("direction1", "centre"), or "".
         self.pick_for = ""
 
+    def take_selection(self, ids: list[str]) -> None:
+        """Start with the curves selected before the tool (D2954)."""
+        self.picks = self.curves_in(ids)
+
     @property
     def busy(self) -> bool:
         """True while curves are picked."""

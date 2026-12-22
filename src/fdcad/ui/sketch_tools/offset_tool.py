@@ -84,6 +84,11 @@ class OffsetTool(PickTool):
         #: Where the side was last shown.
         self.side_at: Vec | None = None
 
+    def take_selection(self, ids: list[str]) -> None:
+        """Start with the curves selected before the tool (D2954)."""
+        picks = self.curves_in(ids)
+        self.picks = self._grow(picks) if self.select_chain else picks
+
     @property
     def prompt(self) -> str:  # type: ignore[override]
         """What to click next."""
