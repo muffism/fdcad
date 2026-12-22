@@ -2877,6 +2877,9 @@ class MainWindow(QMainWindow):
         section = getattr(self, "section_tool", None)
         if section is not None and section.panel not in (None, widget):
             section.accept()
+        reference = getattr(self, "reference_tool", None)
+        if reference is not None and reference.panel not in (None, widget):
+            reference.close()
         if self.properties is not None:
             self.properties.addWidget(widget)
             self.properties.setCurrentWidget(widget)
