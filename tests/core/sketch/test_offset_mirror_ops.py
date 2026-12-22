@@ -225,3 +225,15 @@ def test_mirror_without_copy_keeps_the_joins_of_the_replaced_shape() -> None:
     corner = _line(sk, copies[1]).p2
     assert drag(sk, {corner: (-30.0, 25.0)})
     assert sk.xy(_line(sk, copies[1]).p2) == pytest.approx(sk.xy(_line(sk, copies[2]).p1))
+
+
+def test_chain_from_leaves_the_diagonals_of_a_center_rectangle_out() -> None:
+    sk = Sketch()
+    c = [(-20.0, -10.0), (20.0, -10.0), (20.0, 10.0), (-20.0, 10.0)]
+    sides = [sk.add_line(*c[i], *c[(i + 1) % 4]) for i in range(4)]
+    helpers = [sk.add_line(*c[i], *c[i + 2], construction=True) for i in (0, 1)]
+    assert sorted(chain_from(sk, sides[0])) == sorted(sides)
+    assert chain_from(sk, helpers[0]) == [helpers[0]]
+    before = len(sk.curves())
+    offset(sk, chain_from(sk, sides[0]), 3.0, (0.0, 8.0))
+    assert len(sk.curves()) == before + 4

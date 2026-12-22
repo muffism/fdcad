@@ -102,9 +102,15 @@ def chains(sketch: Sketch, ids: list[str]) -> list[tuple[list[Piece], bool]]:
 
 
 def chain_from(sketch: Sketch, cid: str) -> list[str]:
-    """Every line and arc connected end to end with ``cid`` (Select chain)."""
-    if isinstance(sketch.entities.get(cid), Circle):
+    """Every line and arc connected end to end with ``cid`` (Select chain).
+
+    Only curves of the same kind follow: the construction diagonals of a center rectangle
+    meet its corners, and with them the outline would branch (D2953).
+    """
+    first = sketch.entities.get(cid)
+    if isinstance(first, Circle):
         return [cid]
+    helper = getattr(first, "construction", False)
     found = [cid]
     grown = True
     while grown:
@@ -114,7 +120,7 @@ def chain_from(sketch: Sketch, cid: str) -> list[str]:
             g = geo(sketch, f)
             tips += [g.at(0.0), g.at(g.sweep)]
         for c in basic_curves(sketch):
-            if c.id in found or not isinstance(c, Line | Arc):
+            if c.id in found or not isinstance(c, Line | Arc) or c.construction != helper:
                 continue
             g = geo(sketch, c.id)
             if any(dist(t, q) < _TOL for t in tips for q in (g.at(0.0), g.at(g.sweep))):
