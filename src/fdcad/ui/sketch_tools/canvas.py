@@ -1014,9 +1014,13 @@ class SketchCanvas(QWidget):
         if self.tool is not None:
             self._set_tool_keys(event.modifiers())
             snap = self._snap_at(pos)
-            if self.tool.click(snap):
+            typed, before = bool(self.tool.locks), len(self.tool.clicks)
+            placed = self.tool.click(snap)
+            if placed:
                 self.changed()
                 self.edit.skip_next = False  # Tab skips one click's relations (TR231)
+            if typed and (placed or len(self.tool.clicks) != before):
+                self._say_ready()  # the note about the typed size is done with
             self._tool_note()
             self.tool_values_changed.emit()  # the panel's prompt names the next click
             if self.tool.finished:

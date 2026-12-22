@@ -47,3 +47,20 @@ def test_the_note_of_a_typed_size_goes_with_the_shape(qtbot: QtBot) -> None:
     assert "Move to set the direction" in notes[-1]
     qtbot.keyClick(canvas, Qt.Key.Key_Escape)
     assert notes[-1] == first
+
+
+def test_the_note_of_a_typed_size_goes_after_the_click_that_places_it(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    notes: list[str] = []
+    canvas.status_message.connect(notes.append)
+    canvas.set_tool("corner_rectangle")
+    canvas.setFocus()
+    first = notes[-1]
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    qtbot.keyClicks(canvas, "2")
+    assert canvas.values.box is not None
+    qtbot.keyClick(canvas.values.box.edit, Qt.Key.Key_Return)
+    assert "Type the height" in notes[-1]
+    ui_click(qtbot, canvas, (10.0, 12.0))
+    assert canvas.tool is not None and not canvas.tool.busy
+    assert notes[-1] == first
