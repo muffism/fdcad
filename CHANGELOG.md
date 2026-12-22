@@ -831,6 +831,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- The lengths typed along a chain of lines no longer cover each other.
 - Closing a loop of lines with typed lengths no longer over defines the sketch, and a typed last length joins the start point (D2952).
 - The sketch editor draws the text of a sketch. A sketch with text looked empty while it was open (D2951).
 - The dimensions of sizes typed while drawing a rectangle or slot stand outside the shape. They lay across it and hid what was drawn inside.

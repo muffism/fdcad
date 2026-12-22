@@ -490,3 +490,18 @@ def test_closing_a_loop_of_typed_lengths_does_not_over_define(
     canvas.undo()  # one step
     lines = [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Line)]
     assert len(lines) == 5
+
+
+def test_typed_lengths_of_a_chain_do_not_cover_each_other(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("line")
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    for at, size in [((9, 0), "60"), ((60, 9), "12"), ((30, 12), "48")]:
+        _move(qtbot, canvas, at)
+        _type(qtbot, canvas, size)
+        _enter(qtbot, canvas)
+    dims = canvas.edit.sketch.dimensions
+    places = [canvas.to_sketch(canvas.label_at(d.id)) for d in dims]
+    assert places[1][0] > 60  # beside the short side, away from the first line
+    assert places[2][1] > 12  # above the third line, so it leaves the 60 free

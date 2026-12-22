@@ -216,14 +216,18 @@ _LABEL_GAP = 2.4
 
 def label_place(tool: Any, dtype: str, ids: list[str]) -> Vec | None:
     """Where the text of a typed size goes so it stays outside the shape: beside a
-    rectangle's side, or below a slot. None leaves it to the automatic place."""
+    rectangle's side, below a slot, or for the next line of a chain on the side away
+    from the line before it. None leaves it to the automatic place."""
     sk = tool.edit.sketch
     line = sk.entities.get(ids[0])
-    if dtype != "distance" or not isinstance(line, Line) or tool.name in LINES:
+    if dtype != "distance" or not isinstance(line, Line):
         return None
-    others = [sk.entities[i] for i in tool.drawn if i != line.id]
-    corners = [sk.xy(p) for other in others for p in entity_points(other)]
     a, b = sk.xy(line.p1), sk.xy(line.p2)
+    if tool.name in LINES:
+        corners = _line_before(tool, line)
+    else:
+        others = [sk.entities[i] for i in tool.drawn if i != line.id]
+        corners = [sk.xy(p) for other in others for p in entity_points(other)]
     length = dist(a, b)
     if not corners or length < 1e-12:
         return None
@@ -235,6 +239,23 @@ def label_place(tool: Any, dtype: str, ids: list[str]) -> Vec | None:
     if tool.name == "slot":  # its line runs through the middle
         out = -(tool.locks["width"].value / 2 if "width" in tool.locks else high) - _reach(tool)
     return (a[0] + b[0]) / 2 + nx * out, (a[1] + b[1]) / 2 + ny * out
+
+
+def _line_before(tool: Any, line: Line) -> list[Vec]:
+    """The ends of the line that ``line`` goes on from, or nothing when there is none or
+    both run the same way."""
+    sk = tool.edit.sketch
+    a, b = sk.xy(line.p1), sk.xy(line.p2)
+    for other in sk.entities.values():
+        if other.id == line.id or not isinstance(other, Line):
+            continue
+        start, end = sk.xy(other.p1), sk.xy(other.p2)
+        if dist(end, a) > 1e-6:
+            continue
+        cross = (b[0] - a[0]) * (start[1] - a[1]) - (b[1] - a[1]) * (start[0] - a[0])
+        if abs(cross) > 1e-3 * dist(a, b) * dist(a, start):
+            return [start, end]
+    return []
 
 
 def _reach(tool: Any) -> float:
