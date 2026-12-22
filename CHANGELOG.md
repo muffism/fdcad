@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Prompts stay in the status bar while a command waits for you, and go when it ends (D2914).
 - Panel rows no longer flash over each other when a pick or a message is added (D2913).
 - A new feature opens at the top of its panel, with the picks and the first value in view. Pick lists are only as tall as their picks (D2912).
 - When a preview fails, the error and its fix buttons show in a red card under OK and Cancel, the title turns red and the old preview goes away. Extrude and the other panels that said nothing now say what is wrong, such as an empty sketch (D2910).

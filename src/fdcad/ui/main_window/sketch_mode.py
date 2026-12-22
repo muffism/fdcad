@@ -571,13 +571,15 @@ class SketchMode:
             if any(f.id == selected and f.type in ("plane", "ref_plane") for f in doc.features):
                 plane_id = selected
         if plane_id is None:
+            prompt = strings.SELECT_PLANE
+            if then_tool is not None:  # TR123 (D974): say what the pick is for
+                label = strings.SKETCH_TOOLS.get(then_tool, then_tool)
+                prompt = strings.SELECT_PLANE_FOR_TOOL.format(tool=label)
             self.picker.start(
                 tab,
                 lambda ref, placement: self._open_new(tab, ref, placement, then_tool, after_accept),
+                prompt=prompt,
             )
-            if then_tool is not None:  # TR123 (D974): say what the pick is for
-                label = strings.SKETCH_TOOLS.get(then_tool, then_tool)
-                w.status.setText(strings.SELECT_PLANE_FOR_TOOL.format(tool=label))
             return
         self._open_new(tab, {"feature": plane_id}, None, then_tool, after_accept)
 
@@ -673,7 +675,7 @@ class SketchMode:
         panel.rejected.connect(self.cancel)
         self.panel = panel
         w.show_side_panel(panel)
-        canvas.status_message.connect(w.status.setText)
+        canvas.status_message.connect(w.show_prompt)
         canvas.cursor_moved.connect(self._cursor)
         canvas.edited.connect(self._edited)
         # TR120 (D941): leave after the event that asked, since leaving deletes the canvas.

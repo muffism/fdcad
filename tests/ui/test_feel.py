@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pytest
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect
+from PySide6.QtGui import QStatusTipEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from pytestqt.qtbot import QtBot
@@ -12,6 +13,7 @@ from pytestqt.qtbot import QtBot
 from fdcad.core.document.model import Document
 from fdcad.core.features.base import Fix
 from fdcad.core.features.preview import PreviewGeometry
+from fdcad.ui import strings
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.property_panel.groups import Group
 from fdcad.ui.property_panel.panel import PropertyPanel
@@ -255,3 +257,35 @@ def test_no_frame_shows_rows_over_each_other(qtbot: QtBot, window: MainWindow) -
     frames.step()
     assert frames.count and not frames.bad
     panel.reject()
+
+
+def _hover(window: MainWindow, tip: str) -> None:  # noqa: F811
+    QApplication.sendEvent(window, QStatusTipEvent(tip))
+
+
+def test_the_prompt_stays_while_a_pick_is_awaited(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
+    tab, _ext = plate_tab(qtbot, window)
+    _show(qtbot, window)
+    mode, bar = window.sketch_mode, window.statusBar()
+    assert mode is not None and window.tree is not None
+    window.tree.setCurrentItem(None)  # type: ignore[arg-type]
+    _hover(window, "Starts a sketch.")
+    assert bar.currentMessage() == "Starts a sketch."  # nothing waits: it shows
+    mode.start()
+    assert mode.picker.active
+    assert window.status.text() == strings.SELECT_PLANE and not bar.currentMessage()
+    _hover(window, "Hollows the part.")
+    assert not bar.currentMessage() and window.status.isVisible()
+    plane = next(f for f in tab.session.document.features if f.type == "plane")
+    mode.picker.pick({"feature": plane.id})
+    qtbot.waitUntil(lambda: mode.canvas is not None, timeout=5000)
+    assert window.status.text() != strings.SELECT_PLANE
+    assert mode.canvas is not None
+    mode.canvas.set_tool("line")
+    prompt = window.status.text()
+    _hover(window, "Hollows the part.")
+    assert not bar.currentMessage() and window.status.text() == prompt
+    mode.canvas.set_tool(None)
+    _hover(window, "Hollows the part.")
+    assert bar.currentMessage() == "Hollows the part."
+    mode.cancel()

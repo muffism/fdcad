@@ -4366,3 +4366,7 @@ Reason: A new feature starts with picks, and the panel opened scrolled past them
 D2913: No frame shows panel rows over each other (2026-12-22). When rows appear or grow, the layout needs a few turns of the event loop to give their group its height, and one frame was drawn in between with the rows squeezed. The panel now keeps its last whole frame until every group has the height its rows need, for at most 0.2 s or 40 turns, whichever is later.
 Status: Decided
 Reason: The rows jumped over each other for a moment on each pick. The limit makes sure the panel is always drawn again. Test: `tests/ui/test_feel.py` checks every painted frame.
+
+D2914: Prompts stay while a command waits (2026-12-22). While a plane pick or a sketch tool waits for the user, the status bar does not show the tip of the button under the mouse; tooltips still do. When the plane is picked or the pick is cancelled, the prompt goes.
+Status: Decided
+Reason: The tips covered the prompt, and `Select a plane` stayed after the sketch had opened. Test: `tests/ui/test_feel.py`.
