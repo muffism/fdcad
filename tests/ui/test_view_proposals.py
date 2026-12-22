@@ -964,3 +964,34 @@ def test_smoothing_cost_on_this_card() -> None:
         assert more <= 1.5 * model + 24, (more, model)
     assert results["8"]["frame_ms"] < 1000.0 / 60.0, results
     assert results["8"]["frame_p95_ms"] < 1000.0 / 30.0, results
+
+
+def test_an_imported_mesh_is_shaded_flat(view: Any) -> None:
+    """Its triangles share their corners, so the kernel smoothed the shading over the sharp
+    edges: a box had dark, blotchy sides."""
+    from OCP.Graphic3d import Graphic3d_TypeOfShadingModel
+
+    from fdcad.core.features.import_mesh import mesh_face
+    from tests.core.features.test_mesh_split import box_mesh
+
+    line = BRepBuilderAPI_MakeEdge(gp_Pnt(0, 0, 0), gp_Pnt(10, 0, 0)).Edge()
+    view.show_references([line, mesh_face(box_mesh())])
+    model = view._reference_items[1].Attributes().ShadingAspect().Aspect().ShadingModel()
+    assert model == Graphic3d_TypeOfShadingModel.Graphic3d_TypeOfShadingModel_PhongFacet
+
+
+def test_zoom_to_fit_takes_in_an_imported_mesh(view: Any, monkeypatch: Any) -> None:
+    from fdcad.core.features.import_mesh import mesh_face
+    from tests.core.features.test_mesh_split import box_mesh
+
+    class Fitted:
+        def FitAll(self, box: Any, *_rest: object) -> None:  # noqa: N802
+            self.size = box.CornerMax().X() - box.CornerMin().X()
+
+    view.show_part(BRepPrimAPI_MakeBox(1.0, 1.0, 1.0).Shape(), None)
+    view.show_references([mesh_face(box_mesh())])
+    fitted = Fitted()
+    with monkeypatch.context() as patch:
+        patch.setattr(view, "_view", fitted)
+        view._fit_content(update=False)
+    assert fitted.size > 5.0

@@ -191,6 +191,15 @@ def apply_rendering(view: object, samples: int = MSAA_SAMPLES) -> None:
     view.SetShadingModel(Graphic3d_TOSM_FRAGMENT)  # type: ignore[attr-defined]
 
 
+def shade_flat(drawer: object) -> None:
+    """Shade each triangle flat. An imported mesh shares its corners between triangles,
+    so smooth shading runs over its sharp edges and leaves dark patches on flat sides."""
+    from OCP.Graphic3d import Graphic3d_TypeOfShadingModel as Shading
+
+    aspect = drawer.ShadingAspect().Aspect()  # type: ignore[attr-defined]
+    aspect.SetShadingModel(Shading.Graphic3d_TypeOfShadingModel_PhongFacet)
+
+
 #: The kernel draws the triad ``TRIAD_SCALE`` times this many device pixels from the
 #: left and bottom edges of the view, and its arrows 0.8 times that long.
 TRIAD_UNIT_PX = 500.0

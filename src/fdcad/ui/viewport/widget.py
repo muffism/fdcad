@@ -1379,7 +1379,10 @@ class ViewportWidget(QWidget):
             self._view.FitAll(look.FIT_MARGIN, update)
             return
         box = Bnd_Box()
-        items = [self._part, *self._sketches, self._preview_shape, *self._overlay]
+        references = getattr(self, "_reference_items", [])
+        items = [
+            self._part, *self._sketches, self._preview_shape, *self._overlay, *references
+        ]  # fmt: skip
         for item in items:
             if item is not None:
                 BRepBndLib.Add_s(item.Shape(), box)
@@ -1963,6 +1966,8 @@ class ViewportWidget(QWidget):
                 _hex(self._palette.mesh_reference if meshy else self._palette.sketch_under)
             )
             item.SetWidth(look.line_width(look.REFERENCE_WIDTH, self._dpr))
+            if meshy:
+                look.shade_flat(item.Attributes())
             self._context.Display(item, 1 if meshy else AIS_WireFrame, -1, False)
             self._context.Deactivate(item)
             self._reference_items.append(item)
