@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Enter in the Delete dialog closes it and deletes nothing, as meant. It pressed Tick All, so nothing seemed to happen. With one dependent feature the text no longer says 1 features.
 - Escape drops the selection also with the cursor in a second view, and right after the second view is closed.
 - A pattern whose copies are all skipped no longer colours the whole part in its preview.
 - OK pressed at once after a pick takes that pick. It could still say that something must be picked, because the preview begun before the pick came back late.

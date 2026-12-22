@@ -45,11 +45,10 @@ class DeleteDialog(QDialog):
         super().__init__(parent)
         self.setObjectName("delete_dialog")
         self.setWindowTitle(strings.DELETE)
-        intro = QLabel(
-            strings.DELETE_LIST_INTRO.format(name=name, count=len(items))
-            if items
-            else strings.DELETE_NO_USERS.format(name=name)
-        )
+        text = strings.DELETE_LIST_INTRO if items else strings.DELETE_NO_USERS
+        if len(items) == 1:
+            text = strings.DELETE_LIST_ONE
+        intro = QLabel(text.format(name=name, count=len(items)))
         intro.setWordWrap(True)
         self.list = QListWidget()
         for feature in items:
@@ -62,6 +61,8 @@ class DeleteDialog(QDialog):
         all_off = QPushButton(strings.DELETE_TICK_NONE)
         all_on.clicked.connect(lambda: self._tick(True))
         all_off.clicked.connect(lambda: self._tick(False))
+        for tick in (all_on, all_off):
+            tick.setAutoDefault(False)  # Enter ticked all, and the dialog stayed open
         ticks = QHBoxLayout()
         ticks.addWidget(all_on)
         ticks.addWidget(all_off)
@@ -76,7 +77,6 @@ class DeleteDialog(QDialog):
         delete.setObjectName("delete_button")
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
-        buttons.button(QDialogButtonBox.StandardButton.Cancel).setDefault(True)  # safe (U8.5)
         self.variables = QListWidget()  # TR91: variables only these features use
         self.variables.setObjectName("delete_variables")
         for var in variables or []:
@@ -105,6 +105,8 @@ class DeleteDialog(QDialog):
             note.setWordWrap(True)
             layout.addWidget(note)
         layout.addWidget(buttons)
+        # Safe (U8.5). A button takes this only once it is in the dialog.
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setDefault(True)
 
     def _replace(self) -> None:
         self.replace_instead = True

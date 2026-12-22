@@ -2154,6 +2154,10 @@ DELETE_LIST_INTRO = (
     "{count} features use {name}. The ticked ones are deleted with it; untick a feature "
     "to keep it (it then reports what it lost)."
 )
+DELETE_LIST_ONE = (
+    "{name} is used by one feature. It is deleted too while it is ticked; untick it to keep "
+    "it (it then reports what it lost)."
+)
 DELETE_TICK_ALL = "Tick All"
 DELETE_TICK_NONE = "Tick None"
 DELETE_GRAPHS = "These graphs read it and will change: {names}."
