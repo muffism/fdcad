@@ -136,6 +136,9 @@ class SketchEdit:
         self.changed_dimensions: set[str] = set()
         #: Automatic directions added since the last solve (D2952).
         self._new_directions: list[Relation] = []
+        #: Automatic directions since the last solve that joined a group already there:
+        #: the group and the items it gained (D1303, D2952).
+        self._joined: list[tuple[Relation, list[str]]] = []
         self.lock_changed = False
         #: TR112 (D1716): drags move points with no solve (item 1), and drags give the
         #: dragged geometry's driving dimensions their new sizes (item 2, a preference).
@@ -505,7 +508,12 @@ class SketchEdit:
         (TR231), are off, or Tab skipped them for this click."""
         if self.auto_relations and rtype not in self.auto_off and not self.skip_next:
             before = len(self.sketch.relations)
+            known = {id(r): set(r.entities) for r in self.sketch.relations if r.type == rtype}
             self.relate(rtype, ids)
+            for rel in self.sketch.relations[:before]:
+                new = [e for e in ids if e in rel.entities and e not in known.get(id(rel), ids)]
+                if new:
+                    self._joined.append((rel, new))
             for rel in self.sketch.relations[before:]:
                 rel.weak = True  # TR362 (D1310)
                 self._new_directions.append(rel)
@@ -515,10 +523,21 @@ class SketchEdit:
         gives it (D2952), such as Vertical on the line that closes a dimensioned loop:
         it would over define the sketch. The sketch must be solved."""
         fresh, self._new_directions = self._new_directions, []
+        joined, self._joined = self._joined, []
         result = self.result
         if result is None or result.conflicting or not result.redundant:
             return
         relations = self.sketch.relations
+        for group, new in reversed(joined):
+            # The line joined a group the user has: only the line leaves it again.
+            if not any(r is group for r in relations):
+                continue
+            members = group.entities
+            group.entities = [e for e in members if e not in new]
+            if not self._over():
+                return
+            group.entities = members
+            self.refresh(full=False)
         for rel in reversed(fresh):
             at = next((i for i, r in enumerate(relations) if r is rel), None)
             if at is None:
