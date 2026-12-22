@@ -94,6 +94,15 @@ def _new(doc: Any, ftype: str) -> Feature:
     return Feature(doc.new_feature_id(), ftype, ftype, params={}, refs={})
 
 
+#: The only values that may go without a label when a panel opens. The test must not ask the
+#: app for these: a depth or a radius without its label has to fail here.
+MAY_HIDE = {
+    *("tolerance", "angle_tolerance", "k_factor", "relief_ratio", "overlap_ratio", "ratio"),
+    *("low", "high", "rib_length", "barb_diameter"),  # empty until the user sets them
+    *("scale_start", "scale_end", "show_section", "sections"),  # say nothing at 1, 1, 0 and 4
+}
+
+
 @pytest.mark.parametrize("ftype", _TYPES)
 def test_every_value_of_every_panel_gets_a_label(qtbot: QtBot, ftype: str) -> None:
     doc, _ext = plate()
@@ -109,6 +118,7 @@ def test_every_value_of_every_panel_gets_a_label(qtbot: QtBot, ftype: str) -> No
     # Fields that say nothing while they keep their plain value have no label (D816).
     loud = [name for name, field in fields.items() if not _quiet(name, field)]
     assert [label.param for label in labels] == loud
+    assert set(fields) - set(loud) <= MAY_HIDE
     for label in labels:
         assert label.point == (1.0, 2.0, 3.0)
         assert label.text == label_text(fields[label.param])
