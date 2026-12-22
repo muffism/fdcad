@@ -198,7 +198,7 @@ QLabel#empty_state[compact="true"] {{ padding: {u}px {2 * u}px {2 * u}px {2 * u}
 QTabWidget#left_tabs > QTabBar {{ background: {c.surface}; }}
 QTabWidget#left_tabs > QTabBar::tab {{
     border: 1px solid transparent; border-radius: {r1}px;
-    margin: {u}px 0 {u}px {u}px; padding: {u // 2 + 1}px {u}px; min-height: {5 * u}px;
+    margin: {u}px 0 {u}px {u}px; padding: {u // 2 + 1}px {u - 1}px; min-height: {5 * u}px;
 }}
 QTabWidget#left_tabs > QTabBar::tab:selected {{
     background: {c.selected}; border-color: transparent;
