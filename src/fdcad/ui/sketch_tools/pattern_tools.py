@@ -19,6 +19,7 @@ from fdcad.ui.sketch_tools.geometry import straight_polyline
 from fdcad.ui.sketch_tools.inference import Snap
 from fdcad.ui.sketch_tools.pick_tools import PickTool, add_curve_preview
 from fdcad.ui.sketch_tools.tool_options import Option
+from fdcad.ui.sketch_tools.tool_text import PATTERN_REFERENCE
 from fdcad.ui.sketch_tools.tools import Preview
 
 
@@ -111,6 +112,7 @@ class _PatternTool(PickTool):
     def _apply(self) -> bool:
         error = ""
         self.edit.checkpoint()
+        before = {d.id for d in self.edit.sketch.dimensions}
         try:
             self.make()
         except PatternError as exc:
@@ -119,6 +121,12 @@ class _PatternTool(PickTool):
             self.edit.discard_checkpoint()
             self.message = error
             return False
+        # A size the sketch already has, such as the radius when the holes sit on a
+        # dimensioned circle, only measures (T11.5).
+        added = [d.id for d in self.edit.sketch.dimensions if d.id not in before]
+        measured = [did for did in added if self.edit.make_reference_if_over(did)]
+        if measured:
+            self.message = PATTERN_REFERENCE.format(n=len(measured))
         return True
 
     def preview(self) -> Preview:
