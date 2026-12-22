@@ -107,6 +107,11 @@ ICONS = ROOT / "src" / "fdcad" / "ui" / "icons"
 ICON_FILES = sorted(p for p in ICONS.iterdir() if p.is_file() and p.suffix not in (".py", ".pyc"))
 assert any(p.suffix == ".svg" for p in ICON_FILES), "no icons found"
 a.datas += [(f"fdcad/ui/icons/{p.name}", str(p), "DATA") for p in ICON_FILES]
+# The full colour sets of the Colourful themes (D2908).
+for ICON_SET in ("modern", "classic"):
+    DRAWN = sorted((ICONS / ICON_SET).glob("*.svg"))
+    assert DRAWN, f"no {ICON_SET} icons found"
+    a.datas += [(f"fdcad/ui/icons/{ICON_SET}/{p.name}", str(p), "DATA") for p in DRAWN]
 pyz = PYZ(a.pure)
 
 ONEFILE = os.environ.get("FDCAD_ONEFILE") == "1" and sys.platform == "win32"

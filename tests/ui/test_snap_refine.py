@@ -1,4 +1,4 @@
-"""Owner notes 2026-10-30 (D434): steadier snaps, the grid off by default, light theme."""
+"""Owner notes 2026-10-30 (D434): steadier snaps, the grid off by default, default theme."""
 
 from __future__ import annotations
 
@@ -77,9 +77,11 @@ def test_grid_is_off_by_default(qtbot: QtBot, canvas: SketchCanvas) -> None:
     assert calls
 
 
-def test_light_grey_view_and_light_theme_by_default(tmp_path: Path) -> None:
+def test_colourful_light_by_default_and_a_grey_light_gray_view(tmp_path: Path) -> None:
     settings = Settings(QSettings(str(tmp_path / "p.ini"), QSettings.Format.IniFormat))
-    assert settings.theme is Theme.LIGHT
+    assert settings.theme is Theme.COLOUR_LIGHT  # owner request (D2908)
+    settings.theme = Theme.LIGHT
+    assert settings.theme is Theme.LIGHT  # a choice already made stays
     for colour in (LIGHT.viewport_top, LIGHT.viewport_bottom):
         r, g, b = (int(colour[i : i + 2], 16) for i in (1, 3, 5))
         assert max(r, g, b) - min(r, g, b) <= 12  # grey, not tinted

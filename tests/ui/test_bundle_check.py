@@ -19,7 +19,9 @@ def test_source_checkout_has_everything(qtbot: QtBot) -> None:
 def test_missing_icons_and_samples_are_reported(
     qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr(bundle_check, "icon_path", lambda name: tmp_path / f"{name}.svg")
+    monkeypatch.setattr(
+        bundle_check, "icon_path", lambda name, theme=None: tmp_path / f"{name}.svg"
+    )
     monkeypatch.setattr(bundle_check, "sample_files", lambda: [])
     problems = bundle_check.bundle_problems()
     assert any("Icon files are missing" in p for p in problems)

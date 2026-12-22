@@ -1,96 +1,93 @@
-"""Colourful themes share the icon drawings and keep every line readable (D2907)."""
+"""The Colourful themes: drawn icon sets, gold tabs and blue hints (D2907, D2908)."""
 
 import re
-import runpy
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QByteArray
+from PySide6.QtCore import QByteArray, QSize
+from PySide6.QtGui import QIcon
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication
 
 from fdcad.ui import icons
+from fdcad.ui.icons.art import SETS
 from fdcad.ui.preferences.settings import Theme
 from fdcad.ui.themes import contrast, style, theme
 
-
-def test_all_icons_have_one_explicit_family() -> None:
-    from fdcad.ui.icons.colour import FAMILIES
-
-    names = [name for group in FAMILIES.values() for name in group]
-    assert sorted(names) == sorted(icons.listed_names())
-    tool = Path(__file__).resolve().parents[2] / "tools/icon_duotone.py"
-    assert FAMILIES["cut"] == runpy.run_path(str(tool))["CUT"]
-    assert {"feature.extrude", "feature.revolve", "feature.base_pad"} <= FAMILIES["add"]
-    assert {"feature.deform_point", "feature.table_pattern", "feature.fillet"} <= FAMILIES["modify"]
-    assert {"feature.coord_system", "feature.ref_plane"} <= FAMILIES["reference"]
-    assert "evaluate.measure" in FAMILIES["inspect"]
-    assert "sketch.line" in FAMILIES["draw"]
-    assert "file.save" in FAMILIES["file"]
+SET_NAMES = sorted(set(SETS.values()))
 
 
-def test_screenshot_placeholder_without_a_family(
+@pytest.mark.parametrize("folder", SET_NAMES)
+def test_each_set_is_complete_and_draws(folder: str, qapp: QApplication) -> None:
+    """A missing or broken drawing would mix two styles on one toolbar."""
+    files = {p.stem: p for p in (icons.ICON_DIR / folder).glob("*.svg")}
+    assert sorted(files) == sorted(icons.listed_names())
+    for name, path in files.items():
+        text = path.read_text(encoding="utf-8")
+        assert QSvgRenderer(QByteArray(text.encode())).isValid(), name
+        # Qt's SVG renderer skips these, and a drawing never loads anything.
+        assert not re.search(r"<(filter|mask|clipPath|image|script|style)|href", text), name
+        colours = re.findall(r'(?:fill|stroke|stop-color)="([^"]+)"', text)
+        assert all(re.fullmatch(r"#[0-9A-Fa-f]{6}|none|url\(#\w+\)", c) for c in colours), name
+
+
+def test_light_and_dark_partners_share_a_set() -> None:
+    assert SETS[Theme.COLOUR_LIGHT] == SETS[Theme.COLOUR_DARK] == "modern"
+    assert SETS[Theme.COLOUR_CLASSIC_LIGHT] == SETS[Theme.COLOUR_CLASSIC_DARK] == "classic"
+    assert theme.SCHEMES[Theme.COLOUR_CLASSIC_LIGHT] == theme.SCHEMES[Theme.COLOUR_LIGHT]
+    assert theme.SCHEMES[Theme.COLOUR_CLASSIC_DARK] == theme.SCHEMES[Theme.COLOUR_DARK]
+    drawn = {icons.themed_text("feature.extrude", t) for t in theme.SCHEMES}
+    assert len(drawn) == 4 + 2  # four line icon themes and two drawn sets
+
+
+def test_icon_without_a_drawing_uses_the_line_icon(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """screenshot_tabs can supply a placeholder even for a command without artwork."""
     monkeypatch.setattr(icons, "ICON_DIR", tmp_path)
     icons.icon_path("placeholder").write_text(
         '<svg><path stroke="#ACCENT"/></svg>', encoding="utf-8"
     )
-    for choice in (Theme.COLOUR_LIGHT, Theme.COLOUR_DARK):
-        assert theme.scheme_for(choice)[1].accent in (
-            icons.themed_text("placeholder", choice) or ""
-        )
+    for choice in SETS:
+        accent = theme.scheme_for(choice)[1].accent
+        assert accent in (icons.themed_text("placeholder", choice) or "")
 
 
-def test_families_do_not_rely_on_hue_alone() -> None:
-    """Removing inks and tints must not leave one drawing for two different jobs."""
-    from fdcad.ui.icons.colour import FAMILIES
+@pytest.mark.parametrize("choice", list(SETS))
+def test_disabled_and_plain_icons_keep_the_shape_without_colour(
+    choice: Theme, qapp: QApplication
+) -> None:
+    chrome = theme.scheme_for(choice)[1]
+    normal = icons.themed_text("feature.fillet", choice) or ""
+    for ink, other in (
+        (icons.disabled_colour(choice), icons.themed_text("feature.fillet", choice, disabled=True)),
+        (chrome.text, icons.themed_text("feature.fillet", choice, plain=True)),
+    ):
+        assert other and other != normal
+        assert re.sub("#[0-9A-Fa-f]{6}", "", other) == re.sub("#[0-9A-Fa-f]{6}", "", normal)
+        spans = [sorted(v) for v in zip(_rgb(ink), _rgb(chrome.raised), strict=True)]
+        for colour in set(re.findall("#[0-9A-Fa-f]{6}", other)):
+            assert all(a <= v <= b for v, (a, b) in zip(_rgb(colour), spans, strict=True))
 
-    drawings: dict[str, str] = {}
-    for family, names in FAMILIES.items():
-        for name in names:
-            svg = icons.icon_path(name).read_text(encoding="utf-8")
-            shape = re.sub(r' (?:fill|stroke|fill-opacity)="[^"]+"', "", svg)
-            assert drawings.setdefault(shape, family) == family, name
+
+def _rgb(colour: str) -> tuple[int, int, int]:
+    return int(colour[1:3], 16), int(colour[3:5], 16), int(colour[5:7], 16)
 
 
-@pytest.mark.parametrize("value", ["colour_light", "colour_dark"])
-def test_colourful_icons(value: str, qapp: QApplication) -> None:
-    choice = Theme(value)
-    p, c, dark = theme.scheme_for(choice)
-    from fdcad.ui.icons.colour import RAMPS
-
-    backgrounds = [
-        c.window,
-        c.surface,
-        c.field,
-        c.raised,
-        c.selected,
-        c.hover,
-        c.pressed,
-        c.hint,
-        p.viewport_top,
-    ]
-    for line in [ramp[dark][0] for ramp in RAMPS.values()] + [c.danger, p.state_warning]:
-        for fill in backgrounds:
-            assert contrast.ratio(line, fill) >= contrast.MARK, (line, fill)
-    assert (
-        contrast.lightness(RAMPS["green"][dark][2]) - contrast.lightness(RAMPS["red"][dark][2]) >= 5
-    )
-    for name in icons.listed_names():
-        text = icons.themed_text(name, choice)
-        assert text and QSvgRenderer(QByteArray(text.encode())).isValid(), name
-        assert not any(token in text for token in icons.colours(choice)), name
-        for mode, colour in (("plain", c.text), ("disabled", icons.disabled_colour(choice))):
-            one = icons.themed_text(
-                name, choice, plain=mode == "plain", disabled=mode == "disabled"
-            )
-            assert set(re.findall("#[0-9A-Fa-f]{6}", one or "")) == {colour}
-    cut = icons.themed_text("feature.extruded_cut", choice) or ""
-    assert all(tone in cut for tone in RAMPS["sky"][dark])
-    assert c.cut in cut and RAMPS["red"][dark][2] in cut
-    assert RAMPS["green"][dark][2] in (icons.themed_text("feature.extrude", choice) or "")
+@pytest.mark.parametrize("choice", list(SETS))
+def test_status_marks_keep_their_meaning(choice: Theme, qapp: QApplication) -> None:
+    """Red error, yellow warning, green OK and red cancel in every drawn set."""
+    hues = {
+        "tree.error_mark": (340, 20),
+        "corner.cancel": (340, 20),
+        "tree.warning_mark": (35, 65),
+        "corner.ok": (90, 170),
+    }
+    for name, (low, high) in hues.items():
+        image = icons._icon(name, choice).pixmap(QSize(48, 48), QIcon.Mode.Normal).toImage()
+        seen = [image.pixelColor(x, y) for x in range(48) for y in range(48)]
+        strong = [c.hue() for c in seen if c.alpha() > 200 and c.saturation() > 120]
+        good = [h for h in strong if (low <= h <= high if low < high else h >= low or h <= high)]
+        assert len(good) > 0.7 * len(strong) > 0, name
 
 
 @pytest.mark.parametrize("value", ["colour_light", "colour_dark"])
@@ -99,6 +96,7 @@ def test_colourful_tabs_and_hints(value: str, qapp: QApplication) -> None:
     sheet = style.stylesheet(c, p, qapp.font())
     assert 35 <= contrast.hue(c.selected) <= 50
     assert 200 <= contrast.hue(c.hint) <= 230
+    assert 200 <= contrast.hue(p.viewport_bottom) <= 230  # blue, not turquoise
     assert contrast.ratio(c.text, c.hint) >= contrast.BODY
     assert contrast.ratio(c.accent, c.hint) >= contrast.TEXT
     assert f"background: {c.hint}" in sheet.split("QLabel#panel_hint {")[1].split("}")[0]
@@ -107,32 +105,3 @@ def test_colourful_tabs_and_hints(value: str, qapp: QApplication) -> None:
         assert f"background: {c.selected}" in rule
     safe = theme.colour_safe(p, dark)
     assert not [x for x in contrast.open_pairs(safe, c, dark) if x.value < x.minimum]
-
-
-@pytest.mark.parametrize("choice", [Theme.COLOUR_LIGHT, Theme.COLOUR_DARK])
-def test_family_solids_and_gold(choice: Theme) -> None:
-    from fdcad.ui.icons.colour import FAMILIES, recolour
-
-    p, c, dark = theme.scheme_for(choice)
-    assert c.selected == ("#FFE469", "#543600")[dark]
-    assert c.window == ("#C4E1FF", "#0F1E45")[dark]
-    assert (p.viewport_top, p.viewport_bottom) == (("#EAF4FF", "#7ACCE6"), ("#1D42AB", "#0B1430"))[
-        dark
-    ]
-    sample = (
-        '<svg><path fill="currentColor" fill-opacity="0.12"/>'
-        '<path fill="#ACCENT" fill-opacity="0.2"/></svg>'
-    )
-    expected = {
-        "add": ("#FFC629", "#33CC5C", "#FFC21F", "#2FD65F"),
-        "cut": ("#5FAEFF", "#FF5A45", "#4DA3FF", "#FF5F4A"),
-        "modify": ("#1CC7BF", "#FF8A1F", "#1FCFC6", "#FF8F2B"),
-        "reference": ("#B06BFF", "#FF5CAB", "#AE68FF", "#FF62AF"),
-        "inspect": ("#33CC5C", "#B06BFF", "#2FD65F", "#AE68FF"),
-        "draw": ("#FF5CAB", "#FF8A1F", "#FF62AF", "#FF8F2B"),
-        "file": ("#FF8A1F", "#5FAEFF", "#FF8F2B", "#4DA3FF"),
-    }
-    assert expected.keys() == FAMILIES.keys()
-    for family, tones in expected.items():
-        svg = recolour(family, sample, dark, icons.colours(choice))
-        assert re.findall("#[0-9A-F]{6}", svg) == list(tones[2 * dark : 2 * dark + 2])

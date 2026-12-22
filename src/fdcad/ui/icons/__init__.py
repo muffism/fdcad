@@ -4,8 +4,9 @@ Icons are SVG files in this folder, drawn on a 24 x 24 grid. Strokes and fills
 use the colour ``currentColor`` (plus the literals ``#ACCENT`` for the active
 part, ``#DANGER`` for the red cancel and error marks and ``#WARNING`` for the
 warning mark), which ``icon()`` replaces with the current theme's tokens, so
-one file serves all six themes. Disabled icons are drawn whole in the theme's
-disabled colour (U5.4, D671). ``NAMES.md`` lists every icon and ``audit.py``
+one file serves every theme but the Colourful ones, which have full colour
+drawings in ``modern`` and ``classic`` (D2908). Disabled icons are drawn whole
+in the theme's disabled colour (U5.4, D671). ``NAMES.md`` lists every icon and ``audit.py``
 holds the drawing rules (U5.1, D670).
 
 Use ``icon("sketch.line")`` anywhere in the UI. The name maps to
@@ -21,6 +22,7 @@ from PySide6.QtCore import QByteArray, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QIcon, QIconEngine, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
+from fdcad.ui.icons.art import SETS, one_ink
 from fdcad.ui.preferences.settings import Theme
 from fdcad.ui.themes.theme import SCHEMES, current, scheme_for
 
@@ -40,9 +42,10 @@ def listed_names() -> list[str]:
     ]
 
 
-def icon_path(name: str) -> Path:
-    """The SVG file for an icon name."""
-    return ICON_DIR / f"{name}.svg"
+def icon_path(name: str, theme: Theme | None = None) -> Path:
+    """The SVG file for an icon name: the line icon, or ``theme``'s own drawing."""
+    folder = SETS.get(theme) if theme else None
+    return (ICON_DIR / folder if folder else ICON_DIR) / f"{name}.svg"
 
 
 def colours(theme: Theme | None = None) -> dict[str, str]:
@@ -71,19 +74,19 @@ def themed_text(
     ``disabled`` draws it all in the disabled colour; ``plain`` all in the text
     colour (a status mark with nothing to report, such as an Errors tab with no errors).
     """
+    theme = theme or current()
+    if theme in SETS and (drawn := icon_path(name, theme)).is_file():
+        text = drawn.read_text(encoding="utf-8")
+        chrome = scheme_for(theme)[1]
+        if disabled or plain:
+            ink = disabled_colour(theme) if disabled else chrome.text
+            return one_ink(text, ink, chrome.raised)
+        return text
     path = icon_path(name)
     if not path.is_file():
         return None
     text = path.read_text(encoding="utf-8")
-    theme = theme or current()
     palette = colours(theme)
-    if not (disabled or plain) and theme in (Theme.COLOUR_LIGHT, Theme.COLOUR_DARK):
-        from fdcad.ui.icons.colour import FAMILY, recolour
-
-        # Screenshot placeholders for commands without artwork use the ordinary tokens.
-        if name in FAMILY:
-            return recolour(FAMILY[name], text, theme is Theme.COLOUR_DARK, palette)
-
     one = disabled_colour(theme) if disabled else (palette["currentColor"] if plain else None)
     for key, value in palette.items():
         text = text.replace(key, one or value)

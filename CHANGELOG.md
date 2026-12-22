@@ -6,7 +6,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Added
 
-- Choose Colourful Light or Colourful Dark in Preferences for a different solid colour in each tool family, gold selections and blue panels and views (D2907).
+- Colourful Light is the new default theme, with blue panels, gold selections and full colour 3D icons for every tool. Colourful Dark goes with it. Colourful Classic Light and Colourful Classic Dark have glossy, outlined icons. A theme you already chose stays (D2907, D2908).
 - Edges and other lines in the 3D view are thinner on high resolution screens: 0.75 pt on a Retina screen instead of 1 pt. Nothing changes at 100 percent (D2874).
 - Report Problem, in error messages, in Help, Diagnostics and in the status bar after FDCAD closed unexpectedly: FDCAD saves a problem report with your name removed, copies it and opens your own mail app with a message to FDCAD@proton.me. FDCAD sends nothing itself; you read the message and press Send (D2871).
 - Flip puts a tangent reference plane on the other side of the cylinder, so the far side no longer needs a picked point there (D2629).

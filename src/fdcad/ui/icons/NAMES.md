@@ -11,7 +11,8 @@ Every icon in this folder, one per line in the lists below. The file for a name 
 - A closed outline has a light fill in its own line colour, so parts and faces read as solid. Dashed and half strength outlines stay empty. The main tools are drawn as lit solids: a light left face and a darker right face. See `docs/DESIGN_LANGUAGE.md` section 4.
 - `#DANGER` is used only for the cancel mark.
 - Keep shapes inside 2 to 22 so they still read at 16 px.
-- `tools/icon_sheet.py` draws every icon at 16, 24 and 48 px in all six themes for review. Add each new name to one family in `colour.py`.
+- `tools/icon_sheet.py` draws every icon at 16, 24 and 48 px in every theme for review.
+- Each name also needs a full colour drawing in `modern` and in `classic`, for the Colourful themes (D2908).
 
 ## Sketch tools
 

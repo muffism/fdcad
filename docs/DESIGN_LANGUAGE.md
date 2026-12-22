@@ -7,10 +7,10 @@ A datum is the surface a machinist measures everything else from. The look follo
 ## 1. Principles
 
 1. **The part comes first.** The 3D view is the largest and richest thing on screen. Panels are flat and quiet. Only one thing floats: the command tabs' card.
-2. **Colour shows the action.** In the original four themes, cobalt means "this is what the tool adds or acts on". Ember means "this is what the tool takes away". The two Colourful themes use a colour for each tool family (D2907).
+2. **Colour shows the action.** In the original four themes, cobalt means "this is what the tool adds or acts on". Ember means "this is what the tool takes away". The Colourful themes use full colour drawings (D2908).
 3. **Solids look solid.** Icons are small lit parts, not wire drawings: a closed outline has a body.
 4. **One step of spacing, two radii.** Every size is a multiple of the 4 px step. Controls have 6 px corners; panels, plates and popups have 10 px. Use 4 px within a pair, 8 px between rows, 12 px inside a card and 16 px between groups. These are defaults at normal control size. Keep a 24 px minimum target. Respect Large Controls and the system font. Keep the 6 px control and 10 px card radii. Do not add space to a fixed command row.
-5. **Rules stay rules.** Every contrast limit of `docs/UI_POLISH_SPEC.md` still holds, in all six themes, and so does the 24 px smallest size for something to click.
+5. **Rules stay rules.** Every contrast limit of `docs/UI_POLISH_SPEC.md` still holds, in every theme, and so does the 24 px smallest size for something to click.
 
 ## 2. Colour
 
@@ -31,25 +31,19 @@ Panel and view colours live in `src/fdcad/ui/themes/theme.py`. The table shows L
 4. The brand colours (`BRAND` in `theme.py`) are the same in every theme: a deep cobalt tile from `#24388F` to `#0A1030`, white, and the ember of the mark.
 5. A row has three fills besides the panel's: under the pointer (`hover`), selected (`selected`) and selected under the pointer (`pressed`, also the fill of a pressed button). Every text colour a row can have reads at 4.5:1 on each of them, so `pressed` is only a small step past `selected` in lightness and a stronger tint as well (D2840).
 6. Use hover for the pointer, selected for a persistent choice and pressed for a press or a selected row under the pointer. Show a checked mark or a change of shape where a choice could be mistaken for a press. Keep disabled controls at 3 to 1 or better. Keep readable captions at 4.5 to 1. Draw keyboard focus last. Use a 2 px accent ring inside the target. Keep the same padding and geometry. A text editor also shows focus when clicked. Keep meaningful outlines at 3 to 1 or better.
-7. Tooltip text and shortcuts use text on raised. Emphasise the key sequence by weight. Check every rich text run at 4.5 to 1 or better in all six themes.
+7. Tooltip text and shortcuts use text on raised. Emphasise the key sequence by weight. Check every rich text run at 4.5 to 1 or better in every theme.
 
 ### Colourful Light and Colourful Dark (D2907)
 
 Use blue panels and a blue view gradient. Selected rows and tabs share a gold fill. Give hints a separate blue fill so they do not look selected. Keep the standard sketch and feature states, including the colour vision safe option.
 
-In `src/fdcad/ui/icons/colour.py`, assign each icon in `NAMES.md` to one family. Shade the solid in three tones. Use these colours for the solid and the active part.
+The icons are full colour drawings, one file per name in `src/fdcad/ui/icons/modern` and `src/fdcad/ui/icons/classic` (D2908).
 
-| Tool family | Solid | Active part |
-| --- | --- | --- |
-| Add | Gold | Green |
-| Cut | Sky blue | Red |
-| Modify | Teal | Orange |
-| Reference | Purple | Pink |
-| Inspect | Green | Purple |
-| Draw | Pink | Orange |
-| File | Orange | Sky blue |
-
-Keep the cut set in step with `tools/icon_duotone.py`. Keep the shape of each action distinct. The green fill is at least five lightness units (CIE L*) lighter than the red fill. Check icon lines at 3 to 1 against the panels and row fills. The source drawings and the single colour for disabled or plain icons stay the same.
+1. Both sets share the angle, the light from the upper left and the shapes. A solid is blue or violet. The part the tool makes or changes has a contrasting colour, and red marks material taken away.
+2. Modern (Colourful Light and Colourful Dark): matte, rounded, soft shadows, no outlines, no gloss.
+3. Classic (Colourful Classic Light and Colourful Classic Dark): thin outlines in a darker shade of the same colour, lit edges and gloss.
+4. Each set works on light and dark panels. Disabled icons keep their shape in shades of the disabled colour.
+5. Use only flat fills and gradients. Qt does not draw SVG filters, masks or clip paths.
 
 ## 3. Shape and layout
 

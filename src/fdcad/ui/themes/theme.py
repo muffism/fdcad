@@ -103,7 +103,7 @@ class Chrome:
     selected_tab: str = ""  # defaults to the surface of the tab's contents
 
 
-#: Light (the default, D437), in the Datum colours (D1034): cool paper greys, cobalt.
+#: Light Gray (D437), in the Datum colours (D1034): cool paper greys, cobalt.
 LIGHT = Palette(
     viewport_top="#F4F6FA",
     viewport_bottom="#C6CBD2",
@@ -359,7 +359,7 @@ def css(colour: str) -> str:
 
 # Colourful themes (D2907). Keep the view marks and status colours of the
 # corresponding neutral theme. Gold is for selection, blue for instructions.
-COLOUR_LIGHT = replace(LIGHT, viewport_top="#EAF4FF", viewport_bottom="#7ACCE6")
+COLOUR_LIGHT = replace(LIGHT, viewport_top="#FBFDFF", viewport_bottom="#C7E5FF")
 COLOUR_DARK = replace(DARK, viewport_top="#1D42AB", viewport_bottom="#0B1430")
 COLOUR_LIGHT_CHROME = replace(
     LIGHT_CHROME,
@@ -404,6 +404,9 @@ SCHEMES: dict[Theme, tuple[Palette, Chrome, bool]] = {
     Theme.STEALTH: (STEALTH, STEALTH_CHROME, True),
     Theme.COLOUR_LIGHT: (COLOUR_LIGHT, COLOUR_LIGHT_CHROME, False),
     Theme.COLOUR_DARK: (COLOUR_DARK, COLOUR_DARK_CHROME, True),
+    # The classic pair differs only in its icon drawings (D2908).
+    Theme.COLOUR_CLASSIC_LIGHT: (COLOUR_LIGHT, COLOUR_LIGHT_CHROME, False),
+    Theme.COLOUR_CLASSIC_DARK: (COLOUR_DARK, COLOUR_DARK_CHROME, True),
 }
 
 #: The theme chosen with ``apply_theme``; None follows the system colour scheme.
@@ -413,7 +416,7 @@ _listening = False
 #: Tests set it with ``set_system_contrast``; ``apply_theme`` reads it from Windows.
 _contrast: object | None = None
 _contrast_override = False
-#: The colour sets made from ``_contrast``; kept out of ``SCHEMES``, which holds the six
+#: The colour sets made from ``_contrast``; kept out of ``SCHEMES``, which holds the
 #: themes users choose.
 _contrast_scheme: tuple[Palette, Chrome, bool] | None = None
 

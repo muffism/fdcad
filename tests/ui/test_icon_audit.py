@@ -13,6 +13,7 @@ from PySide6.QtGui import QColor, QIcon, QImage
 
 from fdcad.ui import icons
 from fdcad.ui.icons import audit
+from fdcad.ui.icons.art import SETS
 from fdcad.ui.preferences.settings import Theme
 from fdcad.ui.themes.theme import SCHEMES
 
@@ -107,24 +108,19 @@ def test_arcs_count_towards_the_bounds() -> None:
     assert any(p.startswith("bounds") for p in audit.audit_text(svg(too_far)))
 
 
-@pytest.mark.parametrize("theme", list(SCHEMES))
+@pytest.mark.parametrize("theme", [t for t in SCHEMES if t not in SETS])
 def test_icons_take_each_themes_tokens(theme: Theme, qapp: object) -> None:
     scheme, chrome, _dark = SCHEMES[theme]
     text = icons.themed_text("feature.extrude", theme)
     assert text is not None
-    if theme in (Theme.COLOUR_LIGHT, Theme.COLOUR_DARK):
-        from fdcad.ui.icons.colour import RAMPS
-
-        assert RAMPS["gold"][_dark][0] in text and RAMPS["green"][_dark][0] in text
-    else:
-        assert chrome.text in text and chrome.accent in text
+    assert chrome.text in text and chrome.accent in text
     warning = icons.themed_text("tree.warning_mark", theme)
     assert warning is not None and scheme.state_warning in warning
     for placeholder in ("currentColor", "#ACCENT", "#DANGER", "#WARNING"):
         assert placeholder not in text and placeholder not in warning
 
 
-@pytest.mark.parametrize("theme", list(SCHEMES))
+@pytest.mark.parametrize("theme", [t for t in SCHEMES if t not in SETS])
 def test_disabled_icons_use_the_disabled_colour(theme: Theme, qapp: object) -> None:
     """Disabled icons are the theme's disabled colour, not a faded accent (U5.4)."""
     icons.clear_cache()

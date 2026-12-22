@@ -208,7 +208,6 @@ _ALLOWED = {
     # Sample system contrast colours for tests and screenshots (TR378): system data.
     "themes/system_contrast.py",
     "icons/__init__.py",
-    "icons/colour.py",  # Colourful icon palette (D2907)
     "appearance/panel.py",
     "bundle_check.py",
 }

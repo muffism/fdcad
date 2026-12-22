@@ -25,6 +25,8 @@ class Theme(Enum):
     STEALTH = "stealth"  # black
     COLOUR_LIGHT = "colour_light"
     COLOUR_DARK = "colour_dark"
+    COLOUR_CLASSIC_LIGHT = "colour_classic_light"
+    COLOUR_CLASSIC_DARK = "colour_classic_dark"
     #: The system's contrast colours (TR378): used while a Windows contrast theme is on,
     #: never chosen in Preferences.
     CONTRAST = "contrast"
@@ -74,12 +76,12 @@ class Settings:
 
     @property
     def theme(self) -> Theme:
-        """Light, dark or follow the system. Default light (owner request, D434)."""
+        """The chosen theme. Default Colourful Light (owner request, D2908)."""
         try:
-            chosen = Theme(self._get("appearance/theme", "light"))
+            chosen = Theme(self._get("appearance/theme", Theme.COLOUR_LIGHT.value))
         except ValueError:
-            return Theme.LIGHT
-        return Theme.LIGHT if chosen is Theme.CONTRAST else chosen
+            return Theme.COLOUR_LIGHT
+        return Theme.COLOUR_LIGHT if chosen is Theme.CONTRAST else chosen
 
     @theme.setter
     def theme(self, value: Theme) -> None:

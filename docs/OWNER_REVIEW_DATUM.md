@@ -10,7 +10,7 @@ Branch `phase7d` (DECISIONS D1033, D1034, D1035). What to try, in the order that
 
 ## 2. Colours and shape
 
-* [ ] Preferences, Theme: try Light Gray, Dark Grey, Beige, Stealth, Colourful Light and Colourful Dark. Each should read as the same design in another colour.
+* [ ] Preferences, Theme: try Light Gray, Dark Grey, Beige, Stealth and the four Colourful themes. Each should read as the same design in another colour.
 * [ ] The command tools sit on a rounded card. The chosen tab is gold in the Colourful themes and lighter than the tab row in the others.
 * [ ] Preferences now fits the screen and its pages scroll.
 

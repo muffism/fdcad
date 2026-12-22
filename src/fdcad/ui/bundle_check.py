@@ -11,6 +11,7 @@ from PySide6.QtGui import QImage, QImageReader
 
 from fdcad.samples.location import sample_dir, sample_files
 from fdcad.ui.icons import icon, icon_path, listed_names
+from fdcad.ui.icons.art import SETS
 from fdcad.ui.themes.style import image
 
 #: The Phase 1 sample parts (PLAN section 9, Phase 1).
@@ -24,7 +25,7 @@ def bundle_problems() -> list[str]:
         names = listed_names()
     except OSError:
         return ["The icon list (fdcad/ui/icons/NAMES.md) is missing. Reinstall FDCAD."]
-    missing = [n for n in names if not icon_path(n).is_file()]
+    missing = [n for t in (None, *SETS) for n in names if not icon_path(n, t).is_file()]
     if missing:
         problems.append(
             f"Icon files are missing ({len(missing)}), for example {missing[0]}.svg. "

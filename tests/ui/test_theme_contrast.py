@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QApplication
 
 from fdcad.ui import icons, strings
 from fdcad.ui.command_tabs.ribbon import tooltip
+from fdcad.ui.icons.art import SETS
 from fdcad.ui.preferences.settings import Theme
 from fdcad.ui.themes import contrast, theme
 
@@ -216,15 +217,17 @@ def test_the_themes_are_one_family() -> None:
             assert c.window != "#000000", t
 
 
-def test_six_named_schemes_in_preferences() -> None:
+def test_named_schemes_in_preferences() -> None:
     labels = [label for label, _ in strings.THEME_CHOICES]
     assert labels == [
-        "Beige",
-        "Light Gray",
-        "Dark Grey",
-        "Stealth (black)",
         "Colourful Light",
         "Colourful Dark",
+        "Colourful Classic Light",
+        "Colourful Classic Dark",
+        "Light Gray",
+        "Dark Grey",
+        "Beige",
+        "Stealth (black)",
         "Follow system",
     ]
     # Contrast follows a Windows contrast theme and is never chosen (TR378, D768).
@@ -238,8 +241,16 @@ def test_apply_theme_uses_the_chosen_scheme(qapp: QApplication, choice: Theme) -
         assert theme.current() is choice
         assert theme.palette() is theme.SCHEMES[choice][0]
         assert theme.chrome() is theme.SCHEMES[choice][1]
-        assert theme.is_dark() == (choice in (Theme.DARK, Theme.STEALTH, Theme.COLOUR_DARK))
-        if choice not in (Theme.COLOUR_LIGHT, Theme.COLOUR_DARK):
+        assert theme.is_dark() == (
+            choice
+            in (
+                Theme.DARK,
+                Theme.STEALTH,
+                Theme.COLOUR_DARK,
+                Theme.COLOUR_CLASSIC_DARK,
+            )
+        )
+        if choice not in SETS:
             assert theme.chrome().accent == icons.ACCENT[theme.is_dark()]
         assert theme.chrome().accent == icons.colours(choice)["#ACCENT"]
     finally:

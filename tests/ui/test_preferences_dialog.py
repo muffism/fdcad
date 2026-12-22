@@ -98,12 +98,18 @@ def test_shortcut_bar_explains_pending_keys(qtbot: QtBot, tmp_path: Path) -> Non
 
 
 @pytest.mark.parametrize(
-    ("label", "stored"), [("Colourful Light", "colour_light"), ("Colourful Dark", "colour_dark")]
+    ("label", "stored"),
+    [
+        ("Colourful Light", "colour_light"),
+        ("Colourful Dark", "colour_dark"),
+        ("Colourful Classic Light", "colour_classic_light"),
+        ("Colourful Classic Dark", "colour_classic_dark"),
+    ],
 )
 def test_colourful_choice_round_trip(qtbot: QtBot, tmp_path: Path, label: str, stored: str) -> None:
     settings = _settings(tmp_path)
     settings.store.setValue("appearance/theme", "unknown")
-    assert settings.theme is Theme.LIGHT
+    assert settings.theme is Theme.COLOUR_LIGHT
     dialog = PreferencesDialog(settings)
     qtbot.addWidget(dialog)
     dialog.theme_box.setCurrentText(label)

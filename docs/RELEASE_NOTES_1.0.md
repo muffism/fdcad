@@ -76,7 +76,7 @@ Base flange, edge flange, miter flange, hem, jog, sketched bend, closed and brok
 
 ## Working in the app
 
-1. Choose Beige, Light Gray (the default), Dark Grey, Stealth, Colourful Light or Colourful Dark. You can also follow the system setting.
+1. Choose Colourful Light (the default), Colourful Dark, Colourful Classic Light, Colourful Classic Dark, Light Gray, Dark Grey, Beige or Stealth. You can also follow the system setting.
 2. Mouse or trackpad navigation, editable shortcuts, mouse gestures and a shortcut bar with search.
 3. Undo and redo for every change, including steps inside a sketch.
 4. Errors and warnings say what failed and what to do next. Many come with one click fixes in the Errors tab. FDCAD never changes geometry to fix an error without asking.

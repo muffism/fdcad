@@ -27,6 +27,7 @@ __all__ = ["_folders", "window"]
 @pytest.fixture
 def themed(qapp: QApplication) -> Iterator[QApplication]:
     """Apply themes in a test, then put the plain test look back."""
+    theme.set_colour_safe(False)  # an earlier window may have left its own choice on
     yield qapp
     theme._forced_dark = None
     qapp.setStyleSheet("")
