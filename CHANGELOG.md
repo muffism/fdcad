@@ -837,7 +837,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Sketch Fillet and Sketch Chamfer keep the length dimensions of the two lines. They now measure to the sharp corner (D2920).
 - Enter in the size box of a sketch tool sets the typed size again, and Enter once more places the shape. Before, it ran the last command again, which switched the tool off and lost the shape.
 - The path above the view no longer names another sketch while you work in a sketch on a picked face.
-- A sketch on a back or left face opens the right way up. It was shown upside down. The sketch itself and saved parts do not change (D2934).
+- A sketch on a back or left face opens the right way up. It was shown upside down. The sketch itself and saved parts do not change (D2934). New sketch text on these faces also stands upright on the part (D2946).
 - Section View, Coordinate System, Reference Plane and Reference Axis no longer make the window taller than the screen. Their settings scroll, with OK and Cancel always in view (D2933). Their pick boxes are as tall as their two lines of text.
 - Leaving a sketch with OK gives back the view you had before it, as Cancel does. A new boss or cut keeps that view too, unless it looks straight at the sketch and would hide the depth (D2932).
 - The preview lines of a fillet or chamfer stop at the edge of its faces. At a Blend corner they shot out of the view (D2931).

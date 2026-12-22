@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 
+import pytest
 from PySide6.QtWidgets import QDialog, QWidget
 from pytestqt.qtbot import QtBot
 
@@ -53,8 +54,6 @@ def test_command_changes_the_open_sketch_with_undo(
     window: MainWindow,  # noqa: F811
     monkeypatch: object,
 ) -> None:
-    import pytest
-
     mp = monkeypatch
     assert isinstance(mp, pytest.MonkeyPatch)
     mode = window.sketch_mode
@@ -76,6 +75,32 @@ def test_command_changes_the_open_sketch_with_undo(
     canvas.undo()
     assert canvas.edit.sketch.texts == []
     assert "texts" not in canvas.edit.to_feature().data
+
+
+def test_new_text_on_a_turned_sketch_reads_upright(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """D2946: text on a back or left face came out upside down on the part. Text that is
+    already in the sketch keeps its angle."""
+    mode = window.sketch_mode
+    assert mode is not None
+    _tab, _c = _sketch(qtbot, window)
+    canvas = canvas_of(window)
+    canvas.edit.sketch.texts = [SketchText("t1", "OLD")]
+
+    def fake_exec(self: TextDialog) -> int:
+        self.content.setText("NEW")
+        self._ok()
+        return int(QDialog.DialogCode.Accepted.value)
+
+    monkeypatch.setattr(text_dialog.TextDialog, "exec", fake_exec)
+    mode.edit_texts()
+    canvas.turned = True
+    mode.edit_texts()
+    angles = [round(math.degrees(t.angle)) for t in canvas.edit.sketch.texts]
+    assert angles == [0, 0, 180]
 
 
 def test_dialog_fields_do_not_hide_widget_methods(qtbot: QtBot) -> None:
