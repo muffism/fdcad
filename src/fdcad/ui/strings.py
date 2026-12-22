@@ -649,6 +649,7 @@ CHAMFER_METHODS.update({"width": "Width"})
 GROUP_FACE_SETS = "Face Sets"
 FACE_SET_1 = "Face Set 1"
 FACE_SET_2 = "Face Set 2"
+FACE_IN_OTHER_SET = "That face is already in {set}. Remove it there first to put it in this set."
 SIDE_SET_1 = "Side Face Set 1"
 CENTRE_SET = "Centre Face Set"
 SIDE_SET_2 = "Side Face Set 2"
@@ -675,7 +676,9 @@ AUTO_EDGE_LABELS = {
 }
 PANEL_TIPS.update(
     {
-        "face_sets": "Face sets: click faces in the view. They go to the set chosen above.",
+        "face_sets": "Face sets: click faces in the view. They go to the set chosen above until "
+        "you choose another one, there or with a click in its list. A right click in the view "
+        "goes on to the next set.",
         "face_set_target": "Pick into: the face set that takes the next faces you click.",
         "assistant": (
             "Fillet assistant: add every convex or concave edge of the whole part or of one "

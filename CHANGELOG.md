@@ -829,6 +829,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Picks stay in the chosen face set of a face fillet, a full round and a face to face chamfer until you choose another set, in the list, with a click in the other set or with a right click in the view. A face can no longer be put in two sets (D2940).
 - On a Mac, the left panel tabs fit the panel when the Errors badge has two digits.
 - A fillet on an edge the kernel cannot round at any size, such as a tube mitre, now says that a smaller radius will not help and suggests a chamfer (D2906).
 - A fillet of many edges that fails now answers in well under a minute: it stops trying the edges together after 15 s and names the ones it did not check. Failure messages name at most 10 edges and say how many more (D2905).

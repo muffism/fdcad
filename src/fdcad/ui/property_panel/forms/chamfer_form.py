@@ -318,6 +318,10 @@ class ChamferForm(FeatureForm):
         """None for no preview; the partial preview draws only the outline (D585)."""
         return preview_for_mode(feature, ChamferForm.preview_mode)
 
+    def next_pick(self) -> str | None:
+        """Right click in the view: the next face set takes the picks (D2940)."""
+        return self.face_sets.next_pick() if self.kind.currentData() == "face_face" else None
+
     def take_shapes(self, body: NamedShape, shapes: list[Any]) -> str | None:
         """Edges and faces, or vertices for the vertex type, become items."""
         from OCP.TopAbs import TopAbs_VERTEX

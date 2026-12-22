@@ -153,7 +153,7 @@ class PickList(QWidget):
 
         While a lost item is selected, ``ref`` takes its place instead (Pick Again).
         """
-        if any(_same_pick(ref, listed) for listed in self.refs()):
+        if any(same_pick(ref, listed) for listed in self.refs()):
             return False
         item = QListWidgetItem(label or ref_label(self.doc, ref))
         item.setData(Qt.ItemDataRole.UserRole, copy.deepcopy(ref))
@@ -295,7 +295,7 @@ def _place(ref: dict[str, Any]) -> list[float] | None:
     return None
 
 
-def _same_pick(a: dict[str, Any], b: dict[str, Any]) -> bool:
+def same_pick(a: dict[str, Any], b: dict[str, Any]) -> bool:
     """True when two references are the same pick: the same name and, when both say
     where they are, the same place (D1051). An edge is named by the two faces it lies
     between, and two faces can meet in more than one edge: a tube through a plate, a
