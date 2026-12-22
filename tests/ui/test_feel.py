@@ -266,6 +266,23 @@ def _hover(window: MainWindow, tip: str) -> None:  # noqa: F811
     QApplication.sendEvent(window, QStatusTipEvent(tip))
 
 
+def test_an_answer_takes_the_description_of_the_button_away(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """The mouse still rests on the button just clicked: its description hid the answer."""
+    plate_tab(qtbot, window)
+    _show(qtbot, window)
+    bar = window.statusBar()
+    _hover(window, "Bends a flange up from an edge.")
+    assert bar.currentMessage() and not window.status.isVisible()
+    window.commands.actions["feature.edge_flange"].trigger()  # needs a sheet first
+    assert not bar.currentMessage() and window.status.isVisible()
+    _hover(window, "Hollows the part.")
+    window.status.setText(strings.READY)  # says nothing, so it takes nothing away
+    assert bar.currentMessage() == "Hollows the part."
+
+
 def test_the_prompt_stays_while_a_pick_is_awaited(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
     tab, _ext = plate_tab(qtbot, window)
     _show(qtbot, window)

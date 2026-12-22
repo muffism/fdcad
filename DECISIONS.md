@@ -4446,3 +4446,7 @@ Reason: The part is built with the old places and looks finished, so the word ha
 D2946: New text on a back or left face starts turned half round (2026-12-22, adds to D323 and D2934). Where the sketch editor turns its picture (`SketchCanvas.turned`), the Text dialog opens new text with an angle of 180 degrees. The user can change it, and text already in a sketch keeps its angle, so saved parts do not change.
 Status: Default
 Reason: A live check of the combined fixes put text on a back face and it came out upside down on the part. Test: `tests/ui/test_sketch_text_ui.py`.
+
+D2970: A new status message takes the button description away (2026-12-22, adds to D2914). The status bar showed the description of the button under the cursor over the message label. After a click the mouse still rests on that button, so refusals ("Combine needs a body") and results (Overhang Analysis, Flatten) stayed out of sight. Setting a new message now clears that description. Going back to "Ready" does not, and other notes in the bar stay.
+Status: Default
+Reason: A command that seems to do nothing is the worst answer. The tooltip still describes the button. Test: `tests/ui/test_feel.py`.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QMouseEvent
-from PySide6.QtWidgets import QLabel, QMenu, QToolButton, QWidget
+from PySide6.QtWidgets import QLabel, QMenu, QStatusBar, QToolButton, QWidget
 
 from fdcad.core.units import UnitSystem
 from fdcad.ui import strings
@@ -18,6 +18,23 @@ def sketch_state(text: str) -> str | None:
         if prefix and text.startswith(prefix):
             return state
     return None
+
+
+class MessageLabel(QLabel):
+    """What the last command did or needs. A new message takes away the description of
+    the button under the cursor, which covers this label (D2970)."""
+
+    def __init__(self, text: str, bar: QStatusBar) -> None:
+        super().__init__(text)
+        self._bar = bar
+        #: The description a button or menu entry shows now, "" when it shows none.
+        self.tip = ""
+
+    def setText(self, text: str) -> None:  # noqa: N802  (Qt override)
+        """Show the message, also while the cursor rests on the button just clicked."""
+        super().setText(text)
+        if self.tip and text not in ("", strings.READY) and self._bar.currentMessage() == self.tip:
+            self._bar.clearMessage()
 
 
 class SketchStatusLabel(QLabel):

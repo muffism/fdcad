@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- The answer of a command shows at once in the status bar. The description of the button under the mouse covered it until the mouse moved away (D2970).
 - Help for This Tool (F1) shows the text of the page again. In a guide window that was already open, only the headings showed.
 - The sketch panel says once that the contour is open, not once per open end, and counts picks as "Items selected: 1".
 - The slot tool names the next click after each click, and a straight slot drawn close to horizontal or vertical gets that relation, so sizes typed later do not tilt it (D2922).

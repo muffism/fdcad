@@ -32,6 +32,7 @@ from PySide6.QtGui import (
     QCursor,
     QGuiApplication,
     QKeySequence,
+    QStatusTipEvent,
     QUndoGroup,
 )
 from PySide6.QtWidgets import (
@@ -679,7 +680,9 @@ class MainWindow(QMainWindow):
         self.tabs.setDocumentMode(True)
         self.setCentralWidget(self.tabs)
         self.undo_group = QUndoGroup(self)
-        self.status = QLabel(strings.READY)
+        from fdcad.ui.main_window.status_bar import MessageLabel
+
+        self.status = MessageLabel(strings.READY, self.statusBar())
         #: A status note to show instead of the next "Rebuilt in" (D708).
         self.note_after_rebuild = ""
         self.progress = QProgressBar()
@@ -2789,8 +2792,11 @@ class MainWindow(QMainWindow):
     def event(self, event: QEvent) -> bool:
         """The description of a button or menu entry under the cursor does not cover the
         prompt of a command that waits for a click (D2914). Its tooltip still shows it."""
-        if event.type() == QEvent.Type.StatusTip and self.is_prompting():
-            return True
+        if event.type() == QEvent.Type.StatusTip:
+            if self.is_prompting():
+                return True
+            if isinstance(event, QStatusTipEvent):
+                self.status.tip = event.tip()
         return super().event(event)
 
     def _feature_applied(self, fid: str, was_new: bool) -> None:
