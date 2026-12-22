@@ -7,16 +7,20 @@ import itertools
 from typing import Any
 
 import pytest
+from OCP.BRepAdaptor import BRepAdaptor_Curve
+from OCP.GeomAbs import GeomAbs_Line
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.document.model import Feature
 from fdcad.core.features.base import FeatureError, Fix
+from fdcad.core.features.modify import edges_of
 from fdcad.core.features.preview import pick_request
 from fdcad.core.sketch.model import Line, Sketch
 from fdcad.ui.body_tools.form_widget import PickBox
 from fdcad.ui.main_window.new_feature import seed_sketches
 from fdcad.ui.main_window.visibility import sketch_users, unused_sketches
-from fdcad.ui.main_window.window import MainWindow
+from fdcad.ui.main_window.window import DocumentTab, MainWindow
+from fdcad.ui.property_panel.forms.base import REMEMBERED, remembered
 from tests.core.features.phase3_parts import add_sketch, block_with_hole_and_boss
 from tests.ui.test_body_tools import _hole_wall, _open
 from tests.ui.test_revolve_edge_axis import _folders, window
@@ -174,6 +178,42 @@ def test_the_sketches_of_a_sweep_count_as_used() -> None:
     assert unused_sketches(doc) == [path]
     doc.features.append(Feature("sw", "sweep", "Sweep 1", refs={"path": {"feature": path}}))
     assert unused_sketches(doc) == [] and sketch_users(doc)[path] == "sw"
+
+
+# Values that fail -----------------------------------------------------------------------
+
+
+def _fillet(qtbot: QtBot, window: MainWindow, radius: str) -> DocumentTab:
+    tab, ids = _open(qtbot, window)
+    report = tab.session.report
+    assert report is not None and report.body is not None and window.panel is not None
+    edge = next(
+        e
+        for e in edges_of(report.body.face(f"{ids['boss']}/cap/end"))
+        if BRepAdaptor_Curve(e).GetType() == GeomAbs_Line
+    )
+    window.commands.actions["feature.fillet"].trigger()
+    window.panel.form.take_shapes(report.body, [edge])
+    window.panel.form.fields["radius"].edit.setText(radius)
+    return tab
+
+
+def test_a_radius_that_failed_is_not_the_next_default(qtbot: QtBot, window: MainWindow) -> None:
+    """OK took a radius that could not be built, and the next fillet started with it (D2966)."""
+    REMEMBERED.pop("fillet", None)
+    tab = _fillet(qtbot, window, "500")
+    panel = window.panel
+    assert panel is not None
+    with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
+        panel.accept()
+    qtbot.waitUntil(lambda: panel.is_editing, timeout=20000)
+    assert panel.form.fields["radius"].edit.text() == "500"  # still there to change
+    assert "radius" not in remembered("fillet")
+    panel.form.fields["radius"].edit.setText("1.5")
+    with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
+        panel.accept()
+    assert remembered("fillet")["radius"].value == pytest.approx(1.5)
+    REMEMBERED.pop("fillet", None)
 
 
 def test_the_typed_field_stays_in_place_when_the_failure_shows(

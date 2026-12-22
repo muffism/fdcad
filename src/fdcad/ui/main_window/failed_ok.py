@@ -46,6 +46,7 @@ def watch(window: Any) -> None:
             return  # it built, or something else changed the part since
         while session.undo.index() > applied.before:
             session.undo.undo()
+        applied.forget()  # the next new one does not start with what failed (D2966)
         reopen(window, applied, message)
 
     session.rebuilt.connect(rebuilt)

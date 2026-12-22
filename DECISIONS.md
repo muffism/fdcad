@@ -4470,3 +4470,7 @@ Reason: With the whole part in the preview colour one could not see what is new.
 D2965: The typed field stays in place (2026-12-22, adds to D2910). When something above the field with the cursor gets taller or shorter, such as the error card, the panel scrolls by the same amount.
 Status: Default
 Reason: The field moved away while the user typed the next digit. Test: `tests/ui/test_solid_feel.py`.
+
+D2966: A value that failed is not the next default (2026-12-22). When OK fails, the values that the next new feature starts with go back to what they were before. Values of a feature that did build are kept as before.
+Status: Default
+Reason: One radius that was too large made every following fillet open with an error. Test: `tests/ui/test_solid_feel.py`.

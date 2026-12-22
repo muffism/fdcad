@@ -294,6 +294,25 @@ class OkApplied:
     is_new: bool
     before: int
     after: int
+    #: Puts back what the next new feature starts with, for one that did not build (D2966).
+    forget: Callable[[], None] = lambda: None
+
+
+def _settings_kept(ftype: str) -> Callable[[], None]:
+    """Note what new ``ftype`` features start with now. Calling the answer puts that back."""
+    from fdcad.ui.preferences import phase4_settings as prefs
+    from fdcad.ui.property_panel.forms.base import REMEMBERED
+
+    session, stored = copy.deepcopy(REMEMBERED.get(ftype)), prefs.last_used(ftype)
+
+    def put_back() -> None:
+        if session is None:
+            REMEMBERED.pop(ftype, None)
+        else:
+            REMEMBERED[ftype] = session
+        prefs.set_last_used(ftype, stored)
+
+    return put_back
 
 
 class PropertyPanel(QWidget):
@@ -1798,12 +1817,13 @@ class PropertyPanel(QWidget):
             # Undo took the feature out while it was open (bug hunt E7).
             self.message.setText(strings.FEATURE_UNDONE.format(name=feature.name))
             return
-        if self.form is not None:
-            self.form.accepted(feature)
         many = pattern_instances(feature)
         if many > LARGE_PATTERN and not self.confirm_large_pattern(feature.name, many):
             return  # TR142 (D962): the panel stays open to change the count
         before = session.undo.index()
+        forget = _settings_kept(feature.type)
+        if self.form is not None:
+            self.form.accepted(feature)
         if self.is_new:
             import contextlib
 
@@ -1823,7 +1843,7 @@ class PropertyPanel(QWidget):
         # What OK applied, so a feature that then fails to build can come back to the
         # panel with its values (D2876).
         self.last_ok = OkApplied(
-            session, copy.deepcopy(feature), self.is_new, before, session.undo.index()
+            session, copy.deepcopy(feature), self.is_new, before, session.undo.index(), forget
         )
         applied = (feature.id, self.is_new)
         self._close()

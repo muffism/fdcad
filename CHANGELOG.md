@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A radius or other value that did not build is no longer offered as the start value of the next feature of that type (D2966).
 - The field being typed in stays where it is when the error card appears above it or goes. The panel jumped down by the height of the card (D2965).
 - The quick bar beside the cursor goes when a panel or a sketch opens. It stayed over the panel until the mouse moved away.
 - The preview of a pattern or mirror colours only the copies. Before, the whole part got the preview colour and the copies were hard to see (D2964).
