@@ -1048,6 +1048,8 @@ SELECT_PLANE = "Select a plane or flat face, or a plane in the tree. Press Escap
 SKETCH_STATUS = {
     "under": "Under defined: {dof} degrees of freedom left",
     "full": "Fully defined",
+    #: Nothing is drawn yet (D2917).
+    "empty": "Empty sketch: pick a tool and draw",
     "over": "Over defined: {message}",
     # TR38 (D1301): states shown by the sketch editor beside the three above.
     "dangling": "Dangling: {message} Click here to open the problem list.",

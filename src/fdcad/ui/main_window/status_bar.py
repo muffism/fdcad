@@ -54,6 +54,7 @@ class SketchStatusLabel(QLabel):
             "under": colors.sketch_under,
             "full": colors.sketch_full,
             "over": colors.sketch_over,
+            "empty": theme.chrome().muted,
             "dangling": colors.state_warning,  # TR38 (D1301)
             "invalid": colors.sketch_over,
             "no_solution": colors.sketch_over,

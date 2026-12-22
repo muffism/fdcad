@@ -4378,3 +4378,7 @@ Reason: Nobody is typing when a panel opens. The view is drawn only when somethi
 D2916: Value labels keep clear of edges (2026-12-22). The label of a fillet radius sat on the middle of the picked edge and took the clicks meant for it. The preview now names the picked edges and the edges of the faces beside them (at most a fixed number), and the view moves each label to the nearest place on the screen that covers none of them and no other label. Labels are placed again when the view stops moving. With no clear place, labels only keep apart as before.
 Status: Decided
 Reason: The next pick is often an edge beside the first one. Tests: `tests/ui/test_value_labels.py`.
+
+D2917: An empty sketch says it is empty (2026-12-22). A sketch with only its fixed origin point has nothing free to move, so it was called fully defined. It now says `Empty sketch: pick a tool and draw` in the panel and the status bar, in the muted colour. A feature that uses it says that the sketch is empty and to draw a closed shape.
+Status: Decided
+Reason: Fully defined tells a new user that the work is done. Test: `tests/ui/test_feel.py`.

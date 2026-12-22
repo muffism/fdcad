@@ -3,6 +3,8 @@ sketch, where a panel opens, whole rows in every frame, and prompts that stay.""
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect
 from PySide6.QtGui import QStatusTipEvent
@@ -288,4 +290,23 @@ def test_the_prompt_stays_while_a_pick_is_awaited(qtbot: QtBot, window: MainWind
     mode.canvas.set_tool(None)
     _hover(window, "Hollows the part.")
     assert bar.currentMessage() == "Hollows the part."
+    mode.cancel()
+
+
+def test_a_new_sketch_is_empty_not_defined(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
+    tab, _ext = plate_tab(qtbot, window)
+    mode = window.sketch_mode
+    assert mode is not None
+    plane = next(f for f in tab.session.document.features if f.type == "plane")
+    mode.start(plane_id=plane.id)
+    qtbot.waitUntil(lambda: mode.canvas is not None, timeout=5000)
+    canvas, panel = mode.canvas, mode.panel
+    assert canvas is not None and panel is not None
+    assert window.sketch_status.text() == strings.SKETCH_STATUS["empty"]
+    assert window.sketch_status.state == "empty"
+    assert strings.SKETCH_STATUS["empty"] in panel.status.text()
+    sketch: Any = canvas.edit.sketch
+    sketch.add_line(0.0, 0.0, 5.0, 1.0)
+    canvas.changed()
+    assert "Empty" not in window.sketch_status.text()
     mode.cancel()
