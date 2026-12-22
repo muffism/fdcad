@@ -170,7 +170,7 @@ def test_lost_edge_is_an_error_naming_it() -> None:
     fid = add_fillet(doc, 2.0, edges=refs)
     res = rebuild(doc)[fid]
     assert res.state is FeatureState.ERROR
-    assert "were lost" in messages(res) and "f99" in messages(res)
+    assert "1 picked item was lost" in messages(res) and "f99" in messages(res)
 
 
 def test_no_body_and_no_items_are_errors() -> None:

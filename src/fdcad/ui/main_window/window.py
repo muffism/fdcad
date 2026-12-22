@@ -1936,7 +1936,9 @@ class MainWindow(QMainWindow):
         if tab is None or not self._finish_sketch(tab):
             return False
         default = self._default_name(tab, PART_SUFFIX)
-        path, _ = QFileDialog.getSaveFileName(self, strings.SAVE_AS, default, strings.FILTER_FDEF)
+        path, _ = QFileDialog.getSaveFileName(
+            self, strings.SAVE_AS_TITLE, default, strings.FILTER_FDEF
+        )
         if not path:
             return False
         target = self._named(Path(path), PART_SUFFIX)
@@ -2100,7 +2102,9 @@ class MainWindow(QMainWindow):
             strings.FILTER_OBJ: "obj",  # TR336 (D995)
             strings.FILTER_DXF3D: "dxf3d",  # TR369 (D1010)
         }
-        path, chosen = QFileDialog.getSaveFileName(self, strings.SAVE_AS, default, ";;".join(kinds))
+        path, chosen = QFileDialog.getSaveFileName(
+            self, strings.SAVE_AS_TITLE, default, ";;".join(kinds)
+        )
         if not path:
             return False
         target = Path(path)

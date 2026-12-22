@@ -184,7 +184,7 @@ class ShellForm(FeatureForm):
             text = strings.SHELL_CHECK_FLAT.format(wall=size(wall))
         self.check_result.setText(text)
         # The answer stands below the button, often under the edge of the panel.
-        QTimer.singleShot(0, self, self._reveal_check)
+        QTimer.singleShot(50, self, self._reveal_check)
         return text
 
     def _reveal_check(self) -> None:

@@ -540,7 +540,7 @@ class Chamfer(FeatureType):
             role = f"{feature.id}/chamfer/{label}"
             cuts.append(_corner_cut(feature.name, body, vertex, distances, role))
         if lost:
-            raise FeatureError(lost_message(feature, ctx, lost, "item(s)"), highlight=lost)
+            raise FeatureError(lost_message(feature, ctx, lost, "item"), highlight=lost)
         tool = NamedShape(compound([c.shape for c in cuts]), [nf for c in cuts for nf in c.faces])
         return combine(feature.id, feature.name, body, tool, "cut"), issues
 

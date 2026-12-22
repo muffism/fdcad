@@ -1051,7 +1051,7 @@ VALUE_STEP_TIP = (
 )
 SELECT_PLANE = "Select a plane or flat face, or a plane in the tree. Press Escape to cancel."
 SKETCH_STATUS = {
-    "under": "Under defined: {dof} degrees of freedom left",
+    "under": "Under defined, degrees of freedom left: {dof}",
     "full": "Fully defined",
     "over": "Over defined: {message}",
     # TR38 (D1301): states shown by the sketch editor beside the three above.
@@ -1142,7 +1142,7 @@ SELECTION_STATE = {
     "over": "Selection: over defined",
 }
 NOTHING_SELECTED = "Select sketch items to add relations."
-SELECTED_COUNT = "{count} item(s) selected"
+SELECTED_COUNT = "Items selected: {count}"
 DISCARD_SKETCH_TITLE = "Discard Sketch Changes"
 DISCARD_SKETCH = "Discard the changes to {name}?"
 RELATION_NAMES = {
