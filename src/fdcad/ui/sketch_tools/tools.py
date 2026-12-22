@@ -17,8 +17,7 @@ from fdcad.ui.sketch_tools.edit import SketchEdit
 from fdcad.ui.sketch_tools.geometry import Vec, arc_through, ccw_turn, dist
 from fdcad.ui.sketch_tools.inference import Snap, line_relation
 from fdcad.ui.sketch_tools.tool_options import Option
-from fdcad.ui.sketch_tools.tool_text import SIZE_DIRECTION
-from fdcad.ui.sketch_tools.typed_size import add_dimensions, can_place, constrain
+from fdcad.ui.sketch_tools.typed_size import add_dimensions, can_place, constrain, direction_note
 
 #: Shorter than this (mm) counts as no movement.
 _MIN = 1e-6
@@ -115,9 +114,10 @@ class Tool:
         """
         snap = self.track(snap)
         if self.locks and self.clicks and not can_place(self):
-            self.edit.note = SIZE_DIRECTION  # a typed size, but no direction yet (D2950)
+            self.edit.note = direction_note(self)  # a typed size, but no direction yet (D2950)
             return False
-        self.aim = snap  # the next step has no direction until the mouse moves
+        aim, self.aim = self.aim, snap  # the next step has no direction until the mouse moves
+        kept = len(self.clicks)
         self.clicks.append(snap)
         if self.ready():
             self.edit.checkpoint()
@@ -134,6 +134,11 @@ class Tool:
                     self.edit.refresh(full=False)
             if not ok:
                 self.edit.discard_checkpoint()
+                if self.locks:
+                    # Typed sizes are not thrown away: the step waits for another click.
+                    del self.clicks[kept:]
+                    self.aim = aim
+                    return False
             self.locks.clear()
             self.after_commit()
             return ok

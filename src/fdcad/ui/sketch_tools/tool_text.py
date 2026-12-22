@@ -186,11 +186,14 @@ SIZE_NAMES = {
     "radius": "Radius",
 }
 #: Status bar note once a size is typed.
-SIZE_LOCKED = "{name} set to {value}. Move to set the direction, then click or press Enter."
+SIZE_LOCKED = "{name} set to {value}. {hint}"
 #: The same when the shape has another size to type (a rectangle, D2950).
 SIZE_NEXT = "{name} set to {value}. Type the {following} and press Enter, or click to place it."
 #: Enter while the cursor is still on the last click, so there is no direction (D2950).
 SIZE_DIRECTION = "Move to set the direction, then click or press Enter."
+#: The same when the third point would make the shape flat, or an arc has no turn.
+SIZE_FLAT = "Move away from the first side, then click or press Enter."
+SIZE_NO_TURN = "Move round the center to where the arc ends, then click or press Enter."
 
 # Text drawn in the sketch editor (D2951) ---------------------------------------------
 

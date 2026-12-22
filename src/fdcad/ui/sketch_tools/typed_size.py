@@ -78,7 +78,16 @@ def points_somewhere(tool: Any, target: str | None) -> bool:
     if tool.name in RECTANGLES:
         gaps = {"width": abs(at[0] - last[0]), "height": abs(at[1] - last[1])}
         return all(gap > reach for side, gap in gaps.items() if side not in tool.locks)
-    if tool.name in THREE_POINT and tool.name != "parallelogram" and len(tool.clicks) == 2:
+    if tool.name == "center_arc" and len(tool.clicks) == 2:
+        # The arc ends on its circle, at the angle of the mouse.
+        middle: Vec = tool.clicks[0].xy
+        out, radius = dist(at, middle), dist(last, middle)
+        if out < 1e-12:
+            return False
+        k = radius / out
+        end = (middle[0] + (at[0] - middle[0]) * k, middle[1] + (at[1] - middle[1]) * k)
+        return dist(end, last) > reach
+    if tool.name in THREE_POINT and len(tool.clicks) == 2:
         a: Vec = tool.clicks[0].xy
         length = dist(a, last)
         side = (last[0] - a[0]) * (at[1] - a[1]) - (last[1] - a[1]) * (at[0] - a[0])
@@ -91,6 +100,17 @@ def can_place(tool: Any) -> bool:
     size that was typed says how long, not which way."""
     target = size_target(tool)
     return points_somewhere(tool, target if target in tool.locks else None)
+
+
+def direction_note(tool: Any) -> str:
+    """What to do when :func:`can_place` is False."""
+    from fdcad.ui.sketch_tools import tool_text
+
+    if len(tool.clicks) == 2 and tool.name in THREE_POINT:
+        return tool_text.SIZE_FLAT
+    if len(tool.clicks) == 2 and tool.name == "center_arc":
+        return tool_text.SIZE_NO_TURN
+    return tool_text.SIZE_DIRECTION
 
 
 def _along(start: Vec, snap: Snap, length: float) -> Snap:

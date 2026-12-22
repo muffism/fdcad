@@ -32,6 +32,7 @@ from fdcad.ui.sketch_tools.tool_options import Option
 from fdcad.ui.sketch_tools.typed_size import (
     RECTANGLES,
     can_place,
+    direction_note,
     next_target,
     points_somewhere,
     size_target,
@@ -401,7 +402,8 @@ class CanvasValues(QObject):
         name, following = names.get(target, target), next_target(tool)
         note = tool_text.SIZE_LOCKED if following is None else tool_text.SIZE_NEXT
         other = names.get(following or "", "").lower()
-        canvas.status_message.emit(note.format(name=name, value=text, following=other))
+        hint = direction_note(tool)
+        canvas.status_message.emit(note.format(name=name, value=text, following=other, hint=hint))
         canvas.update()
         if close:
             self.close(restore=False)
@@ -439,9 +441,11 @@ class CanvasValues(QObject):
         if self.box is not None or tool is None or not tool.locks or tool.aim is None:
             return False
         if not can_place(tool):
-            canvas.status_message.emit(tool_text.SIZE_DIRECTION)
+            canvas.status_message.emit(direction_note(tool))
             return True
-        if tool.click(tool.aim):
+        before = len(tool.clicks)
+        placed = tool.click(tool.aim)
+        if placed:
             canvas.changed()
             canvas.edit.skip_next = False  # Tab skips one shape's relations (TR231)
         # The size note is done with; say what the tool waits for now.
@@ -449,7 +453,8 @@ class CanvasValues(QObject):
         canvas._tool_note()
         canvas.tool_values_changed.emit()  # the panel's prompt names the next click
         canvas.snap = tool.cursor
-        self._placed_at = self._mouse()
+        if placed or len(tool.clicks) != before:  # not when it could not be made
+            self._placed_at = self._mouse()
         self.auto_open()
         canvas.update()
         return True

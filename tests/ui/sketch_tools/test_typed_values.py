@@ -11,6 +11,7 @@ from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QLineEdit, QSpinBox, QWidget
 from pytestqt.qtbot import QtBot
 
+from fdcad.core.document.model import Param
 from fdcad.core.sketch.model import Arc, Circle, Line, Point, Sketch
 from fdcad.ui.sketch_tools.canvas import SketchCanvas
 from fdcad.ui.sketch_tools.panel import SketchPanel
@@ -694,3 +695,96 @@ def test_no_enter_or_click_makes_up_a_direction(qtbot: QtBot, name: str, turned:
     _enter(qtbot, canvas)
     assert len(tool.clicks) != 1 or name in ("line", "centerline")  # placed: a chain goes on
     assert not tool.locks or len(tool.clicks) == 2
+
+
+def _notes(canvas: SketchCanvas) -> list[str]:
+    notes: list[str] = []
+    canvas.status_message.connect(notes.append)
+    return notes
+
+
+def test_a_flat_parallelogram_is_not_thrown_away(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("parallelogram")
+    canvas.setFocus()
+    notes = _notes(canvas)
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _move(qtbot, canvas, (15.0, 0.0))
+    _type(qtbot, canvas, "20")
+    _enter(qtbot, canvas)
+    _move(qtbot, canvas, (30.0, 0.0))
+    _type(qtbot, canvas, "10")
+    _enter(qtbot, canvas)
+    tool = canvas.tool
+    assert tool is not None
+    for step in ("typed", "enter", "click"):
+        if step == "enter":
+            _enter(qtbot, canvas)
+        elif step == "click":
+            ui_click(qtbot, canvas, (30.0, 0.0))
+        assert len(tool.clicks) == 2 and set(tool.locks) == {"width", "height"}, step
+        assert "Move away from the first side" in notes[-1], step
+    _move(qtbot, canvas, (26.0, 8.0))
+    _enter(qtbot, canvas)
+    lines = [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Line)]
+    assert len(lines) == 4
+    assert sorted(d.param.expr for d in canvas.edit.sketch.dimensions) == ["10", "20"]
+
+
+@pytest.mark.parametrize("click", [False, True])
+def test_an_arc_with_no_turn_is_not_thrown_away(qtbot: QtBot, click: bool) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("center_arc")
+    canvas.setFocus()
+    notes = _notes(canvas)
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _move(qtbot, canvas, (10.0, 0.0))
+    _type(qtbot, canvas, "20")
+    _enter(qtbot, canvas)
+    _move(qtbot, canvas, (15.0, 0.0))
+    if click:
+        ui_click(qtbot, canvas, (15.0, 0.0))
+    else:
+        _enter(qtbot, canvas)
+    tool = canvas.tool
+    assert tool is not None and len(tool.clicks) == 2 and tool.locks
+    assert "Move round the center" in notes[-1]
+    _move(qtbot, canvas, (10.0, 10.0))
+    _move(qtbot, canvas, (0.0, 15.0))
+    _enter(qtbot, canvas)
+    (arc,) = [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Arc)]
+    assert canvas.edit.sketch.radius(arc.id) == pytest.approx(20.0)
+
+
+def test_a_rectangle_too_small_for_its_rounds_keeps_its_sizes(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("corner_rectangle")
+    canvas.set_tool_option("round", 12.0)
+    canvas.setFocus()
+    notes = _notes(canvas)
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _move(qtbot, canvas, (15.0, 12.0))
+    for size in ("40", "10"):
+        _type(qtbot, canvas, size)
+        _enter(qtbot, canvas)
+    tool = canvas.tool
+    assert tool is not None and len(tool.clicks) == 1 and set(tool.locks) == {"width", "height"}
+    assert "Use a smaller radius" in notes[-1]
+    found = canvas.edit.sketch.entities.values()
+    assert not [e for e in found if isinstance(e, Line)] and not canvas.edit.can_undo
+    canvas.set_tool_option("round", 3.0)
+    _enter(qtbot, canvas)
+    assert sorted(d.param.expr for d in canvas.edit.sketch.dimensions) == ["10", "3mm", "40"]
+
+
+def test_a_locked_side_needs_no_cursor(qtbot: QtBot) -> None:
+    """Only the height is typed: the cursor may be level with the first corner."""
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("corner_rectangle")
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    tool = canvas.tool
+    assert tool is not None
+    tool.locks["height"] = Param("10", 10.0)
+    ui_click(qtbot, canvas, (25.0, 0.0))
+    assert [d.param.expr for d in canvas.edit.sketch.dimensions] == ["10"]
