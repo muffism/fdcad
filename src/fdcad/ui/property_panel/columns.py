@@ -422,8 +422,9 @@ class _Keeper(QObject):
     def run(self) -> None:
         """Line up now."""
         self._waiting = False
-        align(self.root)
-        self.watch()
+        with reading():
+            align(self.root)
+            self.watch()
 
 
 def keep_aligned(root: QWidget) -> int:
@@ -432,8 +433,9 @@ def keep_aligned(root: QWidget) -> int:
     keeper = root.findChild(_Keeper, "column_keeper")
     if keeper is None:
         keeper = _Keeper(root)
-    width = align(root)
-    keeper.watch()
+    with reading():  # one block for all the rows: half the time of one per row
+        width = align(root)
+        keeper.watch()
     return width
 
 

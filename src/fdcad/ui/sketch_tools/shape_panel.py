@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 from fdcad.core.sketch.model import Arc, Circle, Line, Point
 from fdcad.core.units import ExpressionError, Kind, UnitSystem, evaluate
 from fdcad.ui import strings
+from fdcad.ui.layout_items import take_form_widgets
 from fdcad.ui.sketch_tools.canvas import SketchCanvas
 from fdcad.ui.sketch_tools.tools import ORIENTATIONS, CornerRectangleTool, LineTool, Tool
 from fdcad.ui.sketch_tools.typed_size import THREE_POINT
@@ -158,13 +159,9 @@ class ShapeValues(QGroupBox):
                 field.setProperty("error", False)
 
     def _build(self) -> None:
-        while self.form.rowCount():
-            row = self.form.takeRow(0)
-            for item in (row.labelItem, row.fieldItem):
-                widget = item.widget() if item is not None else None
-                if widget is not None:
-                    widget.hide()
-                    widget.deleteLater()
+        for widget in take_form_widgets(self.form):
+            widget.hide()
+            widget.deleteLater()
         self.fields = {}
         if self.target is None:
             return

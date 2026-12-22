@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sys
 import time
@@ -235,7 +236,9 @@ def main(argv: list[str] | None = None) -> int:
     if ours:
         from fdcad.ui.shut_down import shut_down
 
-        shut_down(app)  # while the app object exists, in order (D2982)
+        left = shut_down(app)  # while the app object exists, in order (D2982)
+        if left:
+            logging.getLogger("fdcad").warning("%d windows were left at exit", left)
     return code
 
 

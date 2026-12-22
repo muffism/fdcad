@@ -55,6 +55,7 @@ from fdcad.core.units import ExpressionError, Kind, UnitSystem, evaluate
 from fdcad.ui import strings
 from fdcad.ui.commands.document import AddFeature
 from fdcad.ui.icons import icon
+from fdcad.ui.layout_items import take_widgets
 from fdcad.ui.property_panel.columns import with_label
 from fdcad.ui.property_panel.end_group import EndControls, ThinControls
 from fdcad.ui.property_panel.groups import Group, tool_button, with_icon
@@ -611,10 +612,8 @@ class PropertyPanel(QWidget):
                 self.groups_layout.removeWidget(page)
             self.page_tabs.discard()
             self.page_tabs = None
-        elif self.tab_bar_layout.count():  # a form's own tab bar (D2892)
-            item = self.tab_bar_layout.takeAt(0)
-            bar = item.widget() if item is not None else None
-            if bar is not None:
+        else:  # a form's own tab bar (D2892)
+            for bar in take_widgets(self.tab_bar_layout):
                 bar.hide()
                 bar.deleteLater()
         self._tab_of, self._other_tab = {}, ""

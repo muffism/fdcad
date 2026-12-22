@@ -34,6 +34,7 @@ from fdcad.core.naming.plain import owners
 from fdcad.core.sketch.explain import item_number
 from fdcad.core.units import Kind, UnitSystem
 from fdcad.ui import strings
+from fdcad.ui.layout_items import take_widgets
 from fdcad.ui.property_panel.header import PanelHeader
 from fdcad.ui.property_panel.panel import ValueField, feature_icon_name
 from fdcad.ui.property_panel.scroll import PanelScroll
@@ -277,11 +278,8 @@ class ReferencePanel(QWidget):
     # Values --------------------------------------------------------------------------
 
     def _build_values(self) -> None:
-        while self.values_box.count():
-            item = self.values_box.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.deleteLater()
+        for widget in take_widgets(self.values_box):
+            widget.deleteLater()
         self.fields, self.checks = {}, {}
         for name, kind in self.spec.values:
             current = self.feature.params.get(name)

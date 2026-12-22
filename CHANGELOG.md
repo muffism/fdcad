@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A little memory is no longer lost each time the breadcrumbs, the context bar or the relation buttons are filled again (D2986).
 - FDCAD no longer starts with slow software drawing after a part was opened from its folder while FDCAD was already running (D2985).
 - Closing a part no longer freezes the window for up to 10 seconds while a part rebuilds, and the note that protects against a feature that closes FDCAD is kept until the rebuild has stopped (D2984).
 - A feature with curved faces, such as raised or inlaid letters, could fail once with "produced invalid geometry" and work at the next rebuild (D2983).

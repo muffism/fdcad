@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 
 from fdcad.core.sketch.model import Arc, Dimension
 from fdcad.ui import strings
+from fdcad.ui.layout_items import take_form_widgets
 from fdcad.ui.sketch_tools.canvas import SketchCanvas
 from fdcad.ui.sketch_tools.edit import measure_options
 from fdcad.ui.themes.style import unit
@@ -175,13 +176,9 @@ class DimensionPanel(QGroupBox):
     def _fill_measure(self, dim: Dimension | None) -> None:
         # A combo's own change rebuilds this form, so its widgets must outlive the
         # signal: take the rows out and delete the widgets later, never at once.
-        while self.measure_form.rowCount():
-            row = self.measure_form.takeRow(0)
-            for item in (row.labelItem, row.fieldItem):
-                widget = item.widget() if item is not None else None
-                if widget is not None:
-                    widget.hide()
-                    widget.deleteLater()
+        for widget in take_form_widgets(self.measure_form):
+            widget.hide()
+            widget.deleteLater()
         self.measure_combos = {}
         sk = self.canvas.edit.sketch
         options = measure_options(sk, dim) if dim is not None else {}

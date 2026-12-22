@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gc
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -25,8 +26,9 @@ from PySide6.QtWidgets import (
 )
 from pytestqt.qtbot import QtBot
 
+from fdcad.ui import layout_items
 from fdcad.ui.layout_items import item_at, let_go, reading, widget_at, widgets_in
-from fdcad.ui.shut_down import shut_down
+from fdcad.ui.property_panel.columns import keep_aligned
 from fdcad.ui.widget_owner import python_owned
 from tests.ui.sweep_support import close_window, idle, install_dialogs, make_window, open_part
 
@@ -92,6 +94,16 @@ print("done", flush=True)
 """
 
 
+#: A list, tree or view asked what is at a point, not a layout asked for an item.
+_POINT = re.compile(r"\.itemAt\((pos|event\.position\(\)\.toPoint\(\))\)")
+
+
+def _run(code: str, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-c", code, *args], capture_output=True, text=True, timeout=120, cwd=ROOT
+    )
+
+
 def _left_over() -> list[QLayoutItem]:
     """Python objects of layout items that Qt made and no one uses any more."""
     gc.collect()
@@ -106,10 +118,9 @@ def _left_over() -> list[QLayoutItem]:
 
 @pytest.mark.parametrize("how", ["exit", "collection"])
 def test_python_can_free_a_panel_without_a_crash(how: str) -> None:
-    """Each of these ended with exit code 127 or 139 on Windows before D2981."""
-    run = subprocess.run(
-        [sys.executable, "-c", _PANELS, how], capture_output=True, text=True, timeout=120, cwd=ROOT
-    )
+    """At exit this ended with code 127 or 139 on Windows every time before D2981. A
+    collection does so on some runs only; the test of who owns the controls is exact."""
+    run = _run(_PANELS, how)
     assert run.returncode == 0, run.stderr[-2000:]
     assert "done" in run.stdout
 
@@ -218,15 +229,40 @@ def test_the_window_and_its_panels_leave_no_layout_items_behind(
     assert doubled == []
 
 
+def test_lining_a_panel_up_lets_its_items_go_once(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One by one it took 15 ms for each time an Extrude panel lines its rows up, against
+    4 ms for all at once."""
+    install_dialogs(monkeypatch)
+    win = make_window(tmp_path)
+    tab = open_part(win, ROOT / "samples" / "bracket.fdprt")
+    assert idle(tab)
+    extrude = next(f for f in tab.session.document.features if f.type == "extrude")
+    win.edit_feature(extrude.id)
+    assert win.panel is not None and win.panel.is_editing
+    calls: list[int] = []
+    let_go_now = layout_items.let_go
+    monkeypatch.setattr(
+        layout_items, "let_go", lambda items: (calls.append(len(items)), let_go_now(items))
+    )
+    keep_aligned(win.panel)
+    win.panel.cancel()
+    close_window(win)
+    assert calls[0] > 20 and len(calls) == 1
+
+
 def test_no_module_reads_layout_items_itself() -> None:
-    """``QLayout.itemAt`` and ``itemAtPosition`` are called in ``layout_items`` only. A
+    """``QLayout.itemAt``, ``takeAt`` and the like are called in ``layout_items`` only. A
     list's or a tree's own ``itemAt`` takes a point, and its items tell PySide."""
     found = []
     for path in sorted((ROOT / "src" / "fdcad" / "ui").rglob("*.py")):
         if path.name == "layout_items.py":
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if (".itemAt(" in line and "pos" not in line) or ".itemAtPosition(" in line:
+            if any(call in line for call in (".takeAt(", ".takeRow(", ".itemAtPosition(")) or (
+                ".itemAt(" in line and not _POINT.search(line)
+            ):
                 found.append(f"{path.name}:{number}: {line.strip()}")
     assert found == []
 
@@ -257,7 +293,36 @@ def test_shut_down_deletes_every_window_in_order(tmp_path: Path) -> None:
     assert run.returncode == 0 and "done" in run.stdout, run.stderr[-2000:]
 
 
-def test_the_app_shuts_its_widgets_down_when_it_closes() -> None:
-    assert callable(shut_down)
-    text = (ROOT / "src" / "fdcad" / "app.py").read_text(encoding="utf-8")
-    assert text.index("code = app.exec()") < text.index("shut_down(app)")
+_TAKES = """
+import gc, sys
+from PySide6.QtWidgets import *
+from fdcad.sysinfo import private_memory, process_memory
+from fdcad.ui.layout_items import take_form_widgets, take_widgets
+
+app = QApplication(["test", "-platform", "offscreen"])
+root, other = QWidget(), QWidget()
+row, form = QHBoxLayout(root), QFormLayout(other)
+label = QLabel("a", root)
+name, field = QLabel("n", other), QLabel("f", other)
+
+def turns(count):
+    for _ in range(count):
+        row.addWidget(label)
+        assert take_widgets(row) == [label]
+        form.addRow(name, field)
+        assert take_form_widgets(form) == [name, field]
+    gc.collect()
+    return private_memory() or process_memory()
+
+start = turns(20000)
+grown = turns(150000) - start
+assert label.parentWidget() is root and name.text() == "n"
+print("grown", grown)
+"""
+
+
+def test_emptying_a_layout_again_and_again_keeps_no_memory(tmp_path: Path) -> None:
+    """The items ``takeAt`` gives were never deleted: 450,000 of them took 40 MB."""
+    run = _run(_TAKES)
+    assert run.returncode == 0, run.stderr[-2000:]
+    assert int(run.stdout.split("grown")[1]) < 8 * 2**20

@@ -4470,3 +4470,7 @@ Reason: A window that hangs when a part is closed looks broken, and the crash no
 D2985: A start that hands its part to the FDCAD that runs already clears its start mark (2026-12-22). Each start leaves `starting.marker` until its window shows, and the next start draws in software when it finds one (D2016). Opening a part from its folder while FDCAD ran ended the second process before that point and left the mark, so the next start drew without the graphics hardware and said so. The mark is now cleared when the part is handed over.
 Status: Default
 Reason: Nothing went wrong in such a start.
+
+D2986: Layouts are emptied in one place, which deletes their items (2026-12-22). PySide does not delete the item that `takeAt` or `takeRow` gives, so each one leaked in the breadcrumbs, the context bar, the relation buttons and seven other places that fill themselves again on every selection. `layout_items.take_widgets` and `take_form_widgets` do it now, and a test finds other uses. 170,000 turns of three items grew the process by more than 8 MB before. Lining the rows of a panel up also lets its items (D2980) go all at once: 4.3 ms a time for Extrude, against 15.2 ms one by one and 5.1 ms before D2980. The test run now fails when deleting the windows the tests left raises an error or leaves one.
+Status: Default
+Reason: Memory must not grow with use (CLAUDE.md 5A), and the fix for a crash must not make panels slower.

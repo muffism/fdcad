@@ -12,6 +12,10 @@ So nothing in FDCAD calls ``itemAt`` itself. ``widget_at`` gives the widget at a
 place and lets the item go at once. Code that needs the items asks ``item_at`` for
 them inside ``reading()``, and they are let go when the outermost block ends. An
 item must not be kept after that. UI thread only.
+
+``takeAt`` and ``takeRow`` have the caller delete the item, and PySide does not do it:
+each one leaked (D2986). ``take_widgets`` and ``take_form_widgets`` empty a layout and
+delete its items, never the widgets.
 """
 
 from __future__ import annotations
@@ -21,7 +25,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import shiboken6
-from PySide6.QtWidgets import QHBoxLayout, QLayout, QLayoutItem, QWidget
+from PySide6.QtWidgets import QFormLayout, QHBoxLayout, QLayout, QLayoutItem, QWidget
 
 #: The items given out in the block that is open, by id, or None outside one.
 _given: dict[int, QLayoutItem] | None = None
@@ -72,10 +76,19 @@ def item_at(layout: QLayout, *place: Any) -> QLayoutItem | None:
 
 
 def widget_at(layout: QLayout, *place: Any) -> QWidget | None:
-    """The widget at ``place`` of ``layout`` (an index, or a row and role of a form)."""
-    with reading():
-        item = item_at(layout, *place)
-        return item.widget() if item is not None else None
+    """The widget at ``place`` of ``layout`` (an index, or a row and role of a form).
+
+    A panel asks this about 3000 times while it opens, so it does not open a
+    ``reading()`` block of its own."""
+    item: QLayoutItem | None = layout.itemAt(*place)
+    if item is None:
+        return None
+    widget: QWidget | None = item.widget()
+    if _given is not None:
+        _given[id(item)] = item
+    else:
+        let_go([item])
+    return widget
 
 
 def widgets_in(layout: QLayout) -> list[QWidget]:
@@ -83,3 +96,36 @@ def widgets_in(layout: QLayout) -> list[QWidget]:
     with reading():
         found = [widget_at(layout, index) for index in range(layout.count())]
     return [widget for widget in found if widget is not None]
+
+
+def take_widgets(layout: QLayout, keep: int = 0) -> list[QWidget]:
+    """Empty ``layout`` from its start until ``keep`` items are left. Returns the widgets
+    that were in it: they are alive, still children of their parent, and the caller's
+    to delete later."""
+    widgets = []
+    while layout.count() > keep:
+        widget = _end(layout.takeAt(0))
+        if widget is not None:
+            widgets.append(widget)
+    return widgets
+
+
+def take_form_widgets(form: QFormLayout) -> list[QWidget]:
+    """Take every row out of ``form``. Returns the widgets as ``take_widgets`` does."""
+    widgets = []
+    while form.rowCount():
+        row = form.takeRow(0)
+        for item in (row.labelItem, row.fieldItem):
+            widget = _end(item)
+            if widget is not None:
+                widgets.append(widget)
+    return widgets
+
+
+def _end(item: QLayoutItem | None) -> QWidget | None:
+    """Delete an item that is in no layout any more, and give the widget it held."""
+    if item is None:
+        return None
+    widget: QWidget | None = item.widget()
+    shiboken6.delete(item)
+    return widget
