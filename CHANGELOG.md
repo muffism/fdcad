@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Thread and other panels that take an edge ask for an edge. They asked for faces.
 - Enter is OK and Escape is Cancel in the Plane, Axis, Point and Coordinate System panels, as in the other panels. Enter in the view began the command again without the typed values.
 - Plane starts from the plane selected in the tree. In an empty part it had to be found in a small menu.
 - Circles and other curves of sketches, helixes and reference curves are drawn round in the 3D view. They were shown as polygons.

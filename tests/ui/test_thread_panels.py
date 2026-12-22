@@ -31,8 +31,11 @@ def test_cosmetic_thread_panel(qtbot: QtBot, panel: PropertyPanel) -> None:
     form = panel.form
     assert isinstance(form, CosmeticThreadForm)
     assert panel.current_feature() is None  # no edge yet
+    assert panel.message.text() == "Pick an edge of the part."  # it asked for faces
     report = session.report
     assert report is not None and report.body is not None
+    face = report.body.face(f"{ext}/cap/end")
+    assert form.take_shapes(report.body, [face]) == "Pick an edge of the part."
     edge = report.body.edge(f"edge({ext}/cap/end|{ext}/side/{eid})")
     form.take_shapes(report.body, [edge])
     box = form.choice_boxes["size"]
