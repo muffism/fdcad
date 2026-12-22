@@ -16,7 +16,7 @@ A 20 by 20 mm square bar, 120 mm long, twisted a quarter turn (90 degrees) from 
 3. Pick **Center Rectangle**. Put the centre on the origin and draw a square. Dimension it 20 by 20 with **Smart Dimension** (D).
 4. Exit the sketch and rename it to `Bar Sketch`.
 5. Click **Extruded Boss** (Shift+E). Choose Blind and a depth of `120`. Click OK. Rename it to `Bar`.
-6. Click **Twist** in the Deform group of the Bodies tab (also in the Insert menu).
+6. Click **Twist** in the Deform group of the Bodies tab (also Insert, Deform).
 7. Click a face of the bar to add it to the bodies list.
 8. In the Twist group, type `90` for the angle.
 9. Look at the Triad and Trim Planes group. The triad is centred on the bar and its third axis is Z, along the bar. Origin Z is 60. The Start plane is at -60 and the End plane at 60, so they sit at the two ends of the bar. Leave these values.

@@ -1158,6 +1158,9 @@ class MainWindow(QMainWindow):
         insert.addSeparator()
         for cid in sheet_metal.COMMANDS:
             insert.addAction(self.commands.actions[cid])
+        from fdcad.ui.main_window import insert_menu
+
+        insert_menu.arrange(insert, self.commands.actions)  # D2974
         tools = bar.addMenu(strings.MENU_TOOLS)
         tools.addAction(a.add("ui.shortcut_bar", self.show_shortcut_bar))
         tools.addAction(a.add("tools.stats", self.show_stats))

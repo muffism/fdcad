@@ -18,7 +18,7 @@ A 300 by 120 by 30 mm block that is too long for a printer with a 220 mm bed. **
 4. Exit the sketch and rename it to `Block Sketch`.
 5. Click **Extruded Boss** (Shift+E). Choose Blind and a depth of `30`. Click OK. Rename it to `Block`.
 6. Click **Build Volume** on the 3D Print tab. The overlay is red and the status bar says the part does not fit: X is too large. Click Build Volume again to turn it off.
-7. Click **Split for Printing** on the 3D Print tab (also Insert, Split for Printing).
+7. Click **Split for Printing** on the 3D Print tab (also Insert, 3D Print, Split for Printing).
 8. In Cuts, choose Fit Build Volume. Type `220`, `220` and `250` for the build volume X, Y and Z.
 9. In Connectors, choose Alignment Pins. Type `5` for the pin diameter, `10` for the pin length and `0.2` for the clearance.
 10. Click OK. Rename the feature to `Print Split`.

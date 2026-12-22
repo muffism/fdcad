@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- The Insert menu fits on the screen. The everyday features stay in it, and the others are in submenus with the names of the command tabs: Pattern, Direct Editing, Bodies, Deform, 3D Print, Sheet Metal and Import (D2974).
 - In Equations several variables can be typed one after the other: after the value of a new one, Enter goes on to the next name. Before, that name was typed into nothing and Enter closed the dialog. The Add rows show their whole text.
 - The search box for commands also finds File, Export, STL, STEP and 3MF, the Help entries and the other menu entries it left out.
 - In the node editor a new Number Slider gives the 5 it shows, not 0. Its slider runs over a newly typed minimum and maximum at once, the slider and the Value field follow each other, and the result under a node is drawn again when it changes. Searching for a node lists the titles that start with the typed text first.

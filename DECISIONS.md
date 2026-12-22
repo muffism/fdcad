@@ -4462,3 +4462,7 @@ Reason: Split and Combine put "0.00 mm" on the body to click, and Edge Flange si
 D2973: Where the tool windows open and how they close (2026-12-22). The floating tool windows (Measure, Mass Properties, Interference, Draft Analysis, Zebra Stripes and the others in `ui/main_window/tool_windows.py`) opened centred over the main window, so over the part to click. (1) The first time, one opens in the top right corner of the 3D view; a second one a small step beside it, always inside the screen. After that it stays where the user moved it. (2) Escape closes the window in front. (3) However it is closed, its command is switched off with it, with its colours in the view.
 Status: Default
 Reason: A user could not see the part while measuring, and after the close button the next click on the command only lifted the button. Test: `tests/ui/test_tool_windows.py`.
+
+D2974: Submenus in the Insert menu (2026-12-22, adds to D236 item 5 and D341). The menu listed about 115 commands in two columns, 1022 by 1046 px. The basic features, holes, threads and the rest without a group stay in the menu itself. The others are in Pattern, Direct Editing, Bodies, Deform, 3D Print, Sheet Metal and Import, next to Reference Geometry and Curves as before. The names and contents come from the groups of the command tabs, and a command that is in no group stays in the menu, so none is lost.
+Status: Default
+Reason: Nobody finds a name in a wall of 115, and on a 1080 line screen it covered the whole height. Test: `tests/ui/test_insert_menu.py`.
