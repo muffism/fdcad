@@ -46,6 +46,7 @@ from fdcad.ui.body_tools.forms import (
     parse_skip,
 )
 from fdcad.ui.property_panel.groups import Group
+from fdcad.ui.property_panel.pick_rows import RowPointer, detail, label_of
 from fdcad.ui.strings import PICK_LABELS
 
 if TYPE_CHECKING:
@@ -115,7 +116,6 @@ class PickBox(QWidget):
 
     changed = Signal()
     activated = Signal(str)  # field name
-    hovered = Signal(list)  # names to highlight
 
     def __init__(self, spec: Field, doc: Document, before: list[Feature]) -> None:
         super().__init__()
@@ -155,7 +155,8 @@ class PickBox(QWidget):
         self.list.model().rowsRemoved.connect(lambda *_a: self._grow())
         self.list.model().modelReset.connect(self._grow)  # clear() resets the model
         self.list.installEventFilter(self)
-        self.list.itemSelectionChanged.connect(self._selection)
+        self.pointer = RowPointer(self.list)  # row numbers and marks in the view (D2943)
+        self.pointer.setProperty("bodies", "body" in spec.accept)
         layout.addWidget(self.list)
 
     # Contents ------------------------------------------------------------------------
@@ -190,6 +191,7 @@ class PickBox(QWidget):
     def _append(self, ref: dict[str, Any], label: str) -> None:
         item = QListWidgetItem(label)
         item.setData(Qt.ItemDataRole.UserRole, copy.deepcopy(ref))
+        item.setToolTip(detail(label, ref, self.doc.units))
         self.list.addItem(item)
 
     def add(self, ref: dict[str, Any], label: str, by_label: bool = False) -> None:
@@ -202,7 +204,7 @@ class PickBox(QWidget):
             i
             for i in range(self.list.count())
             if _same_ref(self.list.item(i).data(Qt.ItemDataRole.UserRole), ref)
-            or (by_label and self.list.item(i).text() == label)
+            or (by_label and label_of(self.list.item(i)) == label)
         ]
         if not self.spec.multiple:
             self.list.clear()
@@ -214,10 +216,21 @@ class PickBox(QWidget):
         self.changed.emit()
 
     def _grow(self) -> None:
+        self._follow_combo()
         if self.spec.multiple and self.list.count():
             grow(self.list, 4, 10)  # keep room for more picks (D861)
         else:
             grow(self.list, 1, 1)
+
+    def _follow_combo(self) -> None:
+        """The plane list above a single pick says what the box holds: the plane, or that
+        it was picked in the view. It said "(none)" above a picked face."""
+        if self.combo is None or self.spec.multiple:
+            return
+        refs = self.refs()
+        index = max(self.combo.findData(refs[0]), 0) if refs else 0
+        self.combo.setItemText(0, text.PICKED_IN_VIEW if refs and not index else text.NO_PLANE)
+        self.combo.setCurrentIndex(index)
 
     def clear_all(self) -> None:
         """Clear Selections: remove every pick."""
@@ -239,14 +252,6 @@ class PickBox(QWidget):
         elif not self.spec.multiple:
             self.list.clear()
             self.changed.emit()
-
-    def _selection(self) -> None:
-        names = []
-        for item in self.list.selectedItems():
-            data = item.data(Qt.ItemDataRole.UserRole)
-            if isinstance(data, dict) and isinstance(data.get("name"), str):
-                names.append(data["name"])
-        self.hovered.emit(names)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
         """Delete removes rows; focus makes this the box that takes view picks."""
@@ -524,7 +529,6 @@ class FeatureForm(QObject):
 
     changed = Signal()
     face_added = Signal(object)  # the picked face (TopoDS_Face), for the helper bar
-    highlight = Signal(list)  # names to show in the view
 
     def __init__(
         self,
@@ -685,7 +689,6 @@ class FeatureForm(QObject):
             box_.set_value(feature.refs.get(spec.name), label)
             box_.changed.connect(self._changed)
             box_.activated.connect(self._activate)
-            box_.hovered.connect(self.highlight.emit)
             widget = box_
         elif spec.kind == "features":
             widget = FeatureList(self.before, feature.refs.get("features"))

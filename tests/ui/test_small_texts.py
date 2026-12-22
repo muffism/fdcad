@@ -1,4 +1,4 @@
-"""Texts that read badly in the user test (finding 19, D2943)."""
+"""Texts that read badly in the user test (finding 19)."""
 
 from __future__ import annotations
 

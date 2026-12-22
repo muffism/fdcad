@@ -421,6 +421,11 @@ class ViewportWidget(QWidget):
         #: The thin ground coloured line beside the outline of a highlight (D2821).
         self.rim = HighlightRim(self)
         self.selection_changed.connect(self.rim.set_selected)
+        from fdcad.ui.viewport.pick_marks import PickMarks
+
+        #: Marks on what the open panel's lists hold (D2943).
+        self.pick_marks = PickMarks(self)
+        self.selection_changed.connect(self.pick_marks.set_selected)
         #: Sketch regions offered by the Selected Regions box (T5.3.2).
         self._regions = RegionLayer(self._context, lambda: _hex(ACCENT[is_dark()]))
         self._labels: list[tuple[str, tuple[float, float, float], AIS_TextLabel]] = []
@@ -558,6 +563,7 @@ class ViewportWidget(QWidget):
             return
         had_selection = self._context.NbSelected() > 0
         self.rim.clear()  # its shapes belong to the old part
+        self.pick_marks.clear()
         if self._part is not None:
             self._context.Remove(self._part, False)
             self._part = None
@@ -1116,6 +1122,7 @@ class ViewportWidget(QWidget):
         self._palette = palette
         look.style_highlights(self._context, palette, self._dpr)
         self.rim.restyle()
+        self.pick_marks.restyle()
         if self._part is not None:
             look.style_part(self._part.Attributes(), palette, self._dpr)
             self._context.Redisplay(self._part, False)
@@ -2514,6 +2521,7 @@ class ViewportWidget(QWidget):
         self._pending_sketches = None
         if self._view is not None:
             self.rim.forget()
+            self.pick_marks.forget()
             self._context.RemoveAll(False)
             self._part = None
             steps.append("shown items")

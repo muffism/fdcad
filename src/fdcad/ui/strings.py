@@ -575,6 +575,10 @@ PICK_LABELS = {
     "vertex": "Vertex of {feature}",
     "loop": "Edge loop of {feature}",  # TR138 (D1908)
 }
+#: Rows that read the same get a number, and the tooltip tells the size (D2943).
+PICK_NUMBERED = "{item} ({number})"
+PICK_RADIUS = "{item}, radius {size}"
+PICK_LENGTH = "{item}, {size} long"
 PICK_REMOVE = "Remove"
 PICK_REMOVE_TIP = "Remove the selected items from the list."
 PICK_UP = "Move Up"

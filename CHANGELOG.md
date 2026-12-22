@@ -829,6 +829,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Pick lists can be told apart: rows that read the same are numbered and their tooltip gives the size. Every pick in the open panel is marked in the view, pointing at a row or selecting it marks that item in another colour, and a pick you remove loses its mark. The plane list above a picked face no longer says "(none)" (D2943).
 - Small texts: "1 degrees of freedom left", "1 item(s) selected" and "1 picked item(s) were lost" read well for one, and the title of the Save As window has no stray "&".
 - When a sketch no longer follows the part edges it was placed from, a bar above the view says so, with an Update Copies button. Before, only the errors panel said it (D2945).
 - Picks of a cancelled command no longer go into the next one, and Fillet and Chamfer always open with their usual type. The last sizes are still remembered (D2944).

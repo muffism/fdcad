@@ -389,7 +389,6 @@ def _connect_form(window: MainWindow, tab: DocumentTab) -> None:
     form = getattr(panel, "body_form", None)
     if form is None:
         return
-    form.highlight.connect(window.highlight_names)
     form.face_added.connect(lambda face: _offer_helpers(window, tab, face))
     _connect_deform(window, tab, form)
 

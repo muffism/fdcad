@@ -803,6 +803,9 @@ class MainWindow(QMainWindow):
         self.panel.started.connect(self.update_corner)
         self.panel.started.connect(self._undo_for_editing)
         self.panel.finished.connect(self._undo_for_editing)
+        from fdcad.ui.main_window.shown_picks import ShownPicks
+
+        self.shown_picks = ShownPicks(self)  # D2943
         from fdcad.ui.viewport.preview import FeaturePreview
 
         self.preview = FeaturePreview(self)
@@ -1705,16 +1708,17 @@ class MainWindow(QMainWindow):
         previous_index = tab.rebuilt_index
         if not preview:
             tab.rebuilt_index = tab.session.undo.index()
+            stale_links.show(self, tab)  # D2945
         if tab is not self.current:
             return
         count = report.body_count
-            stale_links.show(self, tab)  # D2945
         self.bodies.setText(
             strings.BODY_COUNT.get(count, strings.BODY_COUNT_MANY.format(count=count))
             if count
             else ""
         )
         self.model_dims.refresh()
+        self.shown_picks.follow()
         held = getattr(self, "note_after_rebuild", "")
         if not preview:
             self.note_after_rebuild = ""
@@ -2786,6 +2790,11 @@ class MainWindow(QMainWindow):
         session.rebuilt.connect(rename)  # the row exists once the tree is filled again
 
     def _feature_finished(self) -> None:
+        shown = self.current
+        if self.panel is not None and not self.panel.accepted and shown is not None:
+            clear = getattr(shown.viewport, "clear_selection", None)
+            if clear is not None:
+                clear()  # the picks of a cancelled command are not for the next one (D2944)
         for i in range(self.tabs.count()):
             tab = self.tabs.widget(i)
             if isinstance(tab, DocumentTab) and tab.editing_sketch is not None:
@@ -2796,11 +2805,6 @@ class MainWindow(QMainWindow):
                     hide()
 
     def _axis_picked(self, entity_id: str) -> None:
-        shown = self.current
-        if self.panel is not None and not self.panel.accepted and shown is not None:
-            clear = getattr(shown.viewport, "clear_selection", None)
-            if clear is not None:
-                clear()  # the picks of a cancelled command are not for the next one (D2944)
         """A sketch line clicked in the view becomes the revolve axis."""
         if self.panel is not None and self.panel.is_editing:
             self.panel.set_axis(entity_id)
