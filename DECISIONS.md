@@ -4454,3 +4454,7 @@ Reason: A command that seems to do nothing is the worst answer. The tooltip stil
 D2971: Base Flange draws its sketch first, and tools close an open sketch (2026-12-22, adds to D330 and D547). With no unused sketch in the part, Base Flange asks for a plane and opens a sketch. Exiting it goes on with the sheet values and then the flange. Cancel in the plane pick leaves nothing behind. Tools of the Bodies, 3D Print and Sheet Metal tabs started while a sketch is open keep and close the sketch, as Extruded Boss and Fillet do; a tool that cannot start (no body, no sheet) leaves the sketch open.
 Status: Default
 Reason: The panel could not be finished, and the same click worked in one tab and was refused in the next. Test: `tests/ui/test_sheet_metal_ui.py`.
+
+D2972: Value labels only for sizes, and only once something is picked (2026-12-22, changes D441 item 1). A tolerance, a K-factor or bend allowance, a relief size and a least number of bodies are settings, not sizes of the shape: they stay in the panel and get no label in the view. A new feature whose preview fails because nothing is picked yet shows no labels at all, since they would lie on the middle of the part (D440). As soon as there is a pick, a failed preview keeps its labels to retype, as before. Typing a digit in the view still opens the box for the first value.
+Status: Default
+Reason: Split and Combine put "0.00 mm" on the body to click, and Edge Flange six labels; the click opened a value box instead of picking. Test: `tests/ui/test_value_labels.py`.

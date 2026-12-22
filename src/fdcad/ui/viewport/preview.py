@@ -593,9 +593,10 @@ class FeaturePreview(QObject):
 
     def _send_labels(self, geometry: Any) -> None:
         """Show the labels of the panel's values without a drag handle (T15.2)."""
-        from fdcad.ui.viewport.value_labels import feature_labels
+        from fdcad.ui.viewport.value_labels import feature_labels, waits_for_pick
 
-        self.labels = feature_labels(self._panel, geometry)
+        waits = self._feature is not None and waits_for_pick(self._feature, geometry)
+        self.labels = [] if waits else feature_labels(self._panel, geometry)
         show = getattr(self.view, "show_value_labels", None)
         if show is not None:
             show(self.labels)
