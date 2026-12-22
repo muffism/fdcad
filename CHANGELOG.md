@@ -723,6 +723,10 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 - Professional, Kiddo and Classic have clearer feature, sketch, file, view, print and tree icons at small sizes. Filter and selection commands have their own marks for planes and sketches (D2908).
 - Professional and Kiddo use a thin grey cross to close a tab (D2908).
+- Mirror, Offset and the sketch patterns start with the curves that are selected, as Move Entities does (D2954).
+- The status bar says what a sketch tool waits for, such as the curves to mirror. It used to say "click to place" for tools that pick curves. The small bar beside the cursor hides when a sketch tool starts.
+- Typing a word in a size box now says that it is not a number and how to use a variable. The message used to say only that it needs a formula.
+- Typing sizes while you draw in a sketch needs one key less: Enter after the last size places the shape at once, in the direction the preview shows. A line goes on with its next segment. A click while the size in the box is wrong no longer draws the shape without it (D2950).
 - Welcome puts the first sketch steps together, whether a part is open or not. Close Welcome dismisses the tour without creating a part (D2904).
 - When Recent Parts is empty, you can open a sample or start a lesson right on the start page (D2903).
 - The rollback bar has a grip and a semibold label that lines up with feature names. Drag anywhere on the row to move it (D2902).
@@ -846,6 +850,31 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - A Sensor can have only a low or only a high limit. The empty box counted as an error, so OK did nothing. The rib length of Crush Ribs, the barb diameter of Hose Fitting and the reach of Surface Push may be empty too, as their tooltips say.
 - The answer of a command shows at once in the status bar. The description of the button under the mouse covered it until the mouse moved away (D2970).
 - Help for This Tool (F1) shows the text of the page again. In a guide window that was already open, only the headings showed.
+- Escape, Undo and Redo work after you press a button or tick box in the sketch panel. In a field the first Escape leaves the field.
+- After Escape in a sketch tool the status bar names the step it is back at, not the one before.
+- Tab from a rectangle's width to its empty height works as Enter does: the next click places the rectangle. It said Enter a value.
+- After a click with a wrong value in the value box, the keyboard stays in the box. Escape closes the box first and keeps the shape you are drawing.
+- The sketch view no longer jumps to a text that was deleted while it was being worked out.
+- A rectangle with a corner radius that fits only some of its corners is no longer drawn half rounded. The status bar says to use a smaller radius.
+- Typed sizes are no longer thrown away when a shape cannot be made, such as a flat parallelogram or an arc with no turn. The shape stays open and the status bar says what is missing.
+- A typed length waits until you move the mouse. A second Enter, or a click on the same spot, no longer draws the shape to the right.
+- A typed length that ends on a point no longer joins it while snapping is off.
+- A slot drawn with typed sizes and Add dimensions gets each dimension once, with the formula you typed.
+- A rectangle with rounded corners gets the width and height you type. They were measured without the corners, so a 40 x 20 rectangle with a 3 mm radius came out 46 x 26.
+- Undo while a line chain is being drawn steps back to the end of the line before. The next line could get no length and make the sketch invalid. Other tools no longer keep a point that undo took away.
+- Rounding a corner on the origin keeps the relation that is on when another one there is switched off.
+- A line between two fixed points no longer over defines the sketch when it runs along lines that are already Parallel to each other. The group stays as it was.
+- Enter after a typed length keeps the direction the preview shows when the cursor is on a point. It could turn the line horizontal.
+- A sketch pattern on a dimensioned circle or line no longer over defines the sketch. A pattern size the sketch already has becomes a reference dimension.
+- Buttons and tick boxes of a tool's panel keep their words on one line where there is room. Circular Sketch Pattern broke them word by word.
+- Offset works on a center rectangle. Select chain also took its construction diagonals and stopped with a message about branches (D2953).
+- The sketch panel scrolls. With Offset and the values of a curve open it made the whole window more than 930 px tall.
+- A click while a dimension's value is wrong stays on that value. It used to open a second value box and leave the first one on the sketch. The message about a wrong value goes when the value is changed or cancelled.
+- Sketch Fillet and Sketch Chamfer on a corner that sits on the sketch origin no longer over define the sketch, and no longer say that a relation was removed when only the corner join was replaced.
+- The lengths typed along a chain of lines no longer cover each other.
+- Closing a loop of lines with typed lengths no longer over defines the sketch, and a typed last length joins the start point (D2952).
+- The sketch editor draws the text of a sketch. A sketch with text looked empty while it was open (D2951).
+- The dimensions of sizes typed while drawing a rectangle or slot stand outside the shape. They lay across it and hid what was drawn inside.
 - The sketch panel says once that the contour is open, not once per open end, and counts picks as "Items selected: 1".
 - The slot tool names the next click after each click, and a straight slot drawn close to horizontal or vertical gets that relation, so sizes typed later do not tilt it (D2922).
 - Esc, Enter and Ctrl+Z work right after a click on a command tab button. The tab no longer takes the keys, and a panel with no value field, such as Mirror, leaves them to the view.

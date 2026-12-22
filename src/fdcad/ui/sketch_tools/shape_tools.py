@@ -95,6 +95,8 @@ class SlotTool(Tool):
         self.message = ""
         #: The centre line of the last straight slot, for a typed length (T15.6).
         self.axis: str | None = None
+        #: The dimensions Add dimensions gave the last straight slot, by size (T15.6).
+        self.own_dimensions: dict[str, str] = {}
         #: ``horizontal`` or ``vertical`` when the slot's centre line snapped to it.
         self.direction: str | None = None
 
@@ -189,6 +191,10 @@ class SlotTool(Tool):
         self._attach(result)
         self.drawn = result.curves
         self.axis = result.construction[0] if result.construction else None
+        straight = self.kind in ("straight", "centre_straight")
+        self.own_dimensions = (
+            dict(zip(("width", "length"), result.dimensions, strict=False)) if straight else {}
+        )
         return True
 
     def _attach(self, result: ShapeResult) -> None:

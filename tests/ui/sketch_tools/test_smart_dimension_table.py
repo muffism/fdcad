@@ -10,9 +10,10 @@ import pytest
 from PySide6.QtCore import QPoint, Qt
 from pytestqt.qtbot import QtBot
 
-from fdcad.core.document.model import Feature
+from fdcad.core.document.model import Feature, Param
 from fdcad.core.sketch.model import Circle, Line, Sketch
 from fdcad.core.units import UnitSystem
+from fdcad.ui import strings
 from fdcad.ui.sketch_tools.canvas import SketchCanvas
 from fdcad.ui.sketch_tools.edit import SketchEdit, new_sketch_data
 from fdcad.ui.sketch_tools.panel import SketchPanel
@@ -323,3 +324,49 @@ def test_measure_to_is_not_offered_for_a_point(qtbot: QtBot, canvas: SketchCanva
     canvas.selection_changed.emit()
     assert panel.measure_combos == {}
     assert not panel.measure_box.isVisibleTo(panel)
+
+
+def test_the_message_of_a_wrong_value_goes_with_the_value(
+    qtbot: QtBot, canvas: SketchCanvas
+) -> None:
+    sk = canvas.edit.sketch
+    line = sk.add_line(0, 0, 40, 0)
+    dim = sk.dimension("distance", [line], Param("40", 40.0))
+    canvas.changed()
+    shown: list[str] = []
+    canvas.status_message.connect(shown.append)
+    canvas.edit_dimension(dim.id)
+    assert canvas.editor is not None
+    canvas.editor.setText("wide")
+    assert not canvas._commit_editor()
+    assert "'wide' is not a number" in shown[-1]
+    canvas._cancel_editor()
+    assert shown[-1] == strings.READY
+    canvas.edit_dimension(dim.id)
+    canvas.editor.setText("wide")
+    assert not canvas._commit_editor()
+    canvas.editor.setText("50")
+    assert canvas._commit_editor()
+    assert shown[-1] == strings.READY and dim.param.value == 50.0
+
+
+def test_a_click_with_a_wrong_value_keeps_its_box(qtbot: QtBot, canvas: SketchCanvas) -> None:
+    """The click opened a second box and left the first one on the sketch."""
+    sk = canvas.edit.sketch
+    lines = [sk.add_line(0, 0, 40, 0), sk.add_line(0, 0, 0, 30)]
+    dims = [
+        sk.dimension("distance", [i], Param(t, float(t)))
+        for i, t in zip(lines, ("40", "30"), strict=True)
+    ]
+    canvas.changed()
+    canvas.edit_dimension(dims[0].id)
+    box = canvas.value_box
+    assert box is not None and canvas.editor is not None
+    canvas.editor.setText("wide")
+    _click(qtbot, canvas, (0, 20))
+    assert canvas.value_box is box and not canvas.selection
+    canvas.edit_dimension(dims[1].id)
+    assert canvas.value_box is box and canvas._editing_dim == dims[0].id
+    canvas._cancel_editor()
+    canvas.edit_dimension(dims[1].id)
+    assert canvas._editing_dim == dims[1].id

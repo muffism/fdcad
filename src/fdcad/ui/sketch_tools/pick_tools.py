@@ -80,6 +80,11 @@ class PickTool(Tool):
         self.model_lines: list[Polyline] = []
         self.model_circles: list[RefCircle] = []
 
+    def curves_in(self, ids: list[str]) -> list[str]:
+        """The curves among ``ids`` that this tool can pick (a selection made first)."""
+        found = self.edit.sketch.entities
+        return [i for i in dict.fromkeys(ids) if isinstance(found.get(i), self.pickable)]
+
     def curve_at(self, p: Vec) -> str | None:
         """The pickable curve under ``p``."""
         return nearest_curve(self.edit.sketch, p, self.tolerance, self.pickable)

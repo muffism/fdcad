@@ -587,8 +587,10 @@ class _Parser:
     def name(self) -> _Q:
         tok = self.take()
         if not self.formula:
+            typed = f'"{tok.text}"' if tok.kind == "qname" else tok.text
             raise ExpressionError(
-                f"'{tok.text}' needs a formula. Start the value with = to use variables."
+                f"'{tok.text}' is not a number. Type a value such as 25, or start with = to use "
+                f"a variable or a function, for example ={typed}."
             )
         if tok.kind == "qname":
             if tok.text not in self.variables:

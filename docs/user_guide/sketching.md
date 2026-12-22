@@ -24,7 +24,7 @@ While a line, rectangle, circle, arc or slot is being drawn, type a number. A va
 3. Circle and Centerpoint Arc: after the centre, the number is the radius.
 4. Straight slots: after the first click, the number is the length between the end centres. After the second click, it is the width.
 
-Press Enter to fix the size. The shape keeps following the cursor for its direction, but its size stays. Click to finish the shape, or press Enter again to finish it where the cursor is. The shape gets a driving dimension with the value you typed, as if you had used Smart Dimension. The shape and its dimension are one undo step.
+Press Enter after the last size and the shape is placed at once, in the direction the preview shows. For example: Corner Rectangle, click, `60`, Enter, `40`, Enter. A Line goes on with its next segment, a Centerpoint Arc waits for its end point, and a slot waits for its width. If the cursor has not moved since the last click there is no direction yet: the size is kept, and you move the cursor and click or press Enter. A click instead of Enter also takes the typed size. The shape gets a driving dimension with the value you typed, as if you had used Smart Dimension. The shape and its dimension are one undo step.
 
 Values accept units and formulas, see [Typing values](typing-values.md). A size must be greater than zero. A wrong value turns the box red with a message and nothing changes. Esc closes the box without changing anything.
 
@@ -122,7 +122,7 @@ Hold Shift on the last click of a 3 point rectangle to make a square. Three poin
 
 Only Coincident and Fixed work on ellipses. Smart Dimension measures between their axis points.
 
-Offset, Mirror, Trim, Extend, the sketch patterns, Sketch Fillet and Sketch Chamfer work on lines, circles and arcs (Sketch Fillet and Chamfer on lines, arcs and splines). Clicking a spline or an ellipse with one of them says so in the status bar. Select Chain in Offset stops at a spline and says so. Swept paths, Pipe, Thin Feature and Rib use splines and ellipses, and a spline or ellipse shape can sit beside curves that cross.
+Offset, Mirror and the sketch patterns start with the curves that are selected. Without a selection, click the curves after the tool starts. Offset, Mirror, Trim, Extend, the sketch patterns, Sketch Fillet and Sketch Chamfer work on lines, circles and arcs (Sketch Fillet and Chamfer on lines, arcs and splines). Clicking a spline or an ellipse with one of them says so in the status bar. Select Chain in Offset stops at a spline and says so. Swept paths, Pipe, Thin Feature and Rib use splines and ellipses, and a spline or ellipse shape can sit beside curves that cross.
 
 ## Trim and Extend
 
@@ -485,7 +485,7 @@ The image is saved inside the part file. It has no snaps.
 1. Open a sketch, then run Text. A dialog opens.
 2. Type the text and choose a font, height, Bold and Italic.
 3. Choose Along: Straight From a Point (with X, Y and Angle), or a sketch line, arc, circle or spline. On a circle the letters stand outward and Centre puts the text on top. **Start Offset** moves the text along the curve by that many mm.
-4. Click OK. The text shows in the 3D view after Exit Sketch.
+4. Click OK. The text shows in the sketch, and in the 3D view after Exit Sketch. It cannot be picked or dragged in the sketch: run Text again to change or move it.
 5. To edit the letter shapes themselves, right click empty sketch space and choose **Explode Text**. Every text item of the sketch becomes plain lines, arcs and splines along the letter outlines, joined where they meet and not fixed, so you can drag, trim and dimension them. The text items go. It is one undo step.
 6. To style single characters, select them in the Text box of the Text dialog, then click **Bold** or **Italic** beside **Selected characters** to switch that style for them, or set an angle and click **Turn** to turn each of them by it. **Clear Styles** removes the character styles of that text. Styles stay with the character positions, so retype the styles after adding characters before them.
 

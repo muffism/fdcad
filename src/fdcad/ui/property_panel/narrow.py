@@ -317,7 +317,13 @@ def _fit_form(layout: QFormLayout, inner: int, room: int) -> None:
         if over <= 0:
             return
         rows = range(layout.rowCount())
-        fields = [layout.itemAt(row, QFormLayout.ItemRole.FieldRole) for row in rows]
+        # Qt gives a full width row (a button, a tick box) as a field too. It was fitted to
+        # the whole width above, and taking more from it broke it word by word.
+        fields = [
+            layout.itemAt(row, QFormLayout.ItemRole.FieldRole)
+            for row in rows
+            if layout.itemAt(row, QFormLayout.ItemRole.SpanningRole) is None
+        ]
         widest = max((_least(field) for field in fields if field is not None), default=0)
         for field in fields:
             if field is not None and _least(field) > widest - over:

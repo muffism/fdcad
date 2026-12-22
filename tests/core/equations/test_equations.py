@@ -60,7 +60,7 @@ def test_formula_forms(text: str, kind: Kind, expected: float) -> None:
     [
         ('="Nope"', 'Unknown name "Nope"'),
         ('="Width', "no closing quote"),
-        ('"Width"', "needs a formula"),
+        ('"Width"', "is not a number.*start with ="),
         ("=if(1, 2mm, 3deg)", "same kind of unit"),
         ("=if(1, 2)", "needs 3 argument"),
         ("=Width > 2deg", "Cannot compare"),

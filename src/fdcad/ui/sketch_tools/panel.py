@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, QSize, Qt, Signal
+from PySide6.QtGui import QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
+    QAbstractSpinBox,
     QCheckBox,
     QComboBox,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QPushButton,
@@ -24,6 +27,7 @@ from fdcad.core.sketch.model import Spline
 from fdcad.core.sketch.solver import SketchStatus
 from fdcad.ui import icons, strings
 from fdcad.ui.empty_state import EmptyOverlay, empty_label
+from fdcad.ui.property_panel.scroll import PanelScroll
 from fdcad.ui.sketch_tools import tool_text
 from fdcad.ui.sketch_tools.canvas import SketchCanvas, relation_index
 from fdcad.ui.sketch_tools.dimension_panel import DimensionPanel
@@ -127,10 +131,14 @@ class SketchPanel(QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
         outer.addWidget(header_box)
-        layout = QVBoxLayout()
-        layout.setContentsMargins(3 * u, 3 * u, 3 * u, 3 * u)  # 12 px, as the header
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        # 12 px, as the header; less on the right, where the scroll bar makes the gap.
+        layout.setContentsMargins(3 * u, 3 * u, u, 3 * u)
         layout.setSpacing(2 * u)
-        outer.addLayout(layout, 1)
+        # A tool's options and a shape's values together are taller than some screens, and
+        # a panel that cannot scroll makes the whole window that tall (D2933).
+        outer.addWidget(PanelScroll(body), 1)
         layout.addWidget(self.status)
         layout.addWidget(self.issues)
         layout.addWidget(self.tool_options)
@@ -197,6 +205,20 @@ class SketchPanel(QWidget):
     def _hover_relation(self, item: QListWidgetItem) -> None:
         index = item.data(256)
         self.canvas.set_hot_relation(index if isinstance(index, int) else None)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
+        """Escape, Undo and Redo that the focused control has no use for go to the sketch.
+        In a field Escape only leaves the field."""
+        undo = (QKeySequence.StandardKey.Undo, QKeySequence.StandardKey.Redo)
+        escape = event.key() == Qt.Key.Key_Escape
+        if not escape and not any(event.matches(k) for k in undo):
+            super().keyPressEvent(event)
+            return
+        at = self.focusWidget()
+        self.canvas.setFocus()
+        if not (escape and isinstance(at, QLineEdit | QAbstractSpinBox)):
+            self.canvas.keyPressEvent(event)
+        event.accept()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
         """The cursor left the relation list: no tag stays highlighted."""
