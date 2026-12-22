@@ -4370,3 +4370,7 @@ Reason: The words are made in one place, at the border to the UI, so the many co
 D2944: What a command leaves for the next one (2026-12-22, user test finding 12, changes D213 item 6 and D216 item 6). (1) Cancel clears the selection in the view, also for the reference geometry panel. What the user selects before a command still goes into it. (2) Fillet remembers the radius and the transition, Chamfer the distances and the angle, for the next new one in the session, as PHASE2_SPEC P2.4 item 1 asks. They no longer remember the type, the method, Multiple radius and equal distances. Who wants the type kept too can choose Last used under New ones start with (D947).
 Status: Default
 Reason: A size is often used again, but a panel that opens as Full Round refuses the edges the user clicks, and does not say why.
+
+D2945: A bar for sketches that no longer follow the part (2026-12-22, user test finding 9, adds to D250). After a rebuild, a warning bar above the view names the sketches whose copies of part edges are out of date. Its Update Copies button does what the button in the errors panel does, for all of them in one undo step. The bar goes when no sketch is out of date. Copies still never move by themselves (D250). Copies that lost their edge stay in the errors panel only, as they have no fix button.
+Status: Default
+Reason: The part is built with the old places and looks finished, so the word has to be where the user looks.

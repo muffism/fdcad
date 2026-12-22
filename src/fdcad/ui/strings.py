@@ -302,6 +302,16 @@ OPEN_FAILED = "Could not open {name}: {reason}"
 OPEN_FAILED_SYSTEM = (
     "Could not open {name}: {reason}. Check that the file exists and that you can read it."
 )
+#: A sketch whose copies of part edges are out of date (D2945).
+STALE_LINKS_ONE = (
+    "{name} no longer follows the part. The part edges it was placed from have moved, and "
+    "the part is still built with the old places."
+)
+STALE_LINKS_MANY = (
+    "{name} no longer follow the part. The part edges they were placed from have moved, and "
+    "the part is still built with the old places."
+)
+STALE_LINKS_UPDATE = "Update Copies"
 #: What opening a part left out or changed (audit D3 item 21, D2678); {notes} are the
 #: reader's sentences.
 LOAD_WARNINGS_BAR = (

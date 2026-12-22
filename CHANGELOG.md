@@ -829,6 +829,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- When a sketch no longer follows the part edges it was placed from, a bar above the view says so, with an Update Copies button. Before, only the errors panel said it (D2945).
 - Picks of a cancelled command no longer go into the next one, and Fillet and Chamfer always open with their usual type. The last sizes are still remembered (D2944).
 - Messages, pick lists and tooltips no longer show the names FDCAD stores inside a file, such as `f6/side/e13`. They say what is meant, for example "a face of Extrude 1" or "line 4". The answer of Check Walls is also scrolled into sight (D2941).
 - A fillet or chamfer on an edge no longer warns that the edge is far from where it was picked when only a size changed and the edge moved along with its own wall (D2942).

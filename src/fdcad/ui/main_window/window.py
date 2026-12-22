@@ -64,6 +64,7 @@ from fdcad.ui import strings, strings_a11y, strings_extra
 from fdcad.ui import strings_feedback as feedback
 from fdcad.ui import strings_phase3 as text3
 from fdcad.ui.errors.message import show_error
+from fdcad.ui.main_window import stale_links
 from fdcad.ui.main_window.actions import PART_REQUIRED, CommandActions
 from fdcad.ui.main_window.phase4_features import PHASE4_INSERTS
 from fdcad.ui.main_window.view_bar import DISPLAY_STYLES
@@ -1707,6 +1708,7 @@ class MainWindow(QMainWindow):
         if tab is not self.current:
             return
         count = report.body_count
+            stale_links.show(self, tab)  # D2945
         self.bodies.setText(
             strings.BODY_COUNT.get(count, strings.BODY_COUNT_MANY.format(count=count))
             if count
