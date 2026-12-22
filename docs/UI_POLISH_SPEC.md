@@ -6,7 +6,7 @@ The manager measured the current themes on 2026-10-31 (WCAG contrast formula). T
 
 ## U1. Colour and contrast
 
-1. Text meets 4.5:1 on every background it can sit on, in all four themes (Light, Beige, Dark, Stealth). That includes hover, selected and pressed fills, tooltips and disabled-looking but readable captions. Known misses:
+1. Text meets 4.5:1 on every background it can sit on, in all six themes (Light Gray, Beige, Dark Grey, Stealth, Colourful Light, Colourful Dark). That includes hover, selected and pressed fills, tooltips and disabled-looking but readable captions. Known misses:
    - accent text on surface: Light 4.48, Beige 4.39
    - Dark: muted on selected 4.02, accent on raised 4.06
 2. The outline of an input (text field, drop down, check box, spin box, slider groove) meets 3:1 against the colour around it. Today `border_strong` is 1.84 to 2.42 and `border` is 1.33 to 1.70 in every theme. Keep `border` for quiet dividers. Inputs use a new `input_border` token that passes 3:1.
@@ -15,7 +15,7 @@ The manager measured the current themes on 2026-10-31 (WCAG contrast formula). T
 5. View state colours (ok, warning and error) pass 3:1 on the view background and 4.5:1 when used as text in the tree or panels. Today Light has ok 2.95, warning 2.86 and accent 2.76 on the background bottom.
 6. Every colour comes from a theme token. No hex colour is written in a widget file, except user-chosen data (appearance swatches, a part's saved colours). Move the rest (the node editor, print tools, equations dialog, filter cursor, view bar, sketch canvas, viewport) into `Palette` or `Chrome`.
 7. A test computes the contrast of every text, input and view pair above for every theme and fails under the limits. It reuses one helper.
-8. The four themes feel like one family: the same accent hue, the same state hues, and the same steps between `window`, `surface` and `raised`. Dark themes are not pure black except Stealth's window.
+8. The six themes feel like one family: the same accent hue, the same state hues, and the same steps between `window`, `surface` and `raised`. Dark themes are not pure black except Stealth's window.
 
 ## U2. Type and spacing
 
@@ -105,5 +105,5 @@ The manager measured the current themes on 2026-10-31 (WCAG contrast formula). T
 ## U11. Checks
 
 1. Tests for U1.7, U2.1 (no font size outside the scale), U3.3 (minimum sizes), U4.1 (focus ring rule present for each control type), U4.3 (every icon button has an accessible name), U5.1 (icon audit: viewBox, stroke width, bounds) and U10.2.
-2. Screenshots of the main window, a sketch, a part with selection, the property panel, a dialog and an error message, in all four themes at 100 and 150 percent. They go to `docs/screenshots/polish/` for the owner.
+2. Screenshots of the main window, a sketch, a part with selection, the property panel, a dialog and an error message, in all six themes at 100 and 150 percent. They go to `docs/screenshots/polish/` for the owner.
 3. Every change keeps all existing tests passing.

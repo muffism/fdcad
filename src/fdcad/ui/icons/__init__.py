@@ -4,7 +4,7 @@ Icons are SVG files in this folder, drawn on a 24 x 24 grid. Strokes and fills
 use the colour ``currentColor`` (plus the literals ``#ACCENT`` for the active
 part, ``#DANGER`` for the red cancel and error marks and ``#WARNING`` for the
 warning mark), which ``icon()`` replaces with the current theme's tokens, so
-one file serves all four themes. Disabled icons are drawn whole in the theme's
+one file serves all six themes. Disabled icons are drawn whole in the theme's
 disabled colour (U5.4, D671). ``NAMES.md`` lists every icon and ``audit.py``
 holds the drawing rules (U5.1, D670).
 
@@ -75,7 +75,15 @@ def themed_text(
     if not path.is_file():
         return None
     text = path.read_text(encoding="utf-8")
+    theme = theme or current()
     palette = colours(theme)
+    if not (disabled or plain) and theme in (Theme.COLOUR_LIGHT, Theme.COLOUR_DARK):
+        from fdcad.ui.icons.colour import FAMILY, recolour
+
+        # Screenshot placeholders for commands without artwork use the ordinary tokens.
+        if name in FAMILY:
+            return recolour(FAMILY[name], text, theme is Theme.COLOUR_DARK, palette)
+
     one = disabled_colour(theme) if disabled else (palette["currentColor"] if plain else None)
     for key, value in palette.items():
         text = text.replace(key, one or value)

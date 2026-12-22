@@ -247,12 +247,18 @@ A rebuild expected to take more than a few seconds runs in a separate helper pro
 
 **Preferences** (Ctrl+,) opens the preferences dialog. Its tabs are:
 
-1. General: default units for new parts, colour theme (Beige, Light Gray, Dark Grey, Stealth (black) or Follow system; Light Gray is the default; while a Windows contrast theme is on, FDCAD uses its colours instead), navigation (Mouse or Trackpad), Reduce motion (no view or interface animations) and the autosave interval.
+1. General: default units for new parts, colour theme, navigation (Mouse or Trackpad), Reduce motion (no view or interface animations) and the autosave interval.
 2. Sketch: snapping and sketch display options. See [Sketching](sketching.md).
 3. Shortcuts: change any key. Search for a command, click the shortcut field and press the new key. If the key is in use, FDCAD says which command loses it. Reset to Defaults puts back the original keys, or with All Input Settings also the search words, mouse gestures and shortcut bar. Theme, units, autosave and the other pages keep their settings.
 4. Gestures: choose the command for each right drag direction, with 4 or 8 directions.
 5. Shortcut Bar: choose the commands in the shortcut bar.
 6. Printing: printer profiles and material densities. See [Import, export and print](import-export-print.md).
+
+### Themes
+
+Choose **Preferences**, **General**, **Theme**. Light Gray is the default. You can also choose Beige, Dark Grey, Stealth (black), Colourful Light or Colourful Dark. **Follow system** switches between Light Gray and Dark Grey. A Windows contrast theme takes priority while it is on.
+
+In the two Colourful themes, selected rows and tabs are gold. Blue cards give hints. Look at the active part of each tool icon. Green adds material and red removes it. Gold changes a shape, purple marks a reference, teal checks the part, blue draws and amber handles files. Turn on **Colour vision safe colours** to use blue and orange for sketch and feature states.
 
 ## Help menu
 

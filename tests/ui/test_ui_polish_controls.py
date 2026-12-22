@@ -59,7 +59,7 @@ from tests.ui.test_workflow import (  # noqa: F401  (fixtures)
 )
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "fdcad" / "ui"
-THEMES = [Theme.LIGHT, Theme.BEIGE, Theme.DARK, Theme.STEALTH]
+THEMES = list(theme.SCHEMES)
 
 
 @pytest.fixture
@@ -125,7 +125,7 @@ def test_no_widget_picks_its_own_font_size() -> None:
 
 
 def test_style_sheet_font_sizes_are_on_the_scale() -> None:
-    for chrome, colors in ((theme.LIGHT_CHROME, theme.LIGHT), (theme.DARK_CHROME, theme.DARK)):
+    for colors, chrome, _ in theme.SCHEMES.values():
         sheet = stylesheet(chrome, colors, QFont())
         sizes = {int(s) for s in re.findall(r"font-size:\s*(\d+)px", sheet)}
         assert sizes <= set(SCALE_PX)

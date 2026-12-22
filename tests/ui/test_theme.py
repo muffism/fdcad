@@ -152,7 +152,7 @@ def _luminance(color: str) -> float:
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
-@pytest.mark.parametrize("pal", [theme.LIGHT, theme.DARK])
+@pytest.mark.parametrize("pal", [p for p, _, _ in theme.SCHEMES.values()])
 def test_view_gradient_is_vertical_and_exact(pal: theme.Palette) -> None:
     from OCP.Aspect import Aspect_GradientFillMethod_Vertical
     from OCP.Quantity import Quantity_TOC_sRGB
@@ -166,7 +166,7 @@ def test_view_gradient_is_vertical_and_exact(pal: theme.Palette) -> None:
     for color, hex_color in ((top, pal.viewport_top), (bottom, pal.viewport_bottom)):
         expected = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
         assert color.Values(Quantity_TOC_sRGB) == pytest.approx(expected, abs=1e-3)
-    # Lighter at the top and clearly visible, in both themes.
+    # Lighter at the top and clearly visible, in every theme.
     assert _luminance(pal.viewport_top) - _luminance(pal.viewport_bottom) > 0.1
 
 
@@ -175,7 +175,7 @@ def test_view_strip_matches_the_view_top(
 ) -> None:
     from fdcad.ui.main_window.view_bar import refresh_view_bar
 
-    for choice, pal in ((Theme.DARK, theme.DARK), (Theme.LIGHT, theme.LIGHT)):
+    for choice, (pal, _, _) in theme.SCHEMES.items():
         theme.apply_theme(themed, choice)
         if window.current is None:
             _open_plate(qtbot, window)
@@ -190,7 +190,7 @@ def test_view_strip_matches_the_view_top(
 def test_left_and_document_tab_bars_line_up(
     qtbot: QtBot, themed: QApplication, window: MainWindow
 ) -> None:
-    for choice in (Theme.DARK, Theme.LIGHT):
+    for choice in theme.SCHEMES:
         theme.apply_theme(themed, choice)
         if window.current is None:
             _open_plate(qtbot, window)
@@ -207,7 +207,7 @@ def test_left_and_document_tab_bars_line_up(
 
 
 def test_tree_arrows_are_muted_and_padded(themed: QApplication) -> None:
-    for choice, c in ((Theme.DARK, theme.DARK_CHROME), (Theme.LIGHT, theme.LIGHT_CHROME)):
+    for choice, (_, c, _) in theme.SCHEMES.items():
         theme.apply_theme(themed, choice)
         sheet = themed.styleSheet()
         for name in ("branch_closed", "branch_open"):
@@ -218,7 +218,7 @@ def test_tree_arrows_are_muted_and_padded(themed: QApplication) -> None:
 def test_status_bar_has_a_top_border(
     qtbot: QtBot, themed: QApplication, window: MainWindow
 ) -> None:
-    for choice, c in ((Theme.DARK, theme.DARK_CHROME), (Theme.LIGHT, theme.LIGHT_CHROME)):
+    for choice, (_, c, _) in theme.SCHEMES.items():
         theme.apply_theme(themed, choice)
         qtbot.wait(10)
         bar = window.statusBar().grab().toImage()

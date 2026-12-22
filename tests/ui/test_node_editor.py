@@ -15,8 +15,9 @@ from fdcad.core.graph.model import Wire
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.node_editor.panel import NodeEditorPanel
 from fdcad.ui.node_editor.tree_rows import GRAPH_ROLE
-from fdcad.ui.preferences.settings import Settings
+from fdcad.ui.preferences.settings import Settings, Theme
 from fdcad.ui.session import DocumentSession
+from fdcad.ui.themes import theme
 
 
 @pytest.fixture(autouse=True)
@@ -413,20 +414,24 @@ def test_settings_of_every_node_fit_without_cutting(qtbot: QtBot, window: MainWi
         assert panel.form.minimumSizeHint().width() <= side.width(), type_name
 
 
-def test_settings_fit_with_a_theme_stylesheet(qtbot: QtBot, window: MainWindow) -> None:
+@pytest.mark.parametrize("choice", list(theme.SCHEMES))
+def test_settings_fit_with_a_theme_stylesheet(
+    qtbot: QtBot, window: MainWindow, choice: Theme
+) -> None:
     """With a theme applied the Arc settings needed 234 px in a 230 px column (round 10d)."""
     from PySide6.QtWidgets import QApplication
 
-    from fdcad.ui.preferences.settings import Theme
     from fdcad.ui.themes.theme import apply_theme
 
     app = QApplication.instance()
     assert isinstance(app, QApplication)
     sheet, palette = app.styleSheet(), app.palette()
-    apply_theme(app, Theme.DARK)
+    previous = theme.current()
+    apply_theme(app, choice)
     try:
         test_settings_of_every_node_fit_without_cutting(qtbot, window)
     finally:
+        apply_theme(app, previous)
         app.setStyleSheet(sheet)
         app.setPalette(palette)
 

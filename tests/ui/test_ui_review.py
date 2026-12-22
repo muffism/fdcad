@@ -383,12 +383,10 @@ def test_ticks_in_lists_match_check_boxes(view: str) -> None:
     accent fill with the tick, in every theme. Before, rows showed Fusion's own box."""
     from PySide6.QtGui import QFont
 
-    from fdcad.ui.preferences.settings import Theme
     from fdcad.ui.themes import theme
     from fdcad.ui.themes.style import stylesheet
 
-    for scheme in (Theme.LIGHT, Theme.BEIGE, Theme.DARK, Theme.STEALTH):
-        colors, chrome, _dark = theme.SCHEMES[scheme]
+    for colors, chrome, _dark in theme.SCHEMES.values():
         sheet = stylesheet(chrome, colors, QFont())
         start = sheet.index(f"{view}::indicator:checked")
         rule = sheet[start : sheet.index("}", start)]

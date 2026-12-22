@@ -98,6 +98,7 @@ def _base(
     opened: str,
 ) -> str:
     """The base rules: colours and layout of every widget type."""
+    tab_fill = f"background: {c.selected_tab}; " if c.selected_tab else ""
     return f"""
 QMainWindow, QDialog {{ background: {c.window}; }}
 QMainWindow::separator {{ background: {c.window}; width: {u}px; height: {u}px; }}
@@ -134,7 +135,7 @@ QTabBar::tab {{
     margin: 0 {u // 2}px;
 }}
 QTabBar::tab:hover {{ color: {c.text}; background: {c.hover}; }}
-QTabBar::tab:selected {{ color: {c.text}; border-bottom-color: {c.accent}; }}
+QTabBar::tab:selected {{ {tab_fill}color: {c.text}; border-bottom-color: {c.accent}; }}
 QTabBar::scroller {{ width: {12 * u}px; }}
 
 QTabWidget#command_tab_widget > QTabBar {{ background: {c.window}; }}
@@ -144,7 +145,7 @@ QTabWidget#command_tab_widget > QTabBar::tab {{
 }}
 QTabWidget#command_tab_widget > QTabBar::tab:first {{ margin-left: {2 * u}px; }}
 QTabWidget#command_tab_widget > QTabBar::tab:selected {{
-    background: {c.raised}; color: {c.text}; border-color: {c.border};
+    background: {c.selected_tab or c.raised}; color: {c.text}; border-color: {c.border};
 }}
 QLineEdit#command_search {{ margin: 0 {u + u // 2}px {u + u // 2}px 0; }}
 QToolButton#command_tabs_button {{ margin: 0 0 {u + u // 2}px {u // 2}px; }}
@@ -341,7 +342,7 @@ QWidget#panel_header {{ background: {c.surface}; border-bottom: 1px solid {c.bor
 QLabel#panel_title {{ color: {c.text}; }}
 QLabel#panel_message {{ color: {c.muted}; padding: 0 {3 * u}px; }}
 QLabel#panel_hint {{
-    background: {c.selected}; color: {c.text}; border-radius: {r1}px;
+    background: {c.hint or c.selected}; color: {c.text}; border-radius: {r1}px;
     padding: {2 * u}px {3 * u}px; margin: 0 {3 * u}px;
 }}
 QFrame#panel_group {{
@@ -397,7 +398,7 @@ QTabWidget#document_tabs > QTabBar::tab {{
 }}
 QTabWidget#document_tabs > QTabBar::tab:hover {{ background: {c.hover}; color: {c.text}; }}
 QTabWidget#document_tabs > QTabBar::tab:selected {{
-    background: {p.viewport_top}; color: {c.text}; border-top-color: {c.accent};
+    background: {c.selected_tab or p.viewport_top}; color: {c.text}; border-top-color: {c.accent};
 }}
 QToolButton#tab_close {{ border: none; border-radius: {r1}px; padding: 0; margin: 0; }}
 QToolButton#tab_close:hover {{ background: {rgba(c.text, 0.12)}; }}

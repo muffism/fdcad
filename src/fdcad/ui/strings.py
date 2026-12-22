@@ -1209,6 +1209,8 @@ THEME_CHOICES = (
     ("Light Gray", "light"),
     ("Dark Grey", "dark"),
     ("Stealth (black)", "stealth"),
+    ("Colourful Light", "colour_light"),
+    ("Colourful Dark", "colour_dark"),
     ("Follow system", "system"),
 )
 VIEW_SELECTOR_FACES = {

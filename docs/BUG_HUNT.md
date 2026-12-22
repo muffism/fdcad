@@ -385,7 +385,7 @@ After E9 to E11 were fixed, 770 damaged files made from six samples (one value c
 | Full rebuild of `showcase/everything_part.fdprt` | About 1.2 s; slowest feature 0.32 s. Within budget. |
 | Kernel work on the UI thread during long rebuilds | Every OCP call made on the UI thread while both large parts opened was logged: only one (turning on the kernel's parallel mode). |
 | Every command in `src/fdcad/ui/input/commands.py` | Each has an action, a tooltip that starts with its name and a user guide mention. Five keyboard only commands (scroll tree to top and bottom, next and previous command tab, move confirmation corner) have no icon on purpose (`NO_ICON` in `tests/ui/test_icons.py`). |
-| Every preference page in all four themes | Renders without cut text. The Printing page's density table shows two rows at the default dialog size and scrolls; the dialog can be made taller. |
+| Every preference page in all six themes | Renders without cut text. The Printing page's density table shows two rows at the default dialog size and scrolls; the dialog can be made taller. |
 | Every theme | Contrast is covered by `tests/ui/test_theme_contrast.py`; screenshots of every tab and preference page showed no unreadable text or icons. |
 | Command tab groups and dropdowns | Balanced on every tab at 1920 px. Dropdown arrows of compact buttons sit at the right edge of their column, the same on every tab. |
 | Windows installer `packaging/windows/fdcad.iss` | Registers `.fdprt` and `.fdef` to `FDCAD.Part` with icon, open command, `OpenWithProgids` and uninstall cleanup. |

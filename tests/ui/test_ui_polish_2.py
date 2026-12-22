@@ -29,7 +29,7 @@ from tests.ui.test_workflow import (  # noqa: F401  (fixtures)
     window,
 )
 
-THEMES = [Theme.LIGHT, Theme.BEIGE, Theme.DARK, Theme.STEALTH]
+THEMES = list(theme.SCHEMES)
 
 
 # P1, D2700: the information bar's edge ------------------------------------------------

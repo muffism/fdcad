@@ -40,12 +40,7 @@ from fdcad.ui.viewport import widget as widget_module
 from fdcad.ui.viewport.preview import PREVIEW_TRANSPARENCY
 from fdcad.ui.viewport.views import STANDARD_VIEWS
 
-PALETTES = [
-    ("light", theme.LIGHT, False),
-    ("beige", theme.BEIGE, False),
-    ("dark", theme.DARK, True),
-    ("stealth", theme.STEALTH, True),
-]
+PALETTES = [(choice.value, p, dark) for choice, (p, _, dark) in theme.SCHEMES.items()]
 ALL = pytest.mark.parametrize(
     ("pal", "dark"), [(p, d) for _n, p, d in PALETTES], ids=[n for n, _p, _d in PALETTES]
 )

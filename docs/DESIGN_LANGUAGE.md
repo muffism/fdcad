@@ -7,14 +7,14 @@ A datum is the surface a machinist measures everything else from. The look follo
 ## 1. Principles
 
 1. **The part comes first.** The 3D view is the largest and richest thing on screen. Panels are flat and quiet. Only one thing floats: the command tabs' card.
-2. **Two colours carry meaning.** Cobalt means "this is what the tool adds or acts on". Ember means "this is what the tool takes away". Nothing else uses them.
+2. **Colour shows the action.** In the original four themes, cobalt means "this is what the tool adds or acts on". Ember means "this is what the tool takes away". The two Colourful themes use a colour for each tool family (D2907).
 3. **Solids look solid.** Icons are small lit parts, not wire drawings: a closed outline has a body.
 4. **One step of spacing, two radii.** Every size is a multiple of the 4 px step. Controls have 6 px corners; panels, plates and popups have 10 px. Use 4 px within a pair, 8 px between rows, 12 px inside a card and 16 px between groups. These are defaults at normal control size. Keep a 24 px minimum target. Respect Large Controls and the system font. Keep the 6 px control and 10 px card radii. Do not add space to a fixed command row.
-5. **Rules stay rules.** Every contrast limit of `docs/UI_POLISH_SPEC.md` still holds, in all four themes, and so does the 24 px smallest size for something to click.
+5. **Rules stay rules.** Every contrast limit of `docs/UI_POLISH_SPEC.md` still holds, in all six themes, and so does the 24 px smallest size for something to click.
 
 ## 2. Colour
 
-All colours live in `src/fdcad/ui/themes/theme.py`. Widgets never write a colour themselves.
+Panel and view colours live in `src/fdcad/ui/themes/theme.py`. The table shows Light Gray and Dark Grey. Widgets never write a colour themselves.
 
 | Name | Light | Dark | Used for |
 | --- | --- | --- | --- |
@@ -29,9 +29,15 @@ All colours live in `src/fdcad/ui/themes/theme.py`. Widgets never write a colour
 2. The view runs from a pale sky tone at the top to a deeper studio floor tone at the bottom. Selection, pre selection, sketch states and axis colours keep their meanings from before. The rules for what is drawn in the view are in section 7.
 3. Beige and Stealth are the same system in warm paper and in black. They use the same cobalt and ember.
 4. The brand colours (`BRAND` in `theme.py`) are the same in every theme: a deep cobalt tile from `#24388F` to `#0A1030`, white, and the ember of the mark.
-5. A row has three fills besides the panel's: under the pointer (`hover`), selected (`selected`) and selected under the pointer (`pressed`, also the fill of a pressed button). Every text colour a row can have reads at 4.5:1 on each of them, so `pressed` is only a small step past `selected` in lightness and a stronger blue as well (D2840).
+5. A row has three fills besides the panel's: under the pointer (`hover`), selected (`selected`) and selected under the pointer (`pressed`, also the fill of a pressed button). Every text colour a row can have reads at 4.5:1 on each of them, so `pressed` is only a small step past `selected` in lightness and a stronger tint as well (D2840).
 6. Use hover for the pointer, selected for a persistent choice and pressed for a press or a selected row under the pointer. Show a checked mark or a change of shape where a choice could be mistaken for a press. Keep disabled controls at 3 to 1 or better. Keep readable captions at 4.5 to 1. Draw keyboard focus last. Use a 2 px accent ring inside the target. Keep the same padding and geometry. A text editor also shows focus when clicked. Keep meaningful outlines at 3 to 1 or better.
-7. Tooltip text and shortcuts use text on raised. Emphasise the key sequence by weight. Check every rich text run at 4.5 to 1 or better in all four themes.
+7. Tooltip text and shortcuts use text on raised. Emphasise the key sequence by weight. Check every rich text run at 4.5 to 1 or better in all six themes.
+
+### Colourful Light and Colourful Dark (D2907)
+
+Use blue panels and a blue view gradient. Selected rows and tabs share a gold fill. Give hints a separate blue fill so they do not look selected. Keep the standard sketch and feature states, including the colour vision safe option.
+
+In `src/fdcad/ui/icons/colour.py`, assign each icon in `NAMES.md` to one family. Green adds, red cuts, gold modifies, purple marks references, teal inspects, blue draws and amber handles files. Keep the cut set in step with `tools/icon_duotone.py`. Keep the shape of each action distinct. The green fill is at least five lightness units (CIE L*) lighter than the red fill. Check icon lines at 3 to 1 against the panels and row fills. Use three blue tones for the solid. The source drawings and the single colour for disabled or plain icons stay the same.
 
 ## 3. Shape and layout
 
@@ -54,7 +60,7 @@ Rules are checked by `src/fdcad/ui/icons/audit.py`; `tools/icon_sheet.py` draws 
 1. A 24 by 24 grid, lines 1.5 wide with round ends, straight lines on the pixel grid. As before.
 2. **Body tint.** A closed outline is filled lightly in its own line colour (12 percent for ink, 20 percent for an active shape). Dashed and half strength outlines stay empty: they are hidden or reference lines. `tools/icon_duotone.py` applies this to the whole set and is safe to run again.
 3. **Light from the upper left.** On the main tools a block's left face is tinted lightly (8 percent) and its right face more (22 percent), so it reads as a lit solid. `tools/icon_heroes.py` holds these drawings.
-4. **Cobalt adds, ember removes.** A tool's active part is drawn in `#ACCENT`. Tools that take material away use `#CUT` instead, so Extruded Boss and Extruded Cut can never be mixed up, and neither can their rows in the tree.
+4. **Keep cuts distinct.** A tool's active part is drawn in `#ACCENT`. Tools that take material away use `#CUT` instead, so Extruded Boss and Extruded Cut can never be mixed up, and neither can their rows in the tree.
 5. **Before and after.** Where it helps (Fillet, Chamfer), the shape from before the tool is a faint dashed line.
 6. **Marks.** A warning is a triangle, an error a circle, a notice and a question a rounded square. Message bars, message windows, the tree and the Errors tab all use these four, so a kind of message has one shape everywhere (D2694, D2696).
 7. **Sharp at every scale.** A picture put on a label is asked for at the screen's pixel ratio (D2698).

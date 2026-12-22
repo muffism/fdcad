@@ -22,12 +22,7 @@ from fdcad.ui.themes import contrast, theme
 from fdcad.ui.viewport import look, plane_look
 from fdcad.ui.viewport.views import STANDARD_VIEWS
 
-PALETTES = [
-    ("light", theme.LIGHT),
-    ("beige", theme.BEIGE),
-    ("dark", theme.DARK),
-    ("stealth", theme.STEALTH),
-]
+PALETTES = [(choice.value, p) for choice, (p, _, dark) in theme.SCHEMES.items()]
 ALL = pytest.mark.parametrize("pal", [p for _n, p in PALETTES], ids=[n for n, _p in PALETTES])
 
 
@@ -166,6 +161,8 @@ BARE_LINE_CONTRAST = {
     "beige": (13.83, 9.93),
     "dark": (4.66, 8.45),
     "stealth": (5.57, 6.86),
+    "colour_light": (16.18, 9.70),
+    "colour_dark": (4.70, 8.64),
 }
 
 
@@ -303,7 +300,7 @@ def test_the_three_kinds_of_value_use_the_plate() -> None:
 # D2764: highlights are a flat tint with an outline --------------------------------------
 
 
-@pytest.mark.parametrize("pal", [theme.LIGHT, theme.DARK], ids=["light", "dark"])
+@ALL
 def test_a_highlighted_face_is_a_flat_tint_with_its_outline(
     viewport: object, pal: theme.Palette
 ) -> None:

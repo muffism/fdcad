@@ -23,6 +23,8 @@ class Theme(Enum):
     LIGHT = "light"  # Light Gray
     DARK = "dark"  # Dark Grey
     STEALTH = "stealth"  # black
+    COLOUR_LIGHT = "colour_light"
+    COLOUR_DARK = "colour_dark"
     #: The system's contrast colours (TR378): used while a Windows contrast theme is on,
     #: never chosen in Preferences.
     CONTRAST = "contrast"

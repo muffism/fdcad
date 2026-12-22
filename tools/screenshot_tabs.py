@@ -1,4 +1,4 @@
-"""Save screenshots of the main window widgets, light and dark, for UI review.
+"""Save screenshots of the main window widgets, in every theme, for UI review.
 
     uv run python tools/screenshot_tabs.py [--placeholders] [--scale 1.5] [--out screenshots]
 
@@ -180,8 +180,7 @@ def main() -> int:
     suffix = "" if args.scale == 1.0 else f"_{round(args.scale * 100)}"
     settings = Settings(QSettings(str(scratch / "prefs.ini"), QSettings.Format.IniFormat))
     runs: list[tuple[str, Theme, object | None]] = [
-        ("light", Theme.LIGHT, None),
-        ("dark", Theme.DARK, None),
+        (choice.value, choice, None) for choice in theme_module.SCHEMES
     ]
     if args.contrast:
         runs += [(f"contrast_{name}", Theme.LIGHT, colors) for name, colors in SAMPLES.items()]

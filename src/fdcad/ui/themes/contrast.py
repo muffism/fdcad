@@ -1,4 +1,4 @@
-"""Contrast checks for the four themes (UI_POLISH_SPEC U1, D650).
+"""Contrast checks for the built-in themes (UI_POLISH_SPEC U1, D650).
 
 One helper, ``ratio``, computes the WCAG 2 contrast of two colours. ``pairs``
 lists every text, input and view pair a theme must keep readable, with the

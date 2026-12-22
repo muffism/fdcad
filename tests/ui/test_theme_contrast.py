@@ -195,7 +195,7 @@ def test_selection_and_preselection_are_their_own_colours(
         assert contrast.hue_gap(colour, p.accent) >= 30, name
 
 
-def test_the_four_themes_are_one_family() -> None:
+def test_the_themes_are_one_family() -> None:
     """U1.8: one accent hue, the same state hues and steps, and no pure black chrome."""
     palettes = [p for p, _c, _d in theme.SCHEMES.values()]
     chromes = [c for _p, c, _d in theme.SCHEMES.values()]
@@ -216,23 +216,32 @@ def test_the_four_themes_are_one_family() -> None:
             assert c.window != "#000000", t
 
 
-def test_four_named_schemes_in_preferences() -> None:
+def test_six_named_schemes_in_preferences() -> None:
     labels = [label for label, _ in strings.THEME_CHOICES]
-    assert labels[:4] == ["Beige", "Light Gray", "Dark Grey", "Stealth (black)"]
+    assert labels == [
+        "Beige",
+        "Light Gray",
+        "Dark Grey",
+        "Stealth (black)",
+        "Colourful Light",
+        "Colourful Dark",
+        "Follow system",
+    ]
     # Contrast follows a Windows contrast theme and is never chosen (TR378, D768).
     assert {Theme(v) for _, v in strings.THEME_CHOICES} == set(Theme) - {Theme.CONTRAST}
 
 
-@pytest.mark.parametrize("choice", [Theme.BEIGE, Theme.LIGHT, Theme.DARK, Theme.STEALTH])
+@pytest.mark.parametrize("choice", list(theme.SCHEMES))
 def test_apply_theme_uses_the_chosen_scheme(qapp: QApplication, choice: Theme) -> None:
     theme.apply_theme(qapp, choice)
     try:
         assert theme.current() is choice
         assert theme.palette() is theme.SCHEMES[choice][0]
         assert theme.chrome() is theme.SCHEMES[choice][1]
-        assert theme.is_dark() == (choice in (Theme.DARK, Theme.STEALTH))
-        # One accent per light or dark family, the same as the icons (D111).
-        assert theme.chrome().accent == icons.ACCENT[theme.is_dark()]
+        assert theme.is_dark() == (choice in (Theme.DARK, Theme.STEALTH, Theme.COLOUR_DARK))
+        if choice not in (Theme.COLOUR_LIGHT, Theme.COLOUR_DARK):
+            assert theme.chrome().accent == icons.ACCENT[theme.is_dark()]
+        assert theme.chrome().accent == icons.colours(choice)["#ACCENT"]
     finally:
         theme.apply_theme(qapp, Theme.LIGHT)
 

@@ -2,7 +2,7 @@
 
     uv run python tools/icon_sheet.py [--out docs/screenshots] [--audit]
 
-Writes ``icons_light.png`` (Light theme) and ``icons_dark.png`` (Dark theme):
+Writes ``icons_<theme>.png`` for every built-in theme:
 icons grouped by family, each at 16, 24 and 48 px, drawn the way the app draws
 them (the 16 and 24 px images through the icon engine, so the pixel grid shows),
 with the disabled look beside them. ``--audit`` also prints every rule an icon
@@ -34,7 +34,6 @@ def main() -> int:
 
     from fdcad.ui.icons import _icon
     from fdcad.ui.icons.audit import audit_all, names
-    from fdcad.ui.preferences.settings import Theme
     from fdcad.ui.themes.theme import SCHEMES
 
     app = QApplication(sys.argv)
@@ -55,8 +54,8 @@ def main() -> int:
     rows = sum(1 + (len(group) + cols - 1) // cols for group in families.values())
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    for theme, file_name in ((Theme.LIGHT, "icons_light.png"), (Theme.DARK, "icons_dark.png")):
-        chrome = SCHEMES[theme][1]
+    for theme, (_, chrome, _) in SCHEMES.items():
+        file_name = f"icons_{theme.value}.png"
         image = QImage(cols * cell_w, rows * cell_h, QImage.Format.Format_ARGB32)
         image.fill(QColor(chrome.surface))
         painter = QPainter(image)
