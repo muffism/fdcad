@@ -683,6 +683,7 @@ def test_no_enter_or_click_makes_up_a_direction(qtbot: QtBot, name: str, turned:
     notes: list[str] = []
     canvas.status_message.connect(notes.append)
     before = len(canvas.edit.sketch.entities)
+    assert tool.cursor is not None and tool.cursor.xy == tool.clicks[0].xy  # nor the preview
     for _ in range(3):
         _enter(qtbot, canvas)
         assert len(tool.clicks) == 1 and "Move to set the direction" in notes[-1]

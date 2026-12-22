@@ -114,11 +114,12 @@ def direction_note(tool: Any) -> str:
 
 
 def _along(start: Vec, snap: Snap, length: float) -> Snap:
-    """The point ``length`` from ``start`` towards the cursor (along +X when on it)."""
+    """The point ``length`` from ``start`` towards the cursor. On it there is no direction,
+    so the snap stays as it is."""
     dx, dy = snap.x - start[0], snap.y - start[1]
     n = math.hypot(dx, dy)
     if n < 1e-12:
-        dx, dy, n = 1.0, 0.0, 1.0
+        return snap
     at = (start[0] + dx / n * length, start[1] + dy / n * length)
     if dist(at, snap.xy) < 1e-9:
         return snap
@@ -169,6 +170,8 @@ def constrain(tool: Any, snap: Snap) -> Snap:
         # A midpoint line starts at its middle, so its end is half the length away.
         share = 0.5 if name == "midpoint_line" else 1.0
         return _land(tool, _along(start, snap, locks["length"].value * share))
+    if name == "circle" and count == 1 and "radius" in locks and snap.xy == start:
+        return Snap("free", start[0] + locks["radius"].value, start[1])  # any way will do
     if name in ROUND and count == 1 and "radius" in locks:
         return _along(start, snap, locks["radius"].value)
     if name in RECTANGLES and count == 1:
