@@ -107,6 +107,7 @@ def test_two_variables_are_typed_one_after_the_other(
     typed("7")
     qtbot.waitUntil(lambda: editor() is None)
     assert dialog.isVisible()
+    qtbot.waitUntil(lambda: len(tree.selectedItems()) == 1)  # only the row in use
     rows = {r.name: r.expr for r in dialog.rows()}
     assert rows["depth_a"] == "=12" and rows["depth_b"] == "=7"
     dialog.reject()

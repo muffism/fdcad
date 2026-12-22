@@ -100,7 +100,9 @@ def test_every_value_of_every_panel_gets_a_label(qtbot: QtBot, ftype: str) -> No
         assert fields, f"{ftype} shows no value to type"
     geometry = PreviewGeometry(None, anchor=(1.0, 2.0, 3.0))
     labels = feature_labels(panel, geometry)
-    assert [label.param for label in labels] == [n for n in fields if n not in SETTINGS]
+    assert [label.param for label in labels] == [
+        n for n, f in fields.items() if n not in SETTINGS and not f.left_empty()
+    ]
     for label in labels:
         assert label.point == (1.0, 2.0, 3.0)
         assert label.text == label_text(fields[label.param])

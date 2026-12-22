@@ -435,6 +435,7 @@ class EquationsDialog(QDialog):
         self.evaluate()
 
     def _edit_value(self, item: QTreeWidgetItem) -> None:
+        self.tree.clearSelection()
         self.tree.setCurrentItem(item, VALUE)
         self.tree.editItem(item, VALUE)
         self._last_cell = (item, VALUE)
@@ -451,6 +452,7 @@ class EquationsDialog(QDialog):
         add = head.child(head.childCount() - 1)
         if add is None:
             return
+        self.tree.clearSelection()  # Delete Row must not take the rows typed before
         self.tree.setCurrentItem(add, NAME)
         self._last_cell = (item, VALUE)  # a dimension picked now still goes to that value
 

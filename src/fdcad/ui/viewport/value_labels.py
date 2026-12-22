@@ -94,6 +94,8 @@ SETTINGS = frozenset(
         "corner_relief_size",
         "overlap_ratio",
         "ratio",
+        "low",
+        "high",
     }
 )
 
@@ -109,6 +111,8 @@ def waits_for_pick(feature: Any, geometry: Any) -> bool:
 def _quiet(name: str, field: Any) -> bool:
     if name in SETTINGS:
         return True
+    if getattr(field, "optional", False) and field.left_empty():
+        return True  # "?" in the view says less than "Not set." in the panel
     if name not in QUIET_AT:
         return False
     param = field.param()
