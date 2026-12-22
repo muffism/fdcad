@@ -6,6 +6,7 @@ given ``--run-slow`` or the environment sets ``FDCAD_RUN_SLOW=1`` (D431).
 
 import os
 import tempfile
+from typing import Any
 
 import pytest
 
@@ -26,6 +27,19 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     for item in items:
         if "slow" in item.keywords:
             item.add_marker(skip)
+
+
+@pytest.fixture(scope="session")
+def qapp(qapp: Any) -> Any:
+    """The QApplication of the tests, with garbage collected on the UI thread only (D639).
+
+    The app does so from its first main window. A test of a panel or a session without
+    one ran before that, and Python could then delete Qt objects in a rebuild thread,
+    which ends the run with an access violation."""
+    from fdcad.ui import gc_guard
+
+    gc_guard.install()
+    return qapp
 
 
 @pytest.hookimpl(trylast=True)

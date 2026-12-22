@@ -16,6 +16,11 @@ class _Node:
         self.other: _Node | None = None
 
 
+def test_the_test_run_is_guarded_without_a_main_window(qtbot: QtBot) -> None:
+    """Keep this one first: the others install the guard themselves."""
+    assert gc_guard.installed()
+
+
 def test_cycles_are_collected_by_the_ui_timer(qtbot: QtBot) -> None:
     gc_guard.install()
     assert gc_guard.installed()
