@@ -21,6 +21,7 @@ from fdcad.ui.main_window.new_feature import seed_sketches
 from fdcad.ui.main_window.visibility import sketch_users, unused_sketches
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.property_panel.forms.base import REMEMBERED, remembered
+from fdcad.ui.tree.row_icons import icon_name
 from tests.core.features.phase3_parts import add_sketch, block_with_hole_and_boss
 from tests.ui.test_body_tools import _hole_wall, _open
 from tests.ui.test_revolve_edge_axis import _folders, window
@@ -178,6 +179,13 @@ def test_the_sketches_of_a_sweep_count_as_used() -> None:
     assert unused_sketches(doc) == [path]
     doc.features.append(Feature("sw", "sweep", "Sweep 1", refs={"path": {"feature": path}}))
     assert unused_sketches(doc) == [] and sketch_users(doc)[path] == "sw"
+
+
+def test_tree_rows_show_the_icon_of_their_command() -> None:
+    """Hole, Rib, Dome and others showed a plain cube."""
+    for ftype in ("hole", "rib", "dome", "wrap", "modeled_thread"):
+        assert icon_name(Feature("x", ftype, "x")) == f"feature.{ftype}"
+    assert icon_name(Feature("x", "no_such_type", "x")) == "tree.body"
 
 
 # Values that fail -----------------------------------------------------------------------
