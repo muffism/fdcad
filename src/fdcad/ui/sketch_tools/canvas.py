@@ -1006,6 +1006,7 @@ class SketchCanvas(QWidget):
             self._pick_mirror_line(pos)
             return
         if self.values.is_open() and not self.values.click_through():
+            self.values.back()
             return  # the typed value is wrong: its box says why (D2950)
         if self.tool is not None and (key := self.values.label_at(pos)) is not None:
             self.values.open_option(key)  # a value label opens the value box (T15.5)
@@ -2023,6 +2024,8 @@ class SketchCanvas(QWidget):
                 self.over_prompt.cancelled.emit()
             elif self.editor is not None:
                 self._cancel_editor()
+            elif self.values.is_open():
+                self.values.cancel()  # the box first, then the shape
             elif self.tool is not None:
                 if self._cancel_tool():
                     self.set_tool(None)

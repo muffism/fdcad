@@ -788,3 +788,35 @@ def test_a_locked_side_needs_no_cursor(qtbot: QtBot) -> None:
     tool.locks["height"] = Param("10", 10.0)
     ui_click(qtbot, canvas, (25.0, 0.0))
     assert [d.param.expr for d in canvas.edit.sketch.dimensions] == ["10"]
+
+
+def test_escape_after_a_click_with_a_wrong_size_closes_only_the_box(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("circle")
+    canvas.setFocus()
+    notes = _notes(canvas)
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _move(qtbot, canvas, (9.0, 5.0))
+    _type(qtbot, canvas, "=nope")
+    ui_click(qtbot, canvas, (12.0, 5.0))
+    box = canvas.values.box
+    assert box is not None and canvas.window().focusWidget() is box.edit
+    assert box.edit.selectedText() == "=nope"  # typing replaces it
+    qtbot.keyClick(box.edit, Qt.Key.Key_Escape)
+    assert canvas.values.box is None
+    assert canvas.tool is not None and len(canvas.tool.clicks) == 1 and not canvas.tool.locks
+    assert "nope" not in notes[-1]
+
+
+def test_escape_in_the_canvas_closes_an_open_box_first(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("circle")
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _type(qtbot, canvas, "=nope")
+    canvas.setFocus()
+    qtbot.keyClick(canvas, Qt.Key.Key_Escape)
+    assert canvas.values.box is None
+    assert canvas.tool is not None and canvas.tool.busy
+    qtbot.keyClick(canvas, Qt.Key.Key_Escape)
+    assert not canvas.tool.busy

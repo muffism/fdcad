@@ -834,6 +834,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- After a click with a wrong value in the value box, the keyboard stays in the box. Escape closes the box first and keeps the shape you are drawing.
 - The sketch view no longer jumps to a text that was deleted while it was being worked out.
 - A rectangle with a corner radius that fits only some of its corners is no longer drawn half rounded. The status bar says to use a smaller radius.
 - Typed sizes are no longer thrown away when a shape cannot be made, such as a flat parallelogram or an arc with no turn. The shape stays open and the status bar says what is missing.

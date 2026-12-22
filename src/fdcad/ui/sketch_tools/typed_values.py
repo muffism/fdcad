@@ -470,8 +470,17 @@ class CanvasValues(QObject):
 
     def cancel(self) -> None:
         """Escape or the cross: close and put back what the box changed (T15.9)."""
+        wrong = self.box is not None and self.box.edit.property("error")
         self.close(restore=True)
         self.canvas.setFocus()
+        if wrong:
+            self.canvas._say_ready()  # the message was about the value that is gone
+
+    def back(self) -> None:
+        """The value is wrong: stay on its box, so typing or Escape acts on it."""
+        if self.box is not None:
+            self.box.edit.setFocus()
+            self.box.edit.selectAll()
 
     def close(self, restore: bool = False) -> None:
         """Close the box. With ``restore`` the tool options it changed go back."""
