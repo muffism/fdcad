@@ -8,6 +8,8 @@ Importing this module adds the forms and their text.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from fdcad.ui import strings_phase3 as text
 from fdcad.ui.body_tools.forms import Field, Form, FormGroup, _angle, _count, _flag, _is, _length
 
@@ -236,7 +238,7 @@ DEFORM_FORMS: dict[str, Form] = {
                     _length("depth"),
                     _length("tool_x"),
                     _length("tool_y", _is("tool", "ellipsoid", "rectangle")),
-                    _length("reach"),
+                    replace(_length("reach"), optional=True),
                 ),
             ),
             OPTIONS,

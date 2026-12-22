@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A Sensor can have only a low or only a high limit. The empty box counted as an error, so OK did nothing. The rib length of Crush Ribs, the barb diameter of Hose Fitting and the reach of Surface Push may be empty too, as their tooltips say.
 - The answer of a command shows at once in the status bar. The description of the button under the mouse covered it until the mouse moved away (D2970).
 - Help for This Tool (F1) shows the text of the page again. In a guide window that was already open, only the headings showed.
 - The sketch panel says once that the contour is open, not once per open end, and counts picks as "Items selected: 1".

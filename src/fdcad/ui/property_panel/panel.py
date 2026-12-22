@@ -185,9 +185,12 @@ class ValueField(QWidget):
         variables: dict[str, tuple[Kind, float]],
         param: Param | None,
         parent: QWidget | None = None,
+        optional: bool = False,
     ) -> None:
         super().__init__(parent)
         self.kind, self.units, self.variables = kind, units, variables
+        #: Leaving the box empty is an answer too, not an error.
+        self.optional = optional
         self.edit = QLineEdit(param.expr if param else "")
         self.info = QLabel()
         self.info.setWordWrap(True)
@@ -232,7 +235,15 @@ class ValueField(QWidget):
         except ExpressionError:
             return None
 
+    def left_empty(self) -> bool:
+        """True when the value may be left out and the user left it out."""
+        return self.optional and not self.edit.text().strip()
+
     def _check(self) -> None:
+        if self.left_empty():
+            self.info.setText(strings.VALUE_NOT_SET)
+            self._mark(False)
+            return
         try:
             value = evaluate(self.edit.text(), self.kind, self.units, self.variables)
         except ExpressionError as exc:

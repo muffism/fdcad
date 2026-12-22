@@ -426,6 +426,8 @@ PANEL_TIPS = {
     "merge": "Merge result: join this feature with the part. Untick to keep a separate body.",
 }
 FIX_ERRORS = "Fix the highlighted values, then press OK."
+#: Under a value the user may leave out, while its box is empty.
+VALUE_NOT_SET = "Not set."
 FEATURE_UNDONE = (
     "{name} is no longer in the part because of Undo. Press Cancel, then use Redo to get it back."
 )
