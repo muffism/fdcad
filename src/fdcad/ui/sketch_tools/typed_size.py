@@ -104,8 +104,8 @@ def _along(start: Vec, snap: Snap, length: float) -> Snap:
 
 def _land(tool: Any, snap: Snap) -> Snap:
     """A typed length that ends exactly on a sketch point joins it, as a click there
-    does: the last line of a loop closes it (D2952)."""
-    if snap.kind == "point":
+    does: the last line of a loop closes it (D2952). With snapping off it stays free."""
+    if snap.kind == "point" or not tool.snapping:
         return snap
     for p in tool.edit.sketch.entities.values():
         if isinstance(p, Point) and dist((p.x, p.y), snap.xy) < 1e-4:

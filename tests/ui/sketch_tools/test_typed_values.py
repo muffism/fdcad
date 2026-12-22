@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import math
 
 import pytest
@@ -632,3 +633,23 @@ def test_add_dimensions_still_gives_the_slot_size_that_was_not_typed(qtbot: QtBo
     dims = canvas.edit.sketch.dimensions
     assert len(dims) == 2 and all(d.driving for d in dims)
     assert [d.param.value for d in dims if d.param.expr != "20"] == [pytest.approx(8.0, abs=0.3)]
+
+
+@pytest.mark.parametrize("snapping", [True, False])
+def test_a_typed_length_joins_a_point_only_with_snapping_on(qtbot: QtBot, snapping: bool) -> None:
+    sketch = Sketch()
+    there = sketch.add_point(20.0, 0.0)
+    canvas, _panel = canvas_of(qtbot, sketch)
+    canvas.set_tool("line")
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    canvas.options = dataclasses.replace(canvas.options, snapping=snapping)
+    _move(qtbot, canvas, (10.0, 0.0))
+    assert canvas.tool is not None and canvas.tool.snapping is snapping
+    _type(qtbot, canvas, "20")
+    _enter(qtbot, canvas)
+    sk = canvas.edit.sketch
+    (line,) = [e for e in sk.entities.values() if isinstance(e, Line)]
+    assert sk.xy(line.p2) == pytest.approx((20.0, 0.0), abs=1e-6)
+    joined = any(r.type == "coincident" and there in r.entities for r in sk.relations)
+    assert joined is snapping
