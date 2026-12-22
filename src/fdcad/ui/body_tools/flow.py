@@ -426,9 +426,9 @@ def _offer_helpers(window: MainWindow, tab: DocumentTab, face: Any) -> None:
             form.add_faces(faces)
 
     def highlight(faces: list[Any]) -> None:
-        show = getattr(tab.viewport, "highlight", None)
-        if show is not None:
-            show(faces)
+        marks = getattr(tab.viewport, "pick_marks", None)
+        if marks is not None:
+            marks.hover(faces)
 
     bar.offer(report.body.shape, face, add, highlight, QCursor.pos())
 

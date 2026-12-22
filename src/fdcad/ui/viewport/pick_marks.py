@@ -4,6 +4,7 @@ The kernel's own highlight shows what was clicked last. The panel's lists can ho
 more picks, and a pick can be taken out of a list again, so the listed picks have marks
 of their own: in the selection colour, and the one the user points at in the list in the
 pre-selection colour, drawn through the part so it is seen on the far side too.
+The faces of the feature under the cursor in the tree look the same (D2960).
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ class PickMarks:
         self.view = view
         self.listed: list[Any] = []
         self.pointed: list[Any] = []
+        self.hovered: list[Any] = []
         self._items: list[Any] = []
         self._selected: list[Any] = []
 
@@ -42,14 +44,24 @@ class PickMarks:
         if self.view._view is not None:
             self.view._context.UpdateCurrentViewer()
 
+    def hover(self, shapes: list[Any]) -> None:
+        """Mark the faces of the feature under the cursor in the tree (D2960)."""
+        if not (shapes or self.hovered):
+            return
+        self.hovered = list(shapes)
+        self.restyle()
+        if self.view._view is not None:
+            self.view._context.UpdateCurrentViewer()
+
     def clear(self) -> None:
         """Remove the marks without drawing: the part they lie on is going."""
-        self.listed, self.pointed = [], []
+        self.listed, self.pointed, self.hovered = [], [], []
         self.restyle()
 
     def forget(self) -> None:
         """Drop the items without touching the view, which is being freed."""
-        self.listed, self.pointed, self._items, self._selected = [], [], [], []
+        self.listed, self.pointed, self.hovered = [], [], []
+        self._items, self._selected = [], []
 
     def restyle(self) -> None:
         """Draw the marks again: new shapes, another theme or another screen scale."""
@@ -61,7 +73,7 @@ class PickMarks:
             return
         shown = [*self.pointed, *self._selected]
         rest = [s for s in self.listed if not any(s.IsSame(p) for p in shown)]
-        for shapes, selected in ((rest, True), (self.pointed, False)):
+        for shapes, selected in ((rest, True), (self.pointed, False), (self.hovered, False)):
             if shapes:
                 self._items.append(self._mark(shapes, selected))
 

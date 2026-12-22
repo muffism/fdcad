@@ -4446,3 +4446,7 @@ Reason: The part is built with the old places and looks finished, so the word ha
 D2946: New text on a back or left face starts turned half round (2026-12-22, adds to D323 and D2934). Where the sketch editor turns its picture (`SketchCanvas.turned`), the Text dialog opens new text with an angle of 180 degrees. The user can change it, and text already in a sketch keeps its angle, so saved parts do not change.
 Status: Default
 Reason: A live check of the combined fixes put text on a back face and it came out upside down on the part. Test: `tests/ui/test_sketch_text_ui.py`.
+
+D2960: A tree row under the cursor marks its feature as a hover (2026-12-22, changes D808 item 3). The faces of the feature got the solid red of the errors panel, drawn on top of the part. On a first feature the whole part flashed red whenever the mouse crossed the tree. They now get the marks of D2943 in the hover colour: see through, with edges, also through the part, so a hole inside the part still shows. The buttons of the face helper bar use the same marks. Red stays for the errors panel.
+Status: Default
+Reason: Red means that something is wrong, and a hover must not hide the part. Test: `tests/ui/test_tree_follow.py`.
