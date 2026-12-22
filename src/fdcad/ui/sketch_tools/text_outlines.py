@@ -111,7 +111,10 @@ class TextOutlines(QObject):
 
     def _done(self, found: dict[str, tuple[str, QPainterPath | str]]) -> None:
         self._job = None
-        first = not self.shown
+        # The sketch may have changed since the job started: take only what still fits it.
+        now = self._items()
+        found = {t: item for t, item in found.items() if t in now and now[t][0] == item[0]}
+        first = bool(found) and not self.shown
         lost = any(path is None for _key, path in self.shown.values())
         for tid, (key, result) in found.items():
             failed = isinstance(result, str)

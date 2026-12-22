@@ -10,6 +10,7 @@ from pytestqt.qtbot import QtBot
 from fdcad.core.sketch.model import Line, Sketch
 from fdcad.core.sketch.text import SketchText
 from fdcad.ui import strings
+from fdcad.ui.sketch_tools import text_outlines
 from fdcad.ui.sketch_tools.canvas import SketchCanvas
 from tests.ui.sketch_tools.p2_helpers import canvas_of, pos
 
@@ -134,3 +135,41 @@ def test_the_view_the_user_chose_stays(qtbot: QtBot) -> None:
     canvas.center = (5.0, 5.0)
     _wait(qtbot, canvas)
     assert canvas.center == (5.0, 5.0)
+
+
+def _hold_jobs(monkeypatch: pytest.MonkeyPatch) -> list[text_outlines.OutlineJob]:
+    """Outline jobs wait here instead of running, so a test decides when one is done."""
+    held: list[text_outlines.OutlineJob] = []
+    monkeypatch.setattr(text_outlines, "start_job", lambda _pool, job: held.append(job))
+    return held
+
+
+def test_a_late_result_for_deleted_text_does_not_move_the_view(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held = _hold_jobs(monkeypatch)
+    canvas, _panel = canvas_of(qtbot, _text(x=900.0))
+    canvas.fit()
+    canvas.grab()
+    view = canvas.scale, canvas.center
+    assert len(held) == 1
+    canvas.edit.sketch.texts = []
+    held[0].run()
+    assert (canvas.scale, canvas.center) == view
+    assert not canvas.text_outlines.shown
+
+
+def test_a_late_result_for_changed_text_is_not_shown_or_reported(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held = _hold_jobs(monkeypatch)
+    canvas, _panel = canvas_of(qtbot, Sketch(texts=[SketchText("t1", "I", curve="gone")]))
+    notes: list[str] = []
+    canvas.status_message.connect(notes.append)
+    canvas.grab()
+    canvas.edit.sketch.texts = [SketchText("t1", "I", height=20.0)]
+    held.pop().run()
+    assert not notes and not canvas.text_outlines.shown
+    canvas.grab()  # the text as it is now still gets its turn
+    held.pop().run()
+    assert canvas.text_outlines.shown["t1"][1] is not None
