@@ -834,6 +834,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Escape, Undo and Redo work after you press a button or tick box in the sketch panel. In a field the first Escape leaves the field.
 - After Escape in a sketch tool the status bar names the step it is back at, not the one before.
 - Tab from a rectangle's width to its empty height works as Enter does: the next click places the rectangle. It said Enter a value.
 - After a click with a wrong value in the value box, the keyboard stays in the box. Escape closes the box first and keeps the shape you are drawing.

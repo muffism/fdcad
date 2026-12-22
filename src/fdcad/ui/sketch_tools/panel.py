@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, QSize, Qt, Signal
+from PySide6.QtGui import QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
+    QAbstractSpinBox,
     QCheckBox,
     QComboBox,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QPushButton,
@@ -202,6 +205,20 @@ class SketchPanel(QWidget):
     def _hover_relation(self, item: QListWidgetItem) -> None:
         index = item.data(256)
         self.canvas.set_hot_relation(index if isinstance(index, int) else None)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
+        """Escape, Undo and Redo that the focused control has no use for go to the sketch.
+        In a field Escape only leaves the field."""
+        undo = (QKeySequence.StandardKey.Undo, QKeySequence.StandardKey.Redo)
+        escape = event.key() == Qt.Key.Key_Escape
+        if not escape and not any(event.matches(k) for k in undo):
+            super().keyPressEvent(event)
+            return
+        at = self.focusWidget()
+        self.canvas.setFocus()
+        if not (escape and isinstance(at, QLineEdit | QAbstractSpinBox)):
+            self.canvas.keyPressEvent(event)
+        event.accept()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
         """The cursor left the relation list: no tag stays highlighted."""
