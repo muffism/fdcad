@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- OK pressed at once after a pick takes that pick. It could still say that something must be picked, because the preview begun before the pick came back late.
 - A scale of 1, a twist of 0 and other plain values of a sweep no longer have a label in the view.
 - The old size labels of a feature are hidden while its panel is open, and the depth label of a mid plane extrude is at the end of the solid.
 - Hole, Rib, Dome, Wrap, thread and many other features have the icon of their command in the tree, not a plain cube.

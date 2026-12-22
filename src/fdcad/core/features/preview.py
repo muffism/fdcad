@@ -65,6 +65,8 @@ class PreviewGeometry:
     #: What to pick first, when the error only says that something is not picked yet, else
     #: "" (D2962).
     asks_for: str = ""
+    #: The feature as it was when it asked, to tell an answer that came too late.
+    asked_by: Feature | None = None
     #: False for a feature type that never shows a preview: no shape is no failure then.
     has_preview: bool = True
     #: Pattern instance markers: each copy's number and point (TR59 item 4, D2400).
@@ -220,10 +222,12 @@ def build_preview(
         shape, replaces, accent = _result_view(part)
         failed = list(getattr(exc, "failed", None) or exc.highlight)
         anchor = pick_anchor(feature, before, part.shape if part is not None else None)
+        asks_for = pick_request(feature.name, exc) if part is None else ""
         return PreviewGeometry(
             shape,
             error=str(exc),
-            asks_for=pick_request(feature.name, exc) if part is None else "",
+            asks_for=asks_for,
+            asked_by=feature if asks_for else None,
             failed=failed,
             fixes=list(exc.fixes),
             anchor=anchor,

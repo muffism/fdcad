@@ -77,6 +77,25 @@ def test_a_new_command_asks_for_its_pick_without_red(
     panel.reject()
 
 
+@pytest.mark.parametrize("command", ["feature.circular_pattern", "feature.delete_face"])
+def test_ok_takes_a_pick_that_the_last_preview_did_not_know(
+    qtbot: QtBot, window: MainWindow, command: str
+) -> None:
+    """A preview begun before the pick came back after it and said that nothing is picked,
+    so OK pressed at once did nothing."""
+    tab, _ids = _open(qtbot, window)
+    count = len(tab.session.document.features)
+    window.preview._timer.setInterval(60000)  # the preview of the pick has not begun
+    window.commands.actions[command].trigger()
+    panel = window.panel
+    assert panel is not None and window.preview.is_running
+    form: Any = panel.body_form or panel.form
+    form.take_pick([_hole_wall(tab)])
+    qtbot.waitUntil(lambda: not window.preview.is_running, timeout=20000)
+    panel.accept()
+    assert len(tab.session.document.features) == count + 1, panel.message.text()
+
+
 def test_an_edited_feature_without_its_pick_is_an_error(qtbot: QtBot, window: MainWindow) -> None:
     """Taking the pick out of a finished feature breaks it, so that stays red."""
     tab, _ids = _open(qtbot, window)

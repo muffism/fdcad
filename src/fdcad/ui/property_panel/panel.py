@@ -427,6 +427,8 @@ class PropertyPanel(QWidget):
         self._not_applied = False
         #: What a new feature still needs picked (D2962), and whether that is up to date.
         self._request, self._request_fresh = "", False
+        #: The feature last given to the preview.
+        self._sent: Feature | None = None
         failure_box = QWidget()
         failure_layout = QVBoxLayout(failure_box)
         failure_layout.setContentsMargins(3 * u, 0, 3 * u, 0)
@@ -970,6 +972,9 @@ class PropertyPanel(QWidget):
         only waits for a pick asks for it in the message line, as Fillet does: nothing is
         wrong yet (D2962)."""
         asks_for = getattr(geometry, "asks_for", "")
+        asked_by = getattr(geometry, "asked_by", None)
+        if asked_by is not None and asked_by != self._sent:
+            return  # begun before the last pick or value; the preview of that one comes
         waits = bool(asks_for) and self.is_new and not self._not_applied
         if self.message.text() in ("", self._request):
             self.message.setText(asks_for if waits else "")
@@ -1386,6 +1391,7 @@ class PropertyPanel(QWidget):
 
             feature = copy.deepcopy(feature)  # the flag is on the preview copy only
             feature.data["preview_detailed"] = True
+        self._sent = feature
         self.values_changed.emit(feature)
 
     def _sketch_changed(self) -> None:
@@ -1809,7 +1815,8 @@ class PropertyPanel(QWidget):
         feature = self.current_feature()
         if feature is None:
             return
-        if self._request and self._request_fresh:
+        same_picks = self._sent is not None and self._sent.refs == feature.refs
+        if self._request and self._request_fresh and same_picks:
             self.message.setText(self._request)
             return  # nothing is picked yet: the message line says what to pick (D2962)
         session = self.session
