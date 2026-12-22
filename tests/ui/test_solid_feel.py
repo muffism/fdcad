@@ -3,15 +3,21 @@ from the selection, and what is selected after OK (D2961 to D2969)."""
 
 from __future__ import annotations
 
+import itertools
 from typing import Any
 
 import pytest
 from pytestqt.qtbot import QtBot
 
+from fdcad.core.document.model import Feature
 from fdcad.core.features.base import FeatureError, Fix
 from fdcad.core.features.preview import pick_request
+from fdcad.core.sketch.model import Line, Sketch
 from fdcad.ui.body_tools.form_widget import PickBox
+from fdcad.ui.main_window.new_feature import seed_sketches
+from fdcad.ui.main_window.visibility import sketch_users, unused_sketches
 from fdcad.ui.main_window.window import MainWindow
+from tests.core.features.phase3_parts import add_sketch, block_with_hole_and_boss
 from tests.ui.test_body_tools import _hole_wall, _open
 from tests.ui.test_revolve_edge_axis import _folders, window
 
@@ -79,3 +85,79 @@ def test_an_edited_feature_without_its_pick_is_an_error(qtbot: QtBot, window: Ma
     qtbot.waitUntil(lambda: panel.incomplete, timeout=20000)
     assert not panel.failure.isHidden() and panel.message.text() == ""
     panel.reject()
+
+
+def test_a_pattern_takes_the_tree_row_and_the_face_selected_before(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    """The feature selected in the tree is the one to copy, the round face selected in the
+    view is the axis, and the new pattern is selected after OK (D2963)."""
+    tab, ids = _open(qtbot, window)
+    tree, panel = window.tree, window.panel
+    assert tree is not None and panel is not None
+    tree.select(ids["boss"])
+    tab.selection = [_hole_wall(tab)]
+    window.commands.actions["feature.circular_pattern"].trigger()
+    form: Any = panel.body_form
+    assert form.widgets["features"].value() == [{"feature": ids["boss"]}]
+    feature = panel.current_feature()
+    assert feature is not None
+    assert any(isinstance(r, dict) and r.get("kind") == "face" for r in feature.refs.values())
+    panel.values["angle1"].edit.setText("20")
+    with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
+        panel.accept()
+    assert panel.failure.isHidden(), panel.failure.label.text()
+    assert tree.selected_features() == [tab.session.document.features[-1].id]
+
+
+# Sketches (D2963) ---------------------------------------------------------------------
+
+
+def _path_sketch(doc: Any, *points: tuple[float, float]) -> str:
+    s = Sketch()
+    ids = [s.add_point(*p) for p in points]
+    for a, b in itertools.pairwise(ids):
+        eid = s.new_id()
+        s.entities[eid] = Line(eid, a, b)
+    return add_sketch(doc, s, {"feature": "f2"})
+
+
+def test_a_rib_starts_on_the_new_sketch() -> None:
+    """It took the first sketch of the part, already used and closed, and opened red."""
+    doc, _ids = block_with_hole_and_boss()
+    line = _path_sketch(doc, (20, 0), (40, 10))
+    rib = Feature("new", "rib", "Rib 1")
+    seed_sketches(doc, rib, [])
+    assert rib.refs["sketch"] == {"feature": line}
+    used = next(f.id for f in doc.features if f.type == "sketch")
+    seed_sketches(doc, rib, [used])  # one selected in the tree comes first, also a used one
+    assert rib.refs["sketch"] == {"feature": used}
+
+
+def test_a_sweep_and_a_loft_start_with_the_free_sketches() -> None:
+    doc, _ids = block_with_hole_and_boss()
+    path = _path_sketch(doc, (0, 0), (40, 0), (40, 30))
+    outline = Sketch()
+    outline.add_circle(0, 0, 3)
+    first = add_sketch(doc, outline, {"feature": "f2"})
+    sweep = Feature("new", "sweep", "Sweep 1")
+    seed_sketches(doc, sweep, [])
+    assert sweep.refs == {"profile": {"feature": first}, "path": {"feature": path}}
+    loft = Feature("new", "loft", "Loft 1")
+    seed_sketches(doc, loft, [])
+    assert loft.refs == {}  # one outline is not enough for a loft
+    second = add_sketch(doc, outline, {"feature": "f3"})
+    seed_sketches(doc, loft, [])
+    assert loft.refs["profiles"] == [{"feature": first}, {"feature": second}]
+    other = Feature("new", "sweep", "Sweep 1")
+    seed_sketches(doc, other, [])
+    assert "profile" not in other.refs  # two could be meant, so nothing is guessed
+
+
+def test_the_sketches_of_a_sweep_count_as_used() -> None:
+    """The path stayed drawn over the finished sweep, and the next Extruded Boss took it."""
+    doc, _ids = block_with_hole_and_boss()
+    path = _path_sketch(doc, (0, 0), (40, 0))
+    assert unused_sketches(doc) == [path]
+    doc.features.append(Feature("sw", "sweep", "Sweep 1", refs={"path": {"feature": path}}))
+    assert unused_sketches(doc) == [] and sketch_users(doc)[path] == "sw"

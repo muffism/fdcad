@@ -2826,6 +2826,8 @@ class MainWindow(QMainWindow):
         tab = self.current
         if tab is None:
             return
+        if was_new and self.tree is not None:
+            self.tree.select(fid)  # so the next command starts from it (D2963)
         session = tab.session
         recent = [f for f in getattr(session, "recent_edits", []) if f != fid]
         session.recent_edits = [fid, *recent][:RECENT_EDITS]  # type: ignore[attr-defined]

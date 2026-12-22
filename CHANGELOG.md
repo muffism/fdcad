@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Commands start from what is selected. The new feature is selected after OK, a pattern or mirror takes the features selected in the tree and the face or edge selected in the view, and a rib, sweep or loft takes the sketches that are not used yet, not the first sketch of the part. The path and profiles of a sweep or loft count as used, so they hide and nest under it (D2963).
 - A new Mirror, Pattern, Rib or other feature that only waits for a pick says what to pick in the message line. It no longer opens with a red error card. A feature that is edited, or that failed, still gets the card (D2962).
 - Revolved Boss on a sketch that was still open now offers the lines of that sketch as the axis in the view. Before, no line lit up, because the lines were asked for before the sketch was rebuilt. Another sketch chosen in the panel offers its own lines (D2961).
 - Moving the mouse over the tree no longer paints the part red. The faces of the feature under the cursor show in the hover colour, see through, with their edges (D2960). The faces a Move Face helper button would add look the same.

@@ -209,6 +209,9 @@ class SpecForm(FeatureForm):
         ref = self.feature.refs.get(f.name)
         if isinstance(ref, dict) and "feature" in ref:
             box.setCurrentIndex(max(box.findData(ref["feature"]), 0))
+        elif ftype == "sketch" and not f.optional:  # the first one is hardly ever meant
+            box.setPlaceholderText(strings.CHOOSE_SKETCH)
+            box.setCurrentIndex(-1)
 
     def _activate(self, name: str) -> None:
         self.active_pick = name

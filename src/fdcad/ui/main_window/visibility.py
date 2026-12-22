@@ -14,6 +14,8 @@ from fdcad.core.document.model import Document, Feature
 
 #: Feature types that consume a sketch through ``refs.sketch``.
 SKETCH_USERS = ("extrude", "revolve")
+#: The refs that hold the sketches a feature makes its shape from.
+_SHAPE_REFS = ("sketch", "profile", "path", "profiles", "guides", "centerline")
 
 
 def sketch_of(feature: Feature) -> str | None:
@@ -24,13 +26,27 @@ def sketch_of(feature: Feature) -> str | None:
     return None
 
 
+def sketches_of(feature: Feature) -> list[str]:
+    """Ids of the features ``feature`` makes its shape from: its sketch, or the profiles,
+    the path and the guides of a sweep or a loft (also curves, such as a helix)."""
+    out: list[str] = []
+    for name in _SHAPE_REFS:
+        refs = feature.refs.get(name)
+        for ref in refs if isinstance(refs, list) else [refs]:
+            fid = ref.get("feature") if isinstance(ref, dict) else None
+            if isinstance(fid, str) and fid not in out:
+                out.append(fid)
+    return out
+
+
 def sketch_users(doc: Document) -> dict[str, str]:
     """Sketch id to the id of the first feature that uses it."""
+    sketches = {f.id for f in doc.features if f.type == "sketch"}
     out: dict[str, str] = {}
     for feature in doc.features:
-        sid = sketch_of(feature)
-        if sid is not None and sid not in out:
-            out[sid] = feature.id
+        for sid in sketches_of(feature):
+            if sid in sketches:
+                out.setdefault(sid, feature.id)
     return out
 
 
