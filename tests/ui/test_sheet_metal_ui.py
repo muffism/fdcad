@@ -516,3 +516,33 @@ def test_sheet_tools_while_the_first_sheet_values_are_open(
         assert not run()
         assert flow.folder_of(tab.session.document) is None
         assert "Base Flange" in window.status.text()
+
+
+@pytest.mark.parametrize("outside", [True, False])
+def test_flatten_fits_the_view_only_when_the_flat_part_runs_out_of_it(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    outside: bool,
+) -> None:
+    tab = _sheet_part(qtbot, window)
+    calls: list[str] = []
+    drawn: list[bool] = []
+
+    def out_of_view() -> bool:
+        flat, report = flow.flat_of(tab.session.document), tab.session.report
+        drawn.append(flat is not None and report is not None and flat.id in report.results)
+        calls.append("asked")
+        return outside
+
+    monkeypatch.setattr(tab.viewport, "part_outside_view", out_of_view, raising=False)
+    monkeypatch.setattr(tab.viewport, "fit_all", lambda: calls.append("fit"), raising=False)
+    with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
+        assert flow.toggle_flatten(window)
+    qtbot.waitUntil(lambda: "asked" in calls)
+    assert drawn == [True]
+    assert calls == (["asked", "fit"] if outside else ["asked"])
+    with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
+        assert flow.toggle_flatten(window)  # folded again: the view is left alone
+    qtbot.wait(0)
+    assert calls.count("asked") == 1

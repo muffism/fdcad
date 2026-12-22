@@ -136,7 +136,11 @@ class BodyDisplay(QObject):
                 if len(indices) == 1
                 else text.BODIES_HIDDEN.format(count=count)
             )
-            self.window.status.setText(message)
+        elif len(indices) == 1:
+            message = text.BODY_SHOWN_ONE.format(index=indices[0] + 1)
+        else:
+            message = text.BODIES_SHOWN_AGAIN.format(count=len(indices))
+        self.window.status.setText(message)
 
     def set_locked(self, tab: DocumentTab, indices: list[int], on: bool) -> None:
         """Lock or unlock the bodies at ``indices`` as one undoable step (TR269)."""

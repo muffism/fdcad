@@ -61,6 +61,19 @@ def report_text(report: RebuildReport, fid: str, filename: str, name: str) -> st
     return strings_import.IMPORTED.format(feature=name, name=filename)
 
 
+def _shows_nothing(report: RebuildReport | None) -> bool:
+    """True for a part without a body, a mesh or a curve: only planes and sketches."""
+    return report is None or (
+        report.body is None and not any(r.extras.get("reference") for r in report.results.values())
+    )
+
+
+def _fit(window: MainWindow, session: DocumentSession) -> None:
+    tab = window.current
+    if tab is not None and tab.session is session and hasattr(tab.viewport, "fit_all"):
+        tab.viewport.fit_all(remember=False)
+
+
 class ImportFlow:
     """Runs the import commands for the main window."""
 
@@ -97,7 +110,7 @@ class ImportFlow:
         session = DocumentSession(doc, None, self.window)
         session.name = path.stem
         session.opened_from = path
-        self._when_built(session, feature.id, path.name, feature.name)
+        self._when_built(session, feature.id, path.name, feature.name, fit=True)
         self.window.add_session(session)
         return session
 
@@ -142,7 +155,9 @@ class ImportFlow:
             return None
         session = tab.session
         bid, block, feature = _new_import(session.document, path, data)
-        self._when_built(session, feature.id, path.name, feature.name)
+        self._when_built(
+            session, feature.id, path.name, feature.name, fit=_shows_nothing(session.report)
+        )
         session.undo.push(AddImport(session, feature, bid, block))
         return feature.id
 
@@ -292,14 +307,19 @@ class ImportFlow:
         session.undo.push(SetParam(session, fid, "keep_bodies", text))
         return True
 
-    def _when_built(self, session: DocumentSession, fid: str, filename: str, name: str) -> None:
-        """Show the import report once the next rebuild finishes."""
+    def _when_built(
+        self, session: DocumentSession, fid: str, filename: str, name: str, fit: bool = False
+    ) -> None:
+        """Show the import report once the next rebuild finishes. ``fit``: frame what came
+        in, when the part was empty before it."""
         status = self.window.status
 
         def done(report: RebuildReport) -> None:
             if report.cancelled or fid not in report.results:
                 return
             session.rebuilt.disconnect(slot)
+            if fit:
+                QTimer.singleShot(0, lambda: _fit(self.window, session))  # once it is drawn
             text = report_text(report, fid, filename, name)
             if text:
                 # After the window's own "Rebuilt" message for this rebuild.

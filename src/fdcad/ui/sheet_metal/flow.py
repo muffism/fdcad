@@ -13,7 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
+from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 from PySide6.QtWidgets import QFileDialog, QLabel
 
 from fdcad.core.document.dependencies import BUILT_IN_COUNT
@@ -22,6 +22,7 @@ from fdcad.core.kernel import kernel_job
 from fdcad.ui import strings
 from fdcad.ui import strings_sheetmetal as text
 from fdcad.ui.body_tools.flow import new_feature
+from fdcad.ui.input.commands import BY_ID
 from fdcad.ui.sheet_metal import forms as _forms  # noqa: F401  (adds the panels)
 from fdcad.ui.strings import clause
 
@@ -698,10 +699,30 @@ def edit_parameters(window: MainWindow) -> bool:
         return False
     folder = folder_of(tab.session.document)
     if folder is None:
-        window.status.setText(text.NEEDS_SHEET.format(tool=text.TYPE_NAMES["sheet_metal"]))
+        window.status.setText(text.NEEDS_SHEET.format(tool=BY_ID["feature.sheet_metal"].label))
         return False
     folder = _ready_folder(window, text.TYPE_NAMES["sheet_metal"])
     return folder is not None and edit(window, folder.id)
+
+
+def _fit_when_flat(window: MainWindow, tab: DocumentTab) -> None:
+    """After the next rebuild fit the view if the flat part runs out of it. A flat
+    pattern is longer than the folded part; Previous View goes back."""
+    session = tab.session
+
+    def look() -> None:
+        outside = getattr(tab.viewport, "part_outside_view", None)
+        if window.current is tab and outside is not None and outside():
+            tab.viewport.fit_all()
+
+    def done(report: RebuildReport) -> None:
+        if report.cancelled:
+            return
+        session.rebuilt.disconnect(slot)
+        QTimer.singleShot(0, look)  # once it is drawn
+
+    slot: Callable[[RebuildReport], None] = done
+    session.rebuilt.connect(slot)
 
 
 def toggle_flatten(window: MainWindow) -> bool:
@@ -714,12 +735,13 @@ def toggle_flatten(window: MainWindow) -> bool:
     session = tab.session
     doc = session.document
     if not has_sheet(doc):
-        window.status.setText(text.NEEDS_SHEET.format(tool=text.TYPE_NAMES["flatten"]))
+        window.status.setText(text.NEEDS_SHEET.format(tool=BY_ID["feature.flatten"].label))
         return False
     flat = flat_of(doc)
     if flat is None:
         if _ready(window) is None:
             return False
+        _fit_when_flat(window, tab)
         add_flat_pattern(session, flattened=True)
         window.status.setText(text.FLAT_ON)
         return True
@@ -736,6 +758,8 @@ def toggle_flatten(window: MainWindow) -> bool:
     on = flat.params.get("flattened", False) is not True
     command = SetParam(session, flat.id, "flattened", on)
     command.setText(text.FLATTEN_UNDO if on else text.FOLD_UNDO)
+    if on:
+        _fit_when_flat(window, tab)
     session.undo.push(command)
     window.status.setText(text.FLAT_ON if on else text.FLAT_OFF)
     return True
@@ -753,7 +777,7 @@ def load_bend_table(window: MainWindow, path: str | None = None) -> bool:
     session = tab.session
     folder = folder_of(session.document)
     if folder is None:
-        window.status.setText(text.NEEDS_SHEET.format(tool=text.TYPE_NAMES["sheet_metal"]))
+        window.status.setText(text.NEEDS_SHEET.format(tool=BY_ID["feature.bend_table"].label))
         return False
     if path is None:
         path, _ = QFileDialog.getOpenFileName(
@@ -798,7 +822,7 @@ def load_gauge_table(window: MainWindow, path: str | None = None, gauge: str | N
     session = tab.session
     folder = folder_of(session.document)
     if folder is None:
-        window.status.setText(text.NEEDS_SHEET.format(tool=text.TYPE_NAMES["sheet_metal"]))
+        window.status.setText(text.NEEDS_SHEET.format(tool=BY_ID["feature.gauge_table"].label))
         return False
     if path is None:
         path, _ = QFileDialog.getOpenFileName(

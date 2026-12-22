@@ -174,7 +174,9 @@ CONFIG_TABLE = "Design Table"
 CONFIG_NEW_NAME = "Configuration {n}"
 CONFIG_ACTIVE = "{name} (active)"
 CONFIG_NAME_PROMPT = "Configuration name:"
-CONFIG_OVERRIDES = "{count} configured value(s)"
+CONFIG_NO_VALUES = "No configured values"
+CONFIG_ONE_VALUE = "1 configured value"
+CONFIG_VALUES = "{count} configured values"
 CONFIG_UNDO_ADD = "Add Configuration {name}"
 CONFIG_UNDO_RENAME = "Rename Configuration {name}"
 CONFIG_UNDO_DELETE = "Delete Configuration {name}"
@@ -330,3 +332,10 @@ EQ_ALLOWED_PROMPT = (
 )
 EQ_ALLOWED_PICK = "Click a global variable first, then press Allowed Values."
 EQ_ALLOWED_SET = "Allowed values of {name} set. Press OK to keep them."
+
+
+def configured_values(count: int) -> str:
+    """How many values the configurations hold, in words."""
+    if not count:
+        return CONFIG_NO_VALUES
+    return CONFIG_ONE_VALUE if count == 1 else CONFIG_VALUES.format(count=count)

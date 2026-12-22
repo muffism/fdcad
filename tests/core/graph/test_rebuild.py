@@ -161,7 +161,9 @@ def test_cycle_rule_feature_above_graph_cannot_use_driven_values() -> None:
     assert plate in problems and "above" in problems[plate] and "Twice" in problems[plate]
     report = RebuildEngine().rebuild(doc)
     assert report.results[plate].state is FeatureState.ERROR
-    assert "Move Graph 1" in report.results[plate].issues[0].message
+    said = report.results[plate].issues[0].message
+    # The place to select is above the first feature in the way and its sketch.
+    assert "select Right Plane in the feature tree and click Set Graph Position" in said
 
 
 def test_cycle_rule_set_param_on_feature_above_and_graph_body_above() -> None:

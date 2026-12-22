@@ -12,6 +12,7 @@ from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 from pytestqt.qtbot import QtBot
 
+from fdcad.ui.input.commands import ShortcutMap
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.preferences.dialog import PreferencesDialog
 from fdcad.ui.preferences.settings import Settings
@@ -364,3 +365,11 @@ def test_closing_part_ends_pending_command(qtbot: QtBot, window: MainWindow) -> 
     _open_plate(qtbot, window, hole=False)
     assert window.commands.repeat() and mode.picker.active
     mode.picker.cancel()
+
+
+def test_m_opens_measure(window: MainWindow) -> None:
+    """SHORTCUTS.md 6.2 lists M; the command had no key (D2976)."""
+    assert _keys(window, "evaluate.measure") == ["M"]
+    # Who gave M to another command keeps it there.
+    assert ShortcutMap({"sketch.line": ["M"]}).keys("evaluate.measure") == []
+    assert ShortcutMap({"sketch.line": ["M"]}).owners("M") == ["sketch.line"]

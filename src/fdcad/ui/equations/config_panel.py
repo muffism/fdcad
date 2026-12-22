@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QGridLayout,
+    QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
@@ -51,7 +51,9 @@ class ConfigurationsPanel(QWidget):
         self.message.setObjectName("configurations_message")
         self.message.setWordWrap(True)
         self.buttons: dict[str, QPushButton] = {}
-        grid = QGridLayout()
+        # Two in a row, each row on its own: in shared columns the widest text of each
+        # column set the width, and the default panel cut Show Configuration.
+        rows = QVBoxLayout()
         for i, (key, label, slot) in enumerate(
             (
                 ("add", text.CONFIG_ADD, self.add),
@@ -70,11 +72,14 @@ class ConfigurationsPanel(QWidget):
                 button.setToolTip(text.CONFIG_COLOURS_TIP)
             button.clicked.connect(lambda _c=False, slot=slot: slot())
             self.buttons[key] = button
-            grid.addWidget(button, i // 2, i % 2)
+            if i % 2 == 0:
+                row = QHBoxLayout()
+                rows.addLayout(row)
+            row.addWidget(button)
         layout = QVBoxLayout(self)
         layout.addWidget(self.list, 1)
         layout.addWidget(self.info)
-        layout.addLayout(grid)
+        layout.addLayout(rows)
         layout.addWidget(self.message)
         self._filling = False
         self.table_opener: Callable[[], object] | None = None
@@ -120,7 +125,7 @@ class ConfigurationsPanel(QWidget):
                     row.setFont(font)
                     self.list.setCurrentItem(row)
                 self.list.addItem(row)
-            self.info.setText(text.CONFIG_OVERRIDES.format(count=len(configs.kept_paths(doc))))
+            self.info.setText(text.configured_values(len(configs.kept_paths(doc))))
         self._filling = False
 
     def selected(self) -> str | None:

@@ -8,7 +8,7 @@ Where to find it: the Evaluate command tab (Measure, Rebuild and Curves groups) 
 
 **Measure** shows sizes, distances and angles of the items you click. Its small box stays open while you use other tools.
 
-1. Click **Measure** on the Evaluate tab, or choose Tools, Measure.
+1. Click **Measure** on the Evaluate tab, press M, or choose Tools, Measure.
 2. Click faces, edges or vertices in the view. Click an item again to remove it. Click empty space to clear all picks.
 3. Read the results in the box. Click Copy beside a value to copy it.
 4. Click Measure again, or close the box, to end the tool.

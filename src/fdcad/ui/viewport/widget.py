@@ -1379,7 +1379,10 @@ class ViewportWidget(QWidget):
             self._view.FitAll(look.FIT_MARGIN, update)
             return
         box = Bnd_Box()
-        items = [self._part, *self._sketches, self._preview_shape, *self._overlay]
+        references = getattr(self, "_reference_items", [])
+        items = [
+            self._part, *self._sketches, self._preview_shape, *self._overlay, *references
+        ]  # fmt: skip
         for item in items:
             if item is not None:
                 BRepBndLib.Add_s(item.Shape(), box)
@@ -1387,6 +1390,27 @@ class ViewportWidget(QWidget):
             self._view.FitAll(look.FIT_MARGIN, update)
             return
         self._view.FitAll(box, look.FIT_MARGIN, update)
+
+    def part_outside_view(self) -> bool:
+        """True when the box around the shown part is not all inside the view."""
+        if self._view is None or self._part is None:
+            return False
+        from OCP.Bnd import Bnd_Box
+        from OCP.BRepBndLib import BRepBndLib
+
+        box = Bnd_Box()
+        BRepBndLib.Add_s(self._part.Shape(), box)
+        if box.IsVoid():
+            return False
+        lo, hi = box.CornerMin(), box.CornerMax()
+        camera = self._view.Camera()
+        for x in (lo.X(), hi.X()):
+            for y in (lo.Y(), hi.Y()):
+                for z in (lo.Z(), hi.Z()):
+                    seen = camera.Project(gp_Pnt(x, y, z))  # -1 to 1 across the view
+                    if max(abs(seen.X()), abs(seen.Y())) > 1.0:
+                        return True
+        return False
 
     def _centre_on_part(self) -> None:
         """Move the view so the part's middle is in the middle, keeping zoom and direction."""
@@ -1963,6 +1987,8 @@ class ViewportWidget(QWidget):
                 _hex(self._palette.mesh_reference if meshy else self._palette.sketch_under)
             )
             item.SetWidth(look.line_width(look.REFERENCE_WIDTH, self._dpr))
+            if meshy:
+                look.shade_flat(item.Attributes())
             self._context.Display(item, 1 if meshy else AIS_WireFrame, -1, False)
             self._context.Deactivate(item)
             self._reference_items.append(item)

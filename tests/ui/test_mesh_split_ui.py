@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from pytestqt.qtbot import QtBot
 
+from fdcad.core.document.model import new_document
 from fdcad.core.features.base import FeatureState
 from fdcad.core.io.mesh_import import stl_bytes
 from fdcad.ui.main_window.new_feature import phase2_feature
@@ -16,6 +17,7 @@ from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.property_panel.forms.base import REMEMBERED
 from fdcad.ui.property_panel.forms.print_forms import ImportMeshForm, SplitForPrintForm
 from fdcad.ui.property_panel.panel import PropertyPanel
+from fdcad.ui.session import DocumentSession
 from tests.core.features.test_features import plate
 from tests.core.features.test_mesh_split import box_mesh
 from tests.ui.test_phase2_flow import _folders, plate_tab, window
@@ -325,3 +327,25 @@ def test_import_mesh_panel_repairs_and_reduces(qtbot: QtBot, panel: PropertyPane
     assert result.params["repair"] is True and result.params["reduce_percent"] == 40
     assert result.params["keep_boundary"] is True and "reduce_error" not in result.params
     panel.reject()
+
+
+@pytest.mark.parametrize("start", ["empty", "part", "mesh"])
+def test_an_import_into_an_empty_part_fits_the_view(
+    qtbot: QtBot, window: MainWindow, tmp_path: Path, start: str
+) -> None:
+    """A box of 20 mm came in as a speck in the middle of a new part's view."""
+    if start == "part":
+        tab, _ext = plate_tab(qtbot, window)
+    else:
+        session = DocumentSession(new_document(), None, window)
+        with qtbot.waitSignal(session.rebuilt, timeout=20000):
+            tab = window.add_session(session)
+    fits: list[bool] = []
+    if start == "mesh":
+        assert window.import_flow.insert(_stl(tmp_path)) is not None
+        qtbot.waitUntil(lambda: "box.stl imported" in window.status.text())
+        window.status.setText("")
+    tab.viewport.fit_all = lambda remember=True: fits.append(remember)  # type: ignore[method-assign]
+    assert window.import_flow.insert(_stl(tmp_path)) is not None
+    qtbot.waitUntil(lambda: "box.stl imported" in window.status.text())
+    assert fits == ([False] if start == "empty" else [])
