@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Opening the Node Editor no longer makes the left panel too narrow for its own tabs.
 - The Insert menu fits on the screen. The everyday features stay in it, and the others are in submenus that mostly have the names of the command tabs: Holes and Grooves, Pattern, Direct Editing, Bodies, Deform, 3D Print, Sheet Metal and Import (D2974).
 - In Equations several variables can be typed one after the other: after the value of a new one, Enter goes on to the next name. Before, that name was typed into nothing and Enter closed the dialog. The Add rows show their whole text.
 - The search box for commands also finds File, Export, STL, STEP and 3MF, the Help entries and the other menu entries it left out.

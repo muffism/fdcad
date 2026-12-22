@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtCore import QPointF, QSettings
+from PySide6.QtCore import QPointF, QSettings, Qt
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.document.model import Param, new_document
@@ -299,7 +299,6 @@ def test_zoom_and_pan(qtbot: QtBot, window: MainWindow) -> None:
 
 
 def test_delete_key_on_the_canvas(qtbot: QtBot, window: MainWindow) -> None:
-    from PySide6.QtCore import Qt
 
     part(qtbot, window)
     panel = editor(window)
@@ -495,7 +494,6 @@ def test_a_graph_row_shows_a_failed_driving_node(qtbot: QtBot) -> None:
 def test_node_title_band_is_filled_to_its_foot(qtbot: QtBot, window: MainWindow) -> None:
     """D2690: the band behind a node's title is one colour from top to foot. Its lower
     half used to be empty, so the white title stood half on the card's own colour."""
-    from PySide6.QtCore import Qt
     from PySide6.QtGui import QColor, QImage, QPainter
     from PySide6.QtWidgets import QStyleOptionGraphicsItem
 
@@ -521,7 +519,6 @@ def test_search_rows_show_title_and_category_as_two_columns(
 ) -> None:
     """D2690: a row keeps "title category" as its text and holds both for the two
     columns; the list never scrolls sideways, so the category stays in sight."""
-    from PySide6.QtCore import Qt
 
     from fdcad.ui.node_editor.search import CATEGORY_ROLE, TITLE_ROLE
 
@@ -593,3 +590,20 @@ def test_search_lists_titles_that_start_with_the_text_first(
     search = editor(window).search
     search.field.setText("set")
     assert search.visible_types()[0].startswith("set_")
+
+
+def test_the_left_panel_keeps_its_width_beside_the_editor(qtbot: QtBot, window: MainWindow) -> None:
+    """It lost 48 px, the Configurations tab was cut off, and closing did not help."""
+    from PySide6.QtWidgets import QDockWidget
+
+    part(qtbot, window)
+    window.resize(1100, 700)
+    left = window.findChild(QDockWidget, "left_panel")
+    assert left is not None
+    qtbot.wait(100)
+    before = left.width()
+    toggle = window.commands.actions["graph.editor"]
+    for _ in range(3):  # open, close, open
+        toggle.trigger()
+        qtbot.wait(50)
+        assert left.width() >= before, (left.width(), before)

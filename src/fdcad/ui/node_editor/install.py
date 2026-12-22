@@ -142,6 +142,9 @@ def show(window: MainWindow, on: bool = True) -> None:
     if on:
         panel = panel_of(window)
         first = not dock.property("sized")
+        opens = not dock.isVisible()
+        left = window.left_dock
+        left_width = left.width() if left.isVisible() else 0
         dock.setVisible(True)
         if first:
             # The first time, share the width with the 3D view: the editor took so
@@ -149,6 +152,10 @@ def show(window: MainWindow, on: bool = True) -> None:
             dock.setProperty("sized", True)
             width = max(EDITOR_MIN_WIDTH, window.width() * EDITOR_SHARE // 100)
             window.resizeDocks([dock], [width], Qt.Orientation.Horizontal)
+        if opens and left_width:
+            # The view gives up the room, not the left panel: it got too narrow for its
+            # own tabs and stayed so after the editor was closed.
+            window.resizeDocks([left], [left_width], Qt.Orientation.Horizontal)
         _follow(window)
         dock.raise_()
         panel.view.setFocus()
