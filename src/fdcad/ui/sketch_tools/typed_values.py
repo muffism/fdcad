@@ -393,8 +393,10 @@ class CanvasValues(QObject):
             return False
         shown = points_somewhere(tool, target)  # before the lock moves the cursor
         tool.locks[target] = Param(text, value)
-        if tool.cursor is not None:
-            canvas.snap = tool.track(tool.cursor)
+        if tool.aim is not None:
+            # From the mouse, not from the moved cursor: that would lose the point it
+            # is on and find another direction.
+            canvas.snap = tool.track(tool.aim)
         names = tool_text.SIZE_NAMES
         name, following = names.get(target, target), next_target(tool)
         note = tool_text.SIZE_LOCKED if following is None else tool_text.SIZE_NEXT
@@ -434,12 +436,12 @@ class CanvasValues(QObject):
         """Place the step where the preview shows it: after the last typed size (D2950),
         or Enter with no box. False when no size was typed."""
         canvas, tool = self.canvas, self.canvas.tool
-        if self.box is not None or tool is None or not tool.locks or tool.cursor is None:
+        if self.box is not None or tool is None or not tool.locks or tool.aim is None:
             return False
         if not can_place(tool):
             canvas.status_message.emit(tool_text.SIZE_DIRECTION)
             return True
-        if tool.click(tool.track(tool.cursor)):
+        if tool.click(tool.aim):
             canvas.changed()
             canvas.edit.skip_next = False  # Tab skips one shape's relations (TR231)
         # The size note is done with; say what the tool waits for now.

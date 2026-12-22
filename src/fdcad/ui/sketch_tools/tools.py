@@ -63,6 +63,9 @@ class Tool:
         self.edit = edit
         self.clicks: list[Snap] = []
         self.cursor: Snap | None = None
+        #: Where the mouse itself is: the cursor before a direction or a typed size
+        #: moved it. After a click it is the clicked point.
+        self.aim: Snap | None = None
         self.finished = False
         #: False while snapping is off (preference, or Ctrl held, T1.2.7).
         self.snapping = True
@@ -84,6 +87,7 @@ class Tool:
 
     def track(self, snap: Snap) -> Snap:
         """``hover``, then keep any typed size (T15.6). The canvas calls this."""
+        self.aim = snap
         snap = self.hover(snap)
         if self.locks:
             snap = constrain(self, snap)
@@ -97,6 +101,7 @@ class Tool:
         and with dynamic mirror on (D514) its mirror copy too.
         """
         snap = self.track(snap)
+        self.aim = snap  # the next step has no direction until the mouse moves
         self.clicks.append(snap)
         if self.ready():
             self.edit.checkpoint()

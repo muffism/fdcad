@@ -505,3 +505,28 @@ def test_typed_lengths_of_a_chain_do_not_cover_each_other(qtbot: QtBot) -> None:
     places = [canvas.to_sketch(canvas.label_at(d.id)) for d in dims]
     assert places[1][0] > 60  # beside the short side, away from the first line
     assert places[2][1] > 12  # above the third line, so it leaves the 60 free
+
+
+def test_enter_and_click_give_the_same_line_towards_a_point(qtbot: QtBot) -> None:
+    """The cursor is on a point near horizontal: Enter made the line horizontal."""
+    ends = []
+    for enter in (True, False):
+        sketch = Sketch()
+        sketch.add_point(0.0, 0.0)
+        sketch.add_point(40.0, 1.0)
+        canvas, _panel = canvas_of(qtbot, sketch)
+        canvas.set_tool("line")
+        canvas.setFocus()
+        ui_click(qtbot, canvas, (0.0, 0.0))
+        _move(qtbot, canvas, (40.0, 1.0))
+        _type(qtbot, canvas, "=30+30")
+        if enter:
+            _enter(qtbot, canvas)
+        else:
+            ui_click(qtbot, canvas, (40.0, 1.0))
+        sk = canvas.edit.sketch
+        (line,) = [e for e in sk.entities.values() if isinstance(e, Line)]
+        ends.append(sk.xy(line.p2))
+        assert "horizontal" not in [r.type for r in sk.relations]
+    assert ends[0] == pytest.approx(ends[1])
+    assert ends[0][1] == pytest.approx(60.0 / math.hypot(40.0, 1.0), abs=1e-3)
