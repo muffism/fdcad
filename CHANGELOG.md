@@ -720,6 +720,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Changed
 
+- Typing a word in a size box now says that it is not a number and how to use a variable. The message used to say only that it needs a formula.
 - Typing sizes while you draw in a sketch needs one key less: Enter after the last size places the shape at once, in the direction the preview shows. A line goes on with its next segment. A click while the size in the box is wrong no longer draws the shape without it (D2950).
 - Welcome puts the first sketch steps together, whether a part is open or not. Close Welcome dismisses the tour without creating a part (D2904).
 - When Recent Parts is empty, you can open a sample or start a lesson right on the start page (D2903).
@@ -831,6 +832,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A click while a dimension's value is wrong stays on that value. It used to open a second value box and leave the first one on the sketch. The message about a wrong value goes when the value is changed or cancelled.
 - Sketch Fillet and Sketch Chamfer on a corner that sits on the sketch origin no longer over define the sketch, and no longer say that a relation was removed when only the corner join was replaced.
 - The lengths typed along a chain of lines no longer cover each other.
 - Closing a loop of lines with typed lengths no longer over defines the sketch, and a typed last length joins the start point (D2952).

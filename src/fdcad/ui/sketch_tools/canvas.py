@@ -517,14 +517,18 @@ class SketchCanvas(QWidget):
         self._prev_cursor = None
         self.setCursor(tool_cursor(name))
         self.tool_changed.emit(name or "")
+        self._say_ready()
+        self.dimension_focus.emit()
+        self.update()
+
+    def _say_ready(self) -> None:
+        """Show what the active tool waits for in the status bar."""
         if self.tool is not None:
             self.status_message.emit(strings.SKETCH_TOOL_HINT.format(tool=self.tool.label))
         elif self.dimension_mode:
             self.status_message.emit(strings.DIMENSION_HINT)
         else:
             self.status_message.emit(strings.READY)
-        self.dimension_focus.emit()
-        self.update()
 
     def set_tool_option(self, key: str, value: object) -> None:
         """Set a tool option, as its panel field does (the panel and the canvas labels, T15.5)."""
@@ -965,7 +969,9 @@ class SketchCanvas(QWidget):
 
     def _left_press(self, event: QMouseEvent, pos: QPointF) -> None:
         """Left button: draw, pick for a dimension, select, or start a drag."""
-        self._commit_editor()
+        if not self._commit_editor():
+            self._back_to_value()
+            return
         self._close_prompt()
         if self.mirror_pick:
             self._pick_mirror_line(pos)
@@ -1751,7 +1757,9 @@ class SketchCanvas(QWidget):
         dim = self._dimension(did)
         if dim is None:
             return
-        self._commit_editor()
+        if not self._commit_editor():  # one box at a time: the wrong value comes first
+            self._back_to_value()
+            return
         if not dim.driving:
             # Reference dimensions update but cannot be typed (T1.4.4).
             self.status_message.emit(strings.DIMENSION_VALUE_TIP)
@@ -1804,6 +1812,7 @@ class SketchCanvas(QWidget):
         if self.editor is None or self._editing_dim is None:
             return True
         text = self.editor.text().strip()
+        self._clear_value_error()
         error = self.apply_dimension_text(self._editing_dim, text)
         if error:
             self.editor.setToolTip(error)
@@ -1916,10 +1925,27 @@ class SketchCanvas(QWidget):
     def _cancel_editor(self) -> None:
         """Escape or the cross: close the box; a just placed dimension goes away (T4.2.4)."""
         depth = self._new_dim_depth
+        self._clear_value_error()
         self._close_editor()
         if depth is not None:
             self.edit.rollback(depth)
             self.changed()
+
+    def _back_to_value(self) -> None:
+        """The value in the box is wrong: stay on it, so it is changed or cancelled."""
+        if self.editor is not None:
+            self.editor.setFocus()
+            self.editor.selectAll()
+
+    def _clear_value_error(self) -> None:
+        """Take a wrong value's mark and message away, before a new try or on Escape."""
+        if self.editor is None or not self.editor.property("error"):
+            return
+        self.editor.setToolTip("")
+        self.editor.setProperty("error", False)
+        self.editor.style().unpolish(self.editor)
+        self.editor.style().polish(self.editor)
+        self._say_ready()
 
     def _close_editor(self) -> None:
         if self.value_box is not None:

@@ -135,5 +135,5 @@ def test_errors(text: str, kind: Kind) -> None:
 def test_error_messages_say_what_to_do() -> None:
     with pytest.raises(ExpressionError, match=r"Unknown unit 'furlongs'\. Use mm"):
         evaluate("20 furlongs", L, MM)
-    with pytest.raises(ExpressionError, match="Start the value with ="):
+    with pytest.raises(ExpressionError, match=r"is not a number.*start with ="):
         evaluate("Width", L, MM, VARS)
