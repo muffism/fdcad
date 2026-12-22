@@ -19,6 +19,10 @@ on:
 permissions:
   contents: write
 
+env:
+  # Prints the native stack when Python crashes while closing, after the tests (IDEAS 88).
+  PYTHONFAULTHANDLER: "1"
+
 jobs:
   build-windows:
     runs-on: windows-latest
