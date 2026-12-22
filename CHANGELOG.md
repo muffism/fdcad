@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A part whose first solid fails no longer disappears: it stays in the view as a faint shape, with the reason in a bar above it. A value used above the node graph that sets it is the usual case, and its message now says which feature to select for Set Graph Position (D2975).
 - A Sheet Metal tool that cannot start, such as Flatten in a part without a sheet, leaves the open sketch open and says why. It closed the sketch first. Going to another part while drawing the sketch of a Base Flange no longer starts the flange in that other part, and a tool started while a plane is asked for ends that question.
 - Opening the Node Editor no longer makes the left panel too narrow for its own tabs.
 - The Insert menu fits on the screen. The everyday features stay in it, and the others are in submenus that mostly have the names of the command tabs: Holes and Grooves, Pattern, Direct Editing, Bodies, Deform, 3D Print, Sheet Metal and Import (D2974).

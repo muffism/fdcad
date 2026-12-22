@@ -123,7 +123,7 @@ The graph has a position in the feature tree. It runs after that feature, and it
 
 The cycle rule:
 
-- A feature at or above the graph's position must not use a value that the graph sets. If it does, that feature shows an error that names both and says to move the graph.
+- A feature at or above the graph's position must not use a value that the graph sets. If it does, that feature shows an error that names both, the feature to select and **Set Graph Position**. When nothing of the part builds any more, the part stays in the view as a faint shape until this is fixed.
 - A feature made by Add as Feature must be below its graph.
 
 Tips:
@@ -134,7 +134,7 @@ Tips:
 
 Common errors:
 
-- "Select a feature in the feature tree first.": select a row in the tree before Set Graph Position.
+- "Select a feature in the feature tree first.": select the row the graph should run after, then click Set Graph Position again.
 
 ## Add as Feature
 

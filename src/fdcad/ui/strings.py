@@ -303,6 +303,8 @@ OPEN_FAILED = "Could not open {name}: {reason}"
 OPEN_FAILED_SYSTEM = (
     "Could not open {name}: {reason}. Check that the file exists and that you can read it."
 )
+#: Nothing of the part builds any more (D2975); {reason} is the failed feature's message.
+LAST_GOOD_BAR = "{reason} Until then the part is empty. The faint shape shows it as it was."
 #: A sketch whose copies of part edges are out of date (D2945).
 STALE_LINKS_ONE = (
     "{name} no longer follows the part. The part edges it was placed from have moved, and "

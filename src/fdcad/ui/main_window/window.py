@@ -65,7 +65,7 @@ from fdcad.ui import strings, strings_a11y, strings_extra
 from fdcad.ui import strings_feedback as feedback
 from fdcad.ui import strings_phase3 as text3
 from fdcad.ui.errors.message import show_error
-from fdcad.ui.main_window import stale_links
+from fdcad.ui.main_window import last_good, stale_links
 from fdcad.ui.main_window.actions import PART_REQUIRED, CommandActions
 from fdcad.ui.main_window.phase4_features import PHASE4_INSERTS
 from fdcad.ui.main_window.view_bar import DISPLAY_STYLES
@@ -246,6 +246,9 @@ class DocumentTab(QWidget):
 
         self.session = session
         self.rebuilt_index = session.undo.index()
+        #: The part from the last rebuild that made a body, and whether it is shown (D2975).
+        self.last_good: Any = None
+        self.last_good_shown = False
         self.autosaver: Autosaver = Autosaver()
         self.selection: list[Any] = []  # picked faces, edges and vertices (TopoDS_Shape)
         #: Sketch of the feature open in the panel, kept visible under the preview.
@@ -1722,6 +1725,7 @@ class MainWindow(QMainWindow):
         if not preview:
             tab.rebuilt_index = tab.session.undo.index()
             stale_links.show(self, tab)  # D2945
+            last_good.show(tab, report)  # D2975
         if tab is not self.current:
             return
         count = report.body_count
