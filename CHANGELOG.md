@@ -829,6 +829,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Picks of a cancelled command no longer go into the next one, and Fillet and Chamfer always open with their usual type. The last sizes are still remembered (D2944).
 - Messages, pick lists and tooltips no longer show the names FDCAD stores inside a file, such as `f6/side/e13`. They say what is meant, for example "a face of Extrude 1" or "line 4". The answer of Check Walls is also scrolled into sight (D2941).
 - A fillet or chamfer on an edge no longer warns that the edge is far from where it was picked when only a size changed and the edge moved along with its own wall (D2942).
 - Picks stay in the chosen face set of a face fillet, a full round and a face to face chamfer until you choose another set, in the list, with a click in the other set or with a right click in the view. A face can no longer be put in two sets (D2940).

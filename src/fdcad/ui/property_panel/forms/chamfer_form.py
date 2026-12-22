@@ -56,7 +56,7 @@ TAB_OF = {
 class ChamferForm(FeatureForm):
     """Edits a chamfer."""
 
-    remembered_keys = ("chamfer_type", "method", "distance", "distance2", "angle", "equal")
+    remembered_keys = ("distance", "distance2", "angle")  # sizes, not the kind (D2944)
     first_param = "distance"
     preview_mode = "full"
 

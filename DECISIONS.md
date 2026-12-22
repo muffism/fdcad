@@ -4366,3 +4366,7 @@ Reason: The edge lies in that face and must move with it. A piece that took over
 D2941: Stored names never reach the user (2026-12-22, user test finding 10). The names of faces, edges and vertices (`f6/side/e10`) stay in files, in references and in the highlights of an issue. Before a report or a preview reaches the UI, every such name in its messages is put into words by `core/naming/plain.py`: "a face of Extrude 1", or "an edge of Extrude 1 and Cut 1" for an edge between faces of both. Pick lists and Check Walls use the same words. Sketch items are called by their number, "line 4" for `e4`, the same number everywhere.
 Status: Default
 Reason: The words are made in one place, at the border to the UI, so the many core messages keep the exact name for tests and logs and a new message cannot forget it.
+
+D2944: What a command leaves for the next one (2026-12-22, user test finding 12, changes D213 item 6 and D216 item 6). (1) Cancel clears the selection in the view, also for the reference geometry panel. What the user selects before a command still goes into it. (2) Fillet remembers the radius and the transition, Chamfer the distances and the angle, for the next new one in the session, as PHASE2_SPEC P2.4 item 1 asks. They no longer remember the type, the method, Multiple radius and equal distances. Who wants the type kept too can choose Last used under New ones start with (D947).
+Status: Default
+Reason: A size is often used again, but a panel that opens as Full Round refuses the edges the user clicks, and does not say why.

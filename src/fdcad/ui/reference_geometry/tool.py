@@ -177,7 +177,7 @@ class ReferenceTool(QObject):
         panel.view_direction = lambda: view_direction(tab.viewport)
         panel.changed.connect(lambda _f: self._timer.start())
         panel.accepted.connect(self.accept)
-        panel.rejected.connect(self.close)
+        panel.rejected.connect(self.cancel)
         self.panel, self.tab, self.is_new = panel, tab, is_new
         self._last_pick = None
         viewport = tab.viewport
@@ -266,6 +266,15 @@ class ReferenceTool(QObject):
         else:
             session.undo.push(ReplaceFeature(session, feature))
         self.close()
+
+    def cancel(self) -> None:
+        """Close the panel and forget its picks, so the next command does not take them
+        (D2944)."""
+        tab = self.tab
+        self.close()
+        clear = getattr(tab.viewport, "clear_selection", None) if tab is not None else None
+        if clear is not None:
+            clear()
 
     def close(self) -> None:
         """Close the panel without changing the document."""

@@ -2790,6 +2790,11 @@ class MainWindow(QMainWindow):
                     hide()
 
     def _axis_picked(self, entity_id: str) -> None:
+        shown = self.current
+        if self.panel is not None and not self.panel.accepted and shown is not None:
+            clear = getattr(shown.viewport, "clear_selection", None)
+            if clear is not None:
+                clear()  # the picks of a cancelled command are not for the next one (D2944)
         """A sketch line clicked in the view becomes the revolve axis."""
         if self.panel is not None and self.panel.is_editing:
             self.panel.set_axis(entity_id)

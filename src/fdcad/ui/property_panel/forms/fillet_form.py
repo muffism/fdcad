@@ -260,7 +260,7 @@ def _row_shown(widget: QWidget) -> bool:
 class FilletForm(FeatureForm):
     """Edits a fillet."""
 
-    remembered_keys = ("fillet_type", "radius", "multiple_radius", "transition")
+    remembered_keys = ("radius", "transition")  # sizes, not the kind of fillet (D2944)
     first_param = "radius"
     preview_mode = "full"  # remembered for the session, like the other settings
     _row_edges: list[str] | None = None  # edge names the radius rows were made for
