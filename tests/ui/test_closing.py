@@ -13,7 +13,7 @@ import pytest
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.rebuild.engine import RebuildEngine, RebuildReport
-from fdcad.ui import closing
+from fdcad.ui import closing, strings
 from fdcad.ui.main_window.window import MainWindow
 from tests.ui.sweep_support import close_window, idle, install_dialogs, make_window, open_part
 
@@ -67,6 +67,7 @@ def test_a_part_closed_in_a_long_rebuild_keeps_what_the_rebuild_uses(
         assert time.monotonic() - start < 5.0  # it waited 10 s, with the window frozen
         assert window.tabs.count() == count - 1
         assert not window.feedback.running("rebuild")
+        assert window.status.text() == strings.READY  # not the step it was at
         assert closing.left() == 1
         assert note.exists() and len(session.engine.cache) == cached
     finally:

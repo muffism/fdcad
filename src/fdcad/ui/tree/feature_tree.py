@@ -638,9 +638,10 @@ class FeatureTree(QTreeWidget):
         built_in_rows = [f.id for f in display_order(doc.features) if f.id in _BUILT_IN]
         bar_after = built_in_rows[-1] if place in _BUILT_IN and built_in_rows else place
         warned_parents = problems.warned_parents(doc, report) if report is not None else set()
+        all_users = visibility.sketch_users(doc)
         users = {
             sid: uid
-            for sid, uid in visibility.sketch_users(doc).items()
+            for sid, uid in all_users.items()
             if sid in ids[:cut] and uid in ids[:cut] and ids.index(sid) < ids.index(uid)
         }
         if self.flat:
@@ -697,7 +698,7 @@ class FeatureTree(QTreeWidget):
                 item.setToolTip(0, f"{item.toolTip(0)}\n{note}" if item.toolTip(0) else note)
             if feature.id not in _BUILT_IN or feature.type == "plane":
                 item.setFlags(item.flags() | Qt.ItemFlag.ItemIsEditable)  # planes too (T9.5)
-            shared = visibility.shared_sketch(doc, feature)
+            shared = visibility.shared_sketch(doc, feature, all_users)
             if shared is not None:
                 item.addChild(_link_row(shared))  # a shared sketch (T5.3.5)
             if feature.id in users:

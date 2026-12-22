@@ -34,10 +34,17 @@ def sketch_users(doc: Document) -> dict[str, str]:
     return out
 
 
-def shared_sketch(doc: Document, feature: Feature) -> Feature | None:
-    """The sketch ``feature`` uses when an earlier feature uses it too (T5.3.5), else None."""
+def shared_sketch(
+    doc: Document, feature: Feature, users: dict[str, str] | None = None
+) -> Feature | None:
+    """The sketch ``feature`` uses when an earlier feature uses it too (T5.3.5), else None.
+    ``users`` is ``sketch_users(doc)``, for a caller that asks about every feature."""
     sid = sketch_of(feature)
-    if sid is None or sketch_users(doc).get(sid) in (None, feature.id):
+    if sid is None:
+        return None
+    if users is None:
+        users = sketch_users(doc)
+    if users.get(sid) in (None, feature.id):
         return None
     try:
         return doc.feature(sid)

@@ -32,8 +32,11 @@ def stored(doc: Document) -> dict[str, str]:
 def folders_of(doc: Document, named: NamedShape | None) -> list[str | None]:
     """The folder of every body of ``named`` in Solid Bodies order, None for none."""
     from fdcad.core.body_visibility import body_names
+    from fdcad.core.features.solids import solids
 
     marks = stored(doc)
+    if not marks:  # going through the names of all faces takes a while (D2988)
+        return [None] * (len(solids(named.shape)) if named is not None else 0)
     return [
         next((marks[n] for n in sorted(names) if n in marks), None) for names in body_names(named)
     ]

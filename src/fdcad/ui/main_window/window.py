@@ -2325,6 +2325,7 @@ class MainWindow(QMainWindow):
         self.section_tool.states.pop(id(tab), None)
         if tab.session.is_rebuilding:
             self.feedback.end("rebuild")  # its own end is not heard any more
+            self.status.setText(strings.READY)
         # Free shapes and undo history (PLAN 11.4 item 6, D633), when its rebuild has
         # stopped: that can take as long as the feature it is in (D2984).
         closing.release(tab.session)

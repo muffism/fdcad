@@ -94,6 +94,8 @@ class GuardedUndoStack(QUndoStack):
 #: A saved part whose last rebuild took longer than this (seconds) opens without one when
 #: no stored results would make it quick (D1106).
 SLOW_OPEN_SECONDS = 30.0
+#: Seconds a write to the shape cache waits, so the window shows the part first (D2988).
+STORE_DELAY = 0.5
 #: The name of a new part that has no file yet (D2682 numbers the second and later).
 UNTITLED = "Untitled"
 
@@ -405,6 +407,9 @@ class DocumentSession(QObject):
         #: Warnings the user chose to keep this session: (feature id, issue code).
         self.dismissed: set[tuple[str, str]] = set()
         self._jobs: set[_RebuildJob] = set()  # kept alive until their signal arrives
+        #: What the last write to the shape cache was of: its key and the part's shape.
+        self._stored: tuple[str, Any] = ("", None)
+        self._cache_hurry: list[threading.Event] = []  # set to write without the delay
         self._pool = QThreadPool.globalInstance()
         #: Pause Rebuilds (TR276, D835): edits are collected until Rebuild.
         self.paused = False
@@ -576,15 +581,38 @@ class DocumentSession(QObject):
         # The shape cache is written in the background: kernel writes never run on
         # the UI thread (CLAUDE.md section 5 item 2, audit D3 item 2, D723).
         key, body = disk.document_key(self.document), report.body
+        shape = body.shape if body is not None else None
+        was_key, was_shape = self._stored
+        if (
+            shape is not None
+            and key == was_key
+            and shape.IsSame(was_shape)
+            and (disk.cache_dir() / f"{key}.json").is_file()
+        ):
+            return  # an undo back to the saved part: it is there already (D2988)
+        self._stored = (key, shape)
         results = dict(report.results)  # each feature's result too (D1097)
-        self.wait_cache()
-        self._cache_job = threading.Thread(
-            target=disk.store, args=(key, body, states, results), daemon=True
-        )
+        before, hurry = getattr(self, "_cache_job", None), threading.Event()
+
+        def work() -> None:
+            if before is not None:
+                before.join()
+            # Naming the faces of 300 features takes seconds and wants Python's lock
+            # all the time, so the window draws the new part first (D2988).
+            hurry.wait(STORE_DELAY)
+            disk.store(key, body, states, results)
+
+        self._cache_hurry.append(hurry)
+        self._cache_job = threading.Thread(target=work, daemon=True)
         self._cache_job.start()
+
+    def _hurry_cache(self) -> None:
+        while self._cache_hurry:
+            self._cache_hurry.pop().set()
 
     def wait_cache(self, timeout: float | None = None) -> None:
         """Wait for a shape cache write started by ``save`` (tests, closing)."""
+        self._hurry_cache()
         job = getattr(self, "_cache_job", None)
         if job is not None:
             job.join(timeout)
@@ -793,6 +821,7 @@ class DocumentSession(QObject):
         self.engine.cache.clear()
         self.report = None
         self.previous_report = None
+        self._stored = ("", None)
         self.setParent(None)
 
     @property
@@ -805,6 +834,7 @@ class DocumentSession(QObject):
 
     def wait_own(self, timeout_ms: int) -> bool:
         """Block until this part's own work is done; another part's may go on."""
+        self._hurry_cache()
         end = time.monotonic() + timeout_ms / 1000
         with ui_turns().hold():  # as in ``wait``
             while self.is_working and time.monotonic() < end:
@@ -880,6 +910,7 @@ class DocumentSession(QObject):
             if self.report is not None and self.report is not report:
                 self.previous_report = self.report
             self.report = report
+            store = False
             if (
                 not report.cancelled
                 and self.path is not None
@@ -891,8 +922,10 @@ class DocumentSession(QObject):
                 # store it, so opening the file again shows it at once. Only Save
                 # stored it, so a part opened and closed unchanged rebuilt in full
                 # every time (51 s for a bike frame, D1091).
-                self._store_cache(report)
+                store = True
             self.rebuilt.emit(report)
+            if store and self.report is report:
+                self._store_cache(report)
 
     def wait(self, timeout_ms: int = 30000) -> bool:
         """Block until background work is done (for tests and shutdown)."""
