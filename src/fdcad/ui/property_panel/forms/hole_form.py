@@ -1011,6 +1011,9 @@ class HoleForm(SpecForm):
         if plane is None:
             return False
         u, v, _h = plane.to_2d(*point)
+        near = float(values.get("diameter") or 0.0) / 4
+        if any(math.dist((u, v), p) < near for p in self.own_points):
+            return True  # a double click, not a second hole in the same place
         self.own_points.append((u, v))
         self._fill_table()
         self._changed()
