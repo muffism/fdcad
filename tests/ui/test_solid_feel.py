@@ -358,3 +358,6 @@ def test_plain_scales_of_a_sweep_have_no_label(qtbot: QtBot, window: MainWindow)
     shown = [label.param for label in feature_labels(window.panel, geometry)]
     assert shown == ["diameter", "scale_end"]
     window.panel.reject()
+    window.commands.actions["feature.loft"].trigger()  # a bare 4 beside every loft
+    assert feature_labels(window.panel, geometry) == []
+    window.panel.reject()

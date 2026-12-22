@@ -83,6 +83,7 @@ QUIET_AT = {
     "scale_end": 1.0,
     "show_section": 0.0,
     "fit_tolerance": 0.0,
+    "sections": 4.0,  # Loft: only counts with a centerline
 }
 
 

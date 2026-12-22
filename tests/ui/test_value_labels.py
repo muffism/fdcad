@@ -22,6 +22,7 @@ from fdcad.ui.session import DocumentSession
 from fdcad.ui.viewport.handles import boxes_overlap, label_box, spread_labels
 from fdcad.ui.viewport.preview import FeaturePreview, PreviewData
 from fdcad.ui.viewport.value_labels import (
+    _quiet,
     feature_labels,
     label_text,
     starts_typing,
@@ -99,7 +100,9 @@ def test_every_value_of_every_panel_gets_a_label(qtbot: QtBot, ftype: str) -> No
         assert fields, f"{ftype} shows no value to type"
     geometry = PreviewGeometry(None, anchor=(1.0, 2.0, 3.0))
     labels = feature_labels(panel, geometry)
-    assert [label.param for label in labels] == list(fields)
+    # Fields that say nothing while they keep their plain value have no label (D816).
+    loud = [name for name, field in fields.items() if not _quiet(name, field)]
+    assert [label.param for label in labels] == loud
     for label in labels:
         assert label.point == (1.0, 2.0, 3.0)
         assert label.text == label_text(fields[label.param])

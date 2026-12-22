@@ -839,7 +839,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Escape drops the selection also with the cursor in a second view, and right after the second view is closed.
 - A pattern whose copies are all skipped no longer colours the whole part in its preview.
 - OK pressed at once after a pick takes that pick. It could still say that something must be picked, because the preview begun before the pick came back late.
-- A scale of 1, a twist of 0 and other plain values of a sweep no longer have a label in the view.
+- A scale of 1, a twist of 0 and other plain values of a sweep or loft no longer have a label in the view.
 - The old size labels of a feature are hidden while its panel is open, and the depth label of a mid plane extrude is at the end of the solid.
 - Hole, Rib, Dome, Wrap, thread and many other features have the icon of their command in the tree, not a plain cube.
 - A double click with the Hole Tool makes one hole, not two at the same place.
