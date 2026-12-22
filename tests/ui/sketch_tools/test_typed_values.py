@@ -423,3 +423,38 @@ def test_the_last_typed_size_places_every_shape(
     assert min(ys) < -1.0  # on the side of the cursor
     canvas.undo()  # the shape and its sizes are one step
     assert not [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Line)]
+
+
+@pytest.mark.parametrize("corner", [(9.0, 9.0), (-9.0, 9.0), (9.0, -9.0), (-9.0, -9.0)])
+def test_typed_sizes_of_a_rectangle_stand_outside_it(
+    qtbot: QtBot, corner: tuple[float, float]
+) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("corner_rectangle")
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _move(qtbot, canvas, corner)
+    for size in ("40", "30"):
+        _type(qtbot, canvas, size)
+        _enter(qtbot, canvas)
+    sk = canvas.edit.sketch
+    ends = [sk.xy(p) for e in sk.entities.values() if isinstance(e, Line) for p in (e.p1, e.p2)]
+    xs, ys = [x for x, _y in ends], [y for _x, y in ends]
+    for dim in sk.dimensions:
+        x, y = canvas.to_sketch(canvas.label_at(dim.id))
+        assert not (min(xs) < x < max(xs) and min(ys) < y < max(ys))
+        assert math.dist((x, y), (sum(xs) / len(xs), sum(ys) / len(ys))) < 40
+
+
+def test_a_typed_slot_length_stands_clear_of_the_slot(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("slot")
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _move(qtbot, canvas, (10.0, 0.0))
+    for size in ("40", "20"):
+        _type(qtbot, canvas, size)
+        _enter(qtbot, canvas)
+    length = next(d for d in canvas.edit.sketch.dimensions if d.type == "distance")
+    x, y = canvas.to_sketch(canvas.label_at(length.id))
+    assert x == pytest.approx(20.0, abs=0.1) and y == pytest.approx(-16.0, abs=0.1)

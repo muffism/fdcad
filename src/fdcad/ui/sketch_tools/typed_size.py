@@ -18,7 +18,7 @@ import math
 from typing import Any
 
 from fdcad.core.document.model import Param
-from fdcad.core.sketch.model import Arc, Line
+from fdcad.core.sketch.model import Arc, Line, entity_points
 from fdcad.ui.sketch_tools.geometry import Vec, dist
 from fdcad.ui.sketch_tools.inference import Snap
 
@@ -199,6 +199,37 @@ def dimensions(tool: Any) -> list[tuple[str, list[str], Param]]:
     return out
 
 
+#: The dimension line of a side stands this many pick distances outside the shape.
+_LABEL_GAP = 2.4
+
+
+def label_place(tool: Any, dtype: str, ids: list[str]) -> Vec | None:
+    """Where the text of a typed size goes so it stays outside the shape: beside a
+    rectangle's side, or below a slot. None leaves it to the automatic place."""
+    sk = tool.edit.sketch
+    line = sk.entities.get(ids[0])
+    if dtype != "distance" or tool.name in LINES or not isinstance(line, Line):
+        return None
+    others = [sk.entities[i] for i in tool.drawn if i != line.id]
+    corners = [sk.xy(p) for other in others for p in entity_points(other)]
+    a, b = sk.xy(line.p1), sk.xy(line.p2)
+    length = dist(a, b)
+    if not corners or length < 1e-12:
+        return None
+    nx, ny = -(b[1] - a[1]) / length, (b[0] - a[0]) / length
+    sides = [(x - a[0]) * nx + (y - a[1]) * ny for x, y in corners]
+    low, high = min(sides), max(sides)
+    # The shape lies between ``low`` and ``high`` across the line: go past the near end.
+    out = low - _reach(tool) if high > -low else high + _reach(tool)
+    if tool.name == "slot":  # its line runs through the middle
+        out = -(tool.locks["width"].value / 2 if "width" in tool.locks else high) - _reach(tool)
+    return (a[0] + b[0]) / 2 + nx * out, (a[1] + b[1]) / 2 + ny * out
+
+
+def _reach(tool: Any) -> float:
+    return float(tool.tolerance) * _LABEL_GAP
+
+
 def add_dimensions(tool: Any) -> list[str]:
     """Add the dimensions of the locked sizes to the sketch. The caller checkpoints.
 
@@ -209,7 +240,10 @@ def add_dimensions(tool: Any) -> list[str]:
     failed = made_reference = 0
     for dtype, ids, param in dimensions(tool):
         try:
-            dim = tool.edit.add_dimension(dtype, ids, Param(param.expr, param.value))
+            place = label_place(tool, dtype, ids)
+            dim = tool.edit.add_dimension(
+                dtype, ids, Param(param.expr, param.value), place, keep_label=place is not None
+            )
         except (KeyError, TypeError, ValueError, ZeroDivisionError):
             failed += 1
             continue
