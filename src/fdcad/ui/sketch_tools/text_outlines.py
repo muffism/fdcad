@@ -18,6 +18,7 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF, QTran
 from fdcad.core.kernel import kernel_job
 from fdcad.core.sketch.model import Sketch
 from fdcad.core.sketch.text_outline import followed, outline_key
+from fdcad.ui import strings
 from fdcad.ui.background import start_job
 from fdcad.ui.sketch_tools import tool_text
 
@@ -111,11 +112,14 @@ class TextOutlines(QObject):
     def _done(self, found: dict[str, tuple[str, QPainterPath | str]]) -> None:
         self._job = None
         first = not self.shown
+        lost = any(path is None for _key, path in self.shown.values())
         for tid, (key, result) in found.items():
             failed = isinstance(result, str)
             self.shown[tid] = (key, None if failed else result)  # type: ignore[assignment]
             if failed:
                 self.canvas.status_message.emit(tool_text.TEXT_FAILED.format(id=tid, why=result))
+        if lost and all(path is not None for _key, path in self.shown.values()):
+            self.canvas.status_message.emit(strings.READY)  # the message is out of date
         if first:
             self.canvas.text_arrived()
         self.canvas.update()  # painting asks for what changed meanwhile

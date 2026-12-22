@@ -56,5 +56,5 @@ def test_the_key_follows_the_text_and_its_curve() -> None:
 
 def test_text_that_cannot_be_laid_out_says_why() -> None:
     t = SketchText("t1", "A", curve="gone")
-    with pytest.raises(TextError, match="follow"):
+    with pytest.raises(TextError, match="was deleted"):
         outline_loops(Sketch(texts=[t]), t)

@@ -9,6 +9,7 @@ from pytestqt.qtbot import QtBot
 
 from fdcad.core.sketch.model import Line, Sketch
 from fdcad.core.sketch.text import SketchText
+from fdcad.ui import strings
 from fdcad.ui.sketch_tools.canvas import SketchCanvas
 from tests.ui.sketch_tools.p2_helpers import canvas_of, pos
 
@@ -78,6 +79,23 @@ def test_a_changed_text_or_curve_is_drawn_again(qtbot: QtBot) -> None:
     assert canvas.text_outlines.bounds() == before
 
 
+def test_the_message_goes_when_the_deleted_curve_comes_back(qtbot: QtBot) -> None:
+    sketch = Sketch()
+    line = sketch.add_line(0, 0, 40, 0)
+    sketch.texts = [SketchText("t1", "I", height=10.0, curve=line)]
+    canvas, _panel = canvas_of(qtbot, sketch)
+    _wait(qtbot, canvas)
+    notes: list[str] = []
+    canvas.status_message.connect(notes.append)
+    canvas.selection = [line]
+    canvas.delete_selection()
+    _wait(qtbot, canvas)
+    assert "was deleted" in notes[-1]
+    canvas.undo()
+    _wait(qtbot, canvas)
+    assert notes[-1] == strings.READY
+
+
 def test_a_failed_text_gives_a_message_once_and_the_rest_still_shows(qtbot: QtBot) -> None:
     sketch = _text(x=10.0)
     sketch.texts.append(SketchText("t2", "A", curve="gone"))
@@ -87,7 +105,7 @@ def test_a_failed_text_gives_a_message_once_and_the_rest_still_shows(qtbot: QtBo
     _wait(qtbot, canvas)
     canvas.grab()
     canvas.grab()
-    assert [n for n in notes if "t2" in n and "follow" in n] == notes
+    assert [n for n in notes if "t2" in n and "was deleted" in n] == notes
     assert len(notes) == 1
     assert canvas.text_outlines.shown["t2"][1] is None
     assert _ink(canvas, _left_edge(canvas))
