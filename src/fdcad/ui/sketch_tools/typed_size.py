@@ -277,7 +277,8 @@ def label_place(tool: Any, dtype: str, ids: list[str]) -> Vec | None:
         return None
     nx, ny = -(b[1] - a[1]) / length, (b[0] - a[0]) / length
     sides = [(x - a[0]) * nx + (y - a[1]) * ny for x, y in corners]
-    low, high = min(sides), max(sides)
+    # With its own side counted: rounded corners keep the others short of it.
+    low, high = min(0.0, *sides), max(0.0, *sides)
     # The shape lies between ``low`` and ``high`` across the line: go past the near end.
     out = low - _reach(tool) if high > -low else high + _reach(tool)
     if tool.name == "slot":  # its line runs through the middle

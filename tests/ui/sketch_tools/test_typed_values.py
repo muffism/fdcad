@@ -569,9 +569,10 @@ def test_typed_sizes_of_a_rounded_rectangle_are_its_outside(qtbot: QtBot, name: 
     xs = [p.x for p in sk.entities.values() if isinstance(p, Point)]
     ys = [p.y for p in sk.entities.values() if isinstance(p, Point)]
     x, y = canvas.to_sketch(canvas.label_at(driving["40"].id))
-    assert min(xs) < x < max(xs) and not min(ys) <= y <= max(ys)
+    gap = 20.0 / canvas.scale  # as far as on a plain rectangle: clear of the side
+    assert min(xs) < x < max(xs) and not min(ys) - gap <= y <= max(ys) + gap
     x, y = canvas.to_sketch(canvas.label_at(driving["20"].id))
-    assert min(ys) < y < max(ys) and not min(xs) <= x <= max(xs)
+    assert min(ys) < y < max(ys) and not min(xs) - gap <= x <= max(xs) + gap
     # The panel shows the same sizes.
     fields = panel.findChild(QWidget, "shape_values").fields
     assert (fields["width"].text(), fields["height"].text()) == ("40mm", "20mm")
