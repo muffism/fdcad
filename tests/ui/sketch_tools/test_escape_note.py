@@ -64,3 +64,24 @@ def test_the_note_of_a_typed_size_goes_after_the_click_that_places_it(qtbot: QtB
     ui_click(qtbot, canvas, (10.0, 12.0))
     assert canvas.tool is not None and not canvas.tool.busy
     assert notes[-1] == first
+
+
+@pytest.mark.parametrize("enter", [True, False])
+def test_a_note_about_a_removed_relation_stays(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, enter: bool
+) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    notes: list[str] = []
+    canvas.status_message.connect(notes.append)
+    canvas.set_tool("circle")
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    monkeypatch.setattr(canvas.edit, "replace_weak", lambda: "Removed horizontal on e4.")
+    qtbot.keyClicks(canvas, "9")
+    assert canvas.values.box is not None
+    if enter:
+        qtbot.keyClick(canvas.values.box.edit, Qt.Key.Key_Return)
+    else:
+        ui_click(qtbot, canvas, (10.0, 12.0))
+    assert canvas.edit.sketch.dimensions
+    assert notes[-1] == "Removed horizontal on e4."
