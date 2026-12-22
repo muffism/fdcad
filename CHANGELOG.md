@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Escape drops the selection also with the cursor in a second view, and right after the second view is closed.
 - A pattern whose copies are all skipped no longer colours the whole part in its preview.
 - OK pressed at once after a pick takes that pick. It could still say that something must be picked, because the preview begun before the pick came back late.
 - A scale of 1, a twist of 0 and other plain values of a sweep no longer have a label in the view.

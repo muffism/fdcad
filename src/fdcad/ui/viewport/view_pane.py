@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QEvent, QPointF, Qt, Signal
 from PySide6.QtGui import (
+    QKeyEvent,
     QMouseEvent,
     QPaintEngine,
     QPaintEvent,
@@ -107,6 +108,14 @@ class ViewPane(QWidget):
         """Follow the pane's size."""
         super().resizeEvent(event)
         self._sync_size()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
+        """Escape does here what it does in the main view (D2968)."""
+        if event.key() == Qt.Key.Key_Escape:
+            self.main.escape_pressed.emit()
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     def close_view(self) -> None:
         """Remove the kernel view from the viewer (the pane is going away)."""

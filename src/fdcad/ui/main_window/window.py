@@ -339,6 +339,8 @@ class DocumentTab(QWidget):
             return False
         cells = split.cells(layout)
         starts = split.start_views(layout)
+        if any(pane.hasFocus() for pane in self.panes):
+            self.viewport.setFocus()  # keys such as Escape went nowhere after the pane left
         for pane in self.panes:
             self.view_grid.removeWidget(pane)
             pane.close_view()
