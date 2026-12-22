@@ -8,6 +8,7 @@ from PySide6.QtCore import QEvent, QObject
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
+from fdcad.ui.main_window.status_bar import StillLabel
 from tests.ui.sweep_support import close_window, make_window
 
 
@@ -49,3 +50,12 @@ def test_status_texts_do_not_lay_the_window_out(qtbot: QtBot, tmp_path: Path) ->
     # coordinates give room back once, when they get much shorter.
     assert requests.count <= 2
     assert shown and fits and beside and gone
+
+
+def test_the_first_text_has_its_room(qtbot: QtBot) -> None:
+    """Without a style sheet to come, the label was 0 high until its text changed."""
+    for fills in (True, False):
+        label = StillLabel("Ready", fills)
+        qtbot.addWidget(label.place)
+        assert label.place.height() >= label.sizeHint().height() > 0
+        assert fills or label.place.width() >= label.sizeHint().width()

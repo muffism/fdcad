@@ -34,6 +34,7 @@ class StillLabel(QLabel):
         super().__init__(text)
         #: What to add to the status bar.
         self.place = _Place(self, fills)
+        self.place.fit()  # the first text needs its room too
 
     def setText(self, text: str) -> None:  # noqa: N802  (Qt override)
         """Show ``text`` in the room there is, or in more when it needs more."""
