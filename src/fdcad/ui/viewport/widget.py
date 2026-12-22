@@ -313,6 +313,10 @@ class ViewportWidget(QWidget):
         self.setMinimumSize(200, 150)
 
         self._driver = OpenGl_GraphicDriver(Aspect_DisplayConnection())
+        # Every redraw waited for the screen's next refresh, up to 17 ms on the UI thread.
+        # Opening a panel redraws about eight times (D2915). The desktop still shows
+        # whole frames.
+        self._driver.SetVerticalSync(False)
         self._viewer = V3d_Viewer(self._driver)
         self._setup_lights()
         self._context = AIS_InteractiveContext(self._viewer)

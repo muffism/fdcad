@@ -3005,13 +3005,11 @@ class MainWindow(QMainWindow):
             self.body_display.isolate()  # pressing I again leaves isolate
 
     def stop_long_work(self) -> bool:
-        """Esc while a rebuild or a feature preview is running: ask, then stop it (TR126).
+        """Esc while a rebuild or a slow feature preview is running: ask, then stop it (TR126).
         The part keeps its last finished state. True when something was running."""
         tab = self.current
         rebuilding = tab is not None and tab.session.is_rebuilding
-        previewing = (
-            self.editing == "feature" and self.preview is not None and self.preview.is_running
-        )
+        previewing = self.editing == "feature" and self.preview is not None and self.preview.is_slow
         if not rebuilding and not previewing:
             return False
         answer = QMessageBox.question(

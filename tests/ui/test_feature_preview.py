@@ -314,3 +314,51 @@ def test_extrude_cut_preview_solid_is_in_the_topmost_layer(qtbot: QtBot, view: F
     assert shape is not None
     solid = preview_solid(shape, Quantity_Color(Quantity_NOC_BLUE))
     assert solid.ZLayer() == Graphic3d_ZLayerId_Topmost
+
+
+def test_the_first_build_does_not_wait(qtbot: QtBot, view: FakeView) -> None:
+    """D2915: the first preview started after the panel was laid out and drawn and the
+    wait for typing had passed. It starts while the panel opens. Later changes still wait,
+    so typing builds once."""
+    doc, _ext = plate(10.0)
+    session, panel, preview = _setup(qtbot, doc)
+    preview.bind(panel, lambda: view)
+    feature = session.document.features.pop()
+    panel.begin(session, feature, is_new=True)
+    assert preview.is_running and not preview._timer.isActive()  # no event loop turn yet
+    with qtbot.waitSignal(preview.ready, timeout=20000):
+        pass
+    generation = preview._generation
+    panel.values["depth"].edit.setText("12")
+    assert preview._timer.isActive() and preview._generation == generation
+
+
+def test_a_build_against_an_old_rebuild_reports_nothing(qtbot: QtBot, view: FakeView) -> None:
+    """D2915: a preview that ran while its sketch was still being rebuilt can fail for that
+    reason only. It says nothing, and the finished rebuild starts one new build."""
+    from fdcad.core.features.preview import PreviewGeometry
+
+    doc, _ext = plate(10.0)
+    session, panel, preview = _setup(qtbot, doc)
+    preview.bind(panel, lambda: view)
+    feature = session.document.features.pop()
+    checked: list[PreviewGeometry] = []
+    preview.checked.connect(checked.append)
+    session.request_rebuild()
+    assert session.is_rebuilding
+    panel.begin(session, feature, is_new=True)
+    assert not preview.is_running  # it waits for the rebuild
+    preview._done(PreviewData(PreviewGeometry(None, error="old")), preview._generation)
+    assert not checked and not panel.incomplete
+    with qtbot.waitSignal(preview.ready, timeout=20000):
+        pass
+    assert len(checked) == 1 and not checked[0].error
+
+
+def test_a_redraw_does_not_wait_for_the_screen(qtbot: QtBot) -> None:
+    """D2915: each of the redraws while a panel opens waited for the next refresh."""
+    from fdcad.ui.viewport.widget import ViewportWidget
+
+    view = ViewportWidget()
+    qtbot.addWidget(view)
+    assert not view._driver.IsVerticalSync()

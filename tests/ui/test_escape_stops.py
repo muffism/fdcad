@@ -47,8 +47,25 @@ def test_esc_stops_a_slow_preview_first(
     assert flow.start(window, "feature.move_face")
     monkeypatch.setattr(QMessageBox, "question", lambda *_a: QMessageBox.StandardButton.Yes)
     window.preview._cancel = threading.Event()  # as if a preview were being worked out
-    assert window.preview.is_running
+    window.preview._began = 0.0
+    assert window.preview.is_slow
     assert window.stop_long_work()
     assert not window.preview.is_running and window.editing == "feature"  # panel stays
     assert window.panel is not None
     window.panel.reject()
+
+
+def test_esc_cancels_a_panel_whose_preview_just_started(
+    qtbot: QtBot, window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """D2915: the first preview starts with the panel, so Esc right after asked whether to
+    stop it instead of closing the panel."""
+    _open(qtbot, window)
+    assert window.tree is not None and window.panel is not None
+    monkeypatch.setattr(QMessageBox, "question", lambda *_a: pytest.fail("Esc asked"))
+    tab = window.current
+    assert tab is not None
+    window.edit_feature(next(f.id for f in tab.session.document.features if f.type == "extrude"))
+    assert window.preview.is_running
+    window._escape()
+    assert not window.panel.is_editing and not window.preview.is_running
