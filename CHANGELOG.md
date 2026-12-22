@@ -834,6 +834,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A typed length waits until you move the mouse. A second Enter, or a click on the same spot, no longer draws the shape to the right.
 - A typed length that ends on a point no longer joins it while snapping is off.
 - A slot drawn with typed sizes and Add dimensions gets each dimension once, with the formula you typed.
 - A rectangle with rounded corners gets the width and height you type. They were measured without the corners, so a 40 x 20 rectangle with a 3 mm radius came out 46 x 26.

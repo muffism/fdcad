@@ -61,9 +61,10 @@ def points_somewhere(tool: Any, target: str | None) -> bool:
     """True when the preview shows where the step goes once ``target`` is typed (D2950).
 
     A circle, a rectangle and a slot's width need no direction. Anything else needs
-    the cursor away from the last click, or there is no direction to follow yet.
+    the mouse away from the last click, or there is no direction to follow yet. The
+    mouse counts, not the cursor: a typed size has moved that one already.
     """
-    if tool.cursor is None or not tool.clicks:
+    if tool.aim is None or not tool.clicks:
         return False
     if target is not None and (
         tool.name == "circle"
@@ -71,11 +72,12 @@ def points_somewhere(tool: Any, target: str | None) -> bool:
         or (tool.name == "slot" and target == "width")
     ):
         return True
-    at: Vec = tool.cursor.xy
+    at: Vec = tool.aim.xy
     last: Vec = tool.clicks[-1].xy
     reach = float(tool.tolerance)
     if tool.name in RECTANGLES:
-        return min(abs(at[0] - last[0]), abs(at[1] - last[1])) > reach
+        gaps = {"width": abs(at[0] - last[0]), "height": abs(at[1] - last[1])}
+        return all(gap > reach for side, gap in gaps.items() if side not in tool.locks)
     if tool.name in THREE_POINT and tool.name != "parallelogram" and len(tool.clicks) == 2:
         a: Vec = tool.clicks[0].xy
         length = dist(a, last)
@@ -85,9 +87,10 @@ def points_somewhere(tool: Any, target: str | None) -> bool:
 
 
 def can_place(tool: Any) -> bool:
-    """True when Enter can place the step: its size is locked, or the cursor shows it."""
+    """True when Enter or a click can place the step: the mouse shows where it goes. A
+    size that was typed says how long, not which way."""
     target = size_target(tool)
-    return (target is not None and target in tool.locks) or points_somewhere(tool, None)
+    return points_somewhere(tool, target if target in tool.locks else None)
 
 
 def _along(start: Vec, snap: Snap, length: float) -> Snap:

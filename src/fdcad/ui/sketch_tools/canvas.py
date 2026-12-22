@@ -1774,6 +1774,7 @@ class SketchCanvas(QWidget):
         if self.tool.click(self._snap_at(pos)):
             self.changed()
             self.edit.skip_next = False
+        self._tool_note()
         self.tool_values_changed.emit()
         self.snap = self.tool.cursor
         self.values.auto_open()

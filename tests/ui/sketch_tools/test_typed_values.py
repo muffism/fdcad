@@ -653,3 +653,44 @@ def test_a_typed_length_joins_a_point_only_with_snapping_on(qtbot: QtBot, snappi
     assert sk.xy(line.p2) == pytest.approx((20.0, 0.0), abs=1e-6)
     joined = any(r.type == "coincident" and there in r.entities for r in sk.relations)
     assert joined is snapping
+
+
+@pytest.mark.parametrize("turned", [False, True])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "line",
+        "centerline",
+        "midpoint_line",
+        "center_arc",
+        "slot",
+        "three_point_corner_rectangle",
+        "three_point_center_rectangle",
+        "parallelogram",
+    ],
+)
+def test_no_enter_or_click_makes_up_a_direction(qtbot: QtBot, name: str, turned: bool) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.turned = turned
+    canvas.set_tool(name)
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _type(qtbot, canvas, "1in")
+    _enter(qtbot, canvas)
+    tool = canvas.tool
+    assert tool is not None
+    notes: list[str] = []
+    canvas.status_message.connect(notes.append)
+    before = len(canvas.edit.sketch.entities)
+    for _ in range(3):
+        _enter(qtbot, canvas)
+        assert len(tool.clicks) == 1 and "Move to set the direction" in notes[-1]
+    ui_click(qtbot, canvas, (0.0, 0.0))  # nor does a click on the same spot
+    assert len(tool.clicks) == 1 and "Move to set the direction" in notes[-1]
+    assert len(canvas.edit.sketch.entities) == before
+    (lock,) = tool.locks.values()
+    assert lock.expr == "1in"
+    _move(qtbot, canvas, (0.0, 12.0))
+    _enter(qtbot, canvas)
+    assert len(tool.clicks) != 1 or name in ("line", "centerline")  # placed: a chain goes on
+    assert not tool.locks or len(tool.clicks) == 2

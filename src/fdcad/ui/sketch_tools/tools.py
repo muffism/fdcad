@@ -17,7 +17,8 @@ from fdcad.ui.sketch_tools.edit import SketchEdit
 from fdcad.ui.sketch_tools.geometry import Vec, arc_through, ccw_turn, dist
 from fdcad.ui.sketch_tools.inference import Snap, line_relation
 from fdcad.ui.sketch_tools.tool_options import Option
-from fdcad.ui.sketch_tools.typed_size import add_dimensions, constrain
+from fdcad.ui.sketch_tools.tool_text import SIZE_DIRECTION
+from fdcad.ui.sketch_tools.typed_size import add_dimensions, can_place, constrain
 
 #: Shorter than this (mm) counts as no movement.
 _MIN = 1e-6
@@ -113,6 +114,9 @@ class Tool:
         and with dynamic mirror on (D514) its mirror copy too.
         """
         snap = self.track(snap)
+        if self.locks and self.clicks and not can_place(self):
+            self.edit.note = SIZE_DIRECTION  # a typed size, but no direction yet (D2950)
+            return False
         self.aim = snap  # the next step has no direction until the mouse moves
         self.clicks.append(snap)
         if self.ready():
