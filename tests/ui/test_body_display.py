@@ -251,3 +251,34 @@ def test_isolate_look_preference(tmp_path) -> None:  # type: ignore[no-untyped-d
     assert settings.isolate_others == "wireframe"
     settings.isolate_others = "nonsense"
     assert settings.isolate_others == "hidden"
+
+
+def test_hiding_a_body_keeps_its_folder_open_and_its_row_selected(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    tab = _open(qtbot, window)
+    tree = window.tree
+    assert tree is not None
+
+    def folder():  # type: ignore[no-untyped-def]
+        return next(i for i in tree.all_items() if i.text(0).startswith("Solid Bodies"))
+
+    folder().setExpanded(True)
+    extrude = next(f.id for f in tab.session.document.features if f.type == "extrude")
+    row = tree.item_for(extrude)
+    assert row is not None and row.childCount()  # its sketch sits under it
+    row.setExpanded(True)
+    tree.setCurrentItem(_body_row(window, 1))
+    assert window.hide_or_show()
+    with qtbot.waitSignal(tree.refreshed, timeout=5000):
+        pass
+    assert tree.hidden_bodies() == {1}
+    assert folder().isExpanded() and tree.selected_body() == 1
+    row = tree.item_for(extrude)
+    assert row is not None and row.isExpanded()
+    assert window.hide_or_show()  # the same key shows it again
+    assert tree.hidden_bodies() == set()
+    # Another part, with the same feature ids, starts with its rows closed.
+    _open(qtbot, window)
+    assert not folder().isExpanded()
