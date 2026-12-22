@@ -47,7 +47,7 @@ Snapping means the cursor jumps to a meaningful point when it is within a small 
 4. Adding a dimension that would over define the sketch asks: "This dimension over defines the sketch. Make it a reference dimension?" with buttons Make Reference and Keep Driving. Reference dimensions show the value in parentheses and in grey; they update but cannot be edited.
 
 ### T1.5 Exiting a sketch [P1]
-1. Exit and keep: confirmation corner sketch mark, Exit Sketch button, or the right click menu item. The view stays as it is.
+1. Exit and keep: confirmation corner sketch mark, Exit Sketch button, or the right click menu item. The view returns to where it was before the sketch opened (D2932).
 2. Exit and discard: the red X in the confirmation corner, with a confirmation question if anything changed. The view returns to where it was before the sketch opened.
 
 ## T2. Sketch tools

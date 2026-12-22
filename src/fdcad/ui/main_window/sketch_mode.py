@@ -261,6 +261,8 @@ class SketchMode:
         self.exit_nav = 0
         #: The 3D camera before the open sketch turned the view (T1.5.2).
         self.view_before: object | None = None
+        #: The plane of the open sketch, as it was opened.
+        self.plane: SketchPlane | None = None
         #: The last sketch tool used, for the right click menu (T9.2).
         self.last_tool = ""
         #: Sketch tools used lately, newest first, kept apart from part commands (TR204).
@@ -660,7 +662,7 @@ class SketchMode:
         canvas = SketchCanvas(edit, doc.units, document_variables(doc), palette())
         options = w.settings.sketch_options
         canvas.set_options(options)
-        # Discarding the sketch puts the 3D view back where it was (T1.5.2).
+        # Leaving the sketch puts the 3D view back where it was (T1.5.2, D2932).
         pose = getattr(tab.viewport, "camera_pose", None)
         self.view_before = pose() if pose is not None else None
         self.tab, self.canvas, self.is_new = tab, canvas, is_new
@@ -689,7 +691,7 @@ class SketchMode:
         canvas.gesture_tracker.source = lambda: w.commands.gesture_labels("sketch")
         w.command_tabs.setCurrentWidget(self.toolbar)
         w.undo_group.setActiveStack(None)  # type: ignore[arg-type]  # Qt allows no stack
-        plane = plane or plane_of_feature(tab, feature)
+        plane = self.plane = plane or plane_of_feature(tab, feature)
         # The 3D view turns to face the sketch (animated, W1.3), then the sketch
         # editor takes its place (D72).
         turn = getattr(tab.viewport, "animate_normal_to", None)
@@ -882,8 +884,13 @@ class SketchMode:
             return False
         feature = canvas.edit.to_feature()
         session = self.tab.session
-        after = self.after_accept
+        after, tab, before = self.after_accept, self.tab, self.view_before
+        placed = plane_of_feature(tab, feature) or self.plane
         self._close()
+        self._give_view_back(tab, before)
+        report = session.report
+        if placed is not None and (report is None or report.body is None):
+            self._frame_sketch(tab, feature, placed)
         if self.is_new:
             session.undo.push(with_pictures(session, AddFeature(session, feature), canvas.edit))
         elif canvas.edit.changed:
@@ -936,10 +943,33 @@ class SketchMode:
                 return False
         tab, before = self.tab, self.view_before
         self._close()
-        restore = getattr(tab.viewport, "restore_pose", None) if tab is not None else None
+        if tab is not None:
+            self._give_view_back(tab, before)
+        return True
+
+    @staticmethod
+    def _give_view_back(tab: DocumentTab, before: object | None) -> None:
+        """Put the 3D camera back where it was before the sketch turned it."""
+        restore = getattr(tab.viewport, "restore_pose", None)
         if restore is not None and before is not None:
             restore(before)
-        return True
+
+    @staticmethod
+    def _frame_sketch(tab: DocumentTab, feature: Feature, plane: SketchPlane) -> None:
+        """Zoom to a sketch in a part with no solid yet: the zoom from before knew only
+        the default planes, so the sketch could be outside it or a dot (D2932)."""
+        from fdcad.core.sketch.display import sketch_edges
+        from fdcad.core.sketch.model import sketch_from_data
+
+        zoom = getattr(tab.viewport, "zoom_to", None)
+        if zoom is None:
+            return
+        try:
+            shape = sketch_edges(sketch_from_data(feature.data), plane)
+        except Exception:  # a sketch that cannot be drawn: the view just stays
+            return
+        if shape is not None:
+            zoom([shape])
 
     def _close(self) -> None:
         w = self.window

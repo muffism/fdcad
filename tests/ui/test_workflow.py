@@ -609,6 +609,7 @@ class _FakeView:
 
 
 def test_trimetric_unless_the_view_moved(qtbot: QtBot, window: MainWindow) -> None:
+    from fdcad.core.sketch.profiles import SketchPlane
     from fdcad.ui.main_window.new_feature import TRIMETRIC, FeatureFlow
 
     tab = new_part(qtbot, window)
@@ -621,5 +622,14 @@ def test_trimetric_unless_the_view_moved(qtbot: QtBot, window: MainWindow) -> No
         assert flow.trimetric(tab) and fake.looks == [TRIMETRIC]
         fake.nav_count = 3  # the user rotated after leaving the sketch
         assert not flow.trimetric(tab)
+        # The user's own view stays when it shows the depth (D2932).
+        fake.nav_count = 0
+        front = SketchPlane((0, 0, 0), (0, 0, 1), (1, 0, 0))
+        fake.eye_up = lambda: ((-1.0, 1.0, 1.0), (0.0, 1.0, 0.0))  # type: ignore[attr-defined]
+        assert not flow.trimetric(tab, front) and len(fake.looks) == 1
+        for flat, side in (((0.0, 0.0, 1.0), 0.72), ((0.0, 0.1, -1.0), -0.72)):
+            fake.eye_up = lambda e=flat: (e, (0.0, 1.0, 0.0))  # type: ignore[attr-defined]
+            assert flow.trimetric(tab, front)
+            assert fake.looks[-1] == ((0.56, 0.42, side), (0.0, 1.0, 0.0))  # same side
     finally:
         tab.viewport = real

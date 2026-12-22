@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 ### Fixed
 
 - Section View, Coordinate System, Reference Plane and Reference Axis no longer make the window taller than the screen. Their settings scroll, with OK and Cancel always in view (D2933). Their pick boxes are as tall as their two lines of text.
+- Leaving a sketch with OK gives back the view you had before it, as Cancel does. A new boss or cut keeps that view too, unless it looks straight at the sketch and would hide the depth (D2932).
 - On a Mac, the left panel tabs fit the panel when the Errors badge has two digits.
 - A fillet on an edge the kernel cannot round at any size, such as a tube mitre, now says that a smaller radius will not help and suggests a chamfer (D2906).
 - A fillet of many edges that fails now answers in well under a minute: it stops trying the edges together after 15 s and names the ones it did not check. Failure messages name at most 10 edges and say how many more (D2905).
