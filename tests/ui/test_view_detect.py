@@ -273,3 +273,103 @@ def test_select_other_lists_faces_and_edges(
     rows = popup.candidates
     assert rows[0].kind == "face" and rows[0].payload.IsSame(face)
     assert all(r.payload.ShapeType() in PARTS for r in rows if r.kind != "plane")
+
+
+# Edges beside the face under the cursor (D2967) ---------------------------------------
+
+
+def _step() -> TopoDS_Shape:
+    """A block with a step: an inner corner along Y at X 5, Z 10."""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse
+
+    return BRepAlgoAPI_Fuse(_box(), BRepPrimAPI_MakeBox(5.0, 10.0, 20.0).Shape()).Shape()
+
+
+def _side(shape: TopoDS_Shape, kind: Any, at: tuple[float, float, float]) -> TopoDS_Shape:
+    """The face, edge or corner of ``shape`` whose middle is ``at``."""
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    from OCP.TopExp import TopExp_Explorer
+
+    explorer = TopExp_Explorer(shape, kind)
+    while explorer.More():
+        props = GProp_GProps()
+        if kind == TopAbs_FACE:
+            BRepGProp.SurfaceProperties_s(explorer.Current(), props)
+        else:
+            BRepGProp.LinearProperties_s(explorer.Current(), props)
+        p = props.CentreOfMass()
+        if p.Distance(gp_Pnt(*at)) < 1e-6:
+            return explorer.Current()
+        explorer.Next()
+    raise AssertionError(f"nothing at {at}")
+
+
+class _Listed:
+    """A context that detected ``shapes`` of ``part``, nearest first. Picking along a ray
+    has no width, so the order found six pixels beside an edge is given here."""
+
+    def __init__(self, part: Any, shapes: list[TopoDS_Shape]) -> None:
+        from OCP.StdSelect import StdSelect_BRepOwner
+
+        self.owners = [StdSelect_BRepOwner(s, part, 5) for s in shapes]
+        self.at, self.last = 0, 0
+
+    def HasDetected(self) -> bool:  # noqa: N802
+        return bool(self.owners)
+
+    def DetectedOwner(self) -> Any:  # noqa: N802
+        return self.owners[self.last]
+
+    def InitDetected(self) -> None:  # noqa: N802
+        self.at = 0
+
+    def MoreDetected(self) -> bool:  # noqa: N802
+        return self.at < len(self.owners)
+
+    def NextDetected(self) -> None:  # noqa: N802
+        self.at += 1
+
+    def DetectedCurrentOwner(self) -> Any:  # noqa: N802
+        return self.owners[self.at]
+
+    def MainSelector(self) -> Any:  # noqa: N802
+        return self
+
+    def NbPicked(self) -> int:  # noqa: N802
+        return len(self.owners)
+
+    def HilightNextDetected(self, _view: Any, _redraw: bool) -> None:  # noqa: N802
+        self.last = (self.last + 1) % len(self.owners)
+
+
+def test_an_inner_corner_is_picked_from_beside_it() -> None:
+    """Both faces of an inner corner lie nearer the eye than its edge, so the edge could
+    only be picked on the one pixel it is drawn on."""
+    from fdcad.ui.viewport.near_edge import prefer
+
+    step = _step()
+    part = AIS_ColoredShape(step)
+    tread = _side(step, TopAbs_FACE, (7.5, 5.0, 10.0))
+    inner = _side(step, TopAbs_EDGE, (5.0, 5.0, 10.0))
+    context = _Listed(part, [tread, inner])
+    assert prefer(context, part, None)
+    assert context.DetectedOwner().Shape().IsSame(inner)
+
+
+def test_an_edge_behind_the_face_is_not_picked() -> None:
+    """Only the edges of the face in front count, not those behind it, and an item that
+    is no face, or of something else in the view, stays as the kernel found it."""
+    from fdcad.ui.viewport.near_edge import prefer
+
+    step = _step()
+    part = AIS_ColoredShape(step)
+    top = _side(step, TopAbs_FACE, (2.5, 5.0, 20.0))
+    behind = _side(step, TopAbs_EDGE, (0.0, 5.0, 0.0))
+    context = _Listed(part, [top, behind])
+    assert not prefer(context, part, None)
+    assert context.DetectedOwner().Shape().IsSame(top)
+    assert not prefer(_Listed(part, [behind, top]), part, None)
+    other = AIS_ColoredShape(_box())
+    assert not prefer(_Listed(other, [top, behind]), part, None)
+    assert not prefer(_Listed(part, []), part, None)

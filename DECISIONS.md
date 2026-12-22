@@ -4474,3 +4474,7 @@ Reason: The field moved away while the user typed the next digit. Test: `tests/u
 D2966: A value that failed is not the next default (2026-12-22). When OK fails, the values that the next new feature starts with go back to what they were before. Values of a feature that did build are kept as before.
 Status: Default
 Reason: One radius that was too large made every following fillet open with an error. Test: `tests/ui/test_solid_feel.py`.
+
+D2967: An edge near the cursor comes before the face it bounds (2026-12-22). When the cursor is on a face and one of the edges or corners of that face is within the pick distance, the edge or corner is marked and picked. Only edges of that face count, so an edge behind the part is not picked. Alt and a click picks the face.
+Status: Default
+Reason: The kernel gives the nearest thing in depth, and the wall behind a rim or in an inner corner is nearer than its edge, so the zone to hit was 0 to 1 pixels wide on that side. Test: `tests/ui/test_view_detect.py`.

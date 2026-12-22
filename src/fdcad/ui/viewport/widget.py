@@ -2758,7 +2758,7 @@ class ViewportWidget(QWidget):
                 self._ruler = None
         elif drag == "pick":
             x, y = self._px(pos)
-            self._context.MoveTo(x, y, self._view, False)
+            bordered = self.detect(x, y, self._view)
             plane = self._picked_in(self._planes)
             if plane is not None:
                 self.plane_picked.emit(plane)
@@ -2791,7 +2791,9 @@ class ViewportWidget(QWidget):
                 self.selection_changed.emit(self.selected())
                 event.accept()
                 return
-            if mods & Qt.KeyboardModifier.AltModifier and self._context.HasNextDetected():
+            if mods & Qt.KeyboardModifier.AltModifier and bordered:
+                self._context.MoveTo(x, y, self._view, False)  # Alt: the face behind the edge
+            elif mods & Qt.KeyboardModifier.AltModifier and self._context.HasNextDetected():
                 self._context.HilightNextDetected(self._view, False)
             scheme = AIS_SelectionScheme_XOR if add else AIS_SelectionScheme_Replace
             self._context.SelectDetected(scheme)
@@ -3073,7 +3075,8 @@ class ViewportWidget(QWidget):
     def _hover(self) -> None:
         if self._view is not None and self._hover_pos is not None and self._drag is None:
             x, y = self._px(self._hover_pos)
-            self._context.MoveTo(x, y, self._view, True)
+            self.detect(x, y, self._view)
+            self._view.RedrawImmediate()
             self.sync_hover_rim()
             hover = self._picked_in(self._planes)
             if hover != self._plane_hover:
@@ -3083,6 +3086,14 @@ class ViewportWidget(QWidget):
             if self._regions.set_hover(self._regions.under_cursor()):
                 self._context.UpdateCurrentViewer()
             self.cursor_point.emit(self._point_under_cursor())
+
+    def detect(self, x: int, y: int, view: Any) -> bool:
+        """Find what is under the pixel (``x``, ``y``) of ``view``, to highlight or pick.
+        True when an edge or corner next to it was taken before the face there (D2967)."""
+        from fdcad.ui.viewport.near_edge import prefer
+
+        self._context.MoveTo(x, y, view, False)
+        return prefer(self._context, self._part, view)
 
     def sync_hover_rim(self) -> None:
         """Give the face or edge under the cursor its rim, after a hover (D2821)."""
