@@ -1201,6 +1201,9 @@ class MainWindow(QMainWindow):
         from fdcad.ui.main_window import manufacturing_tool
 
         self.manufacturing = manufacturing_tool.install(self)  # TR295
+        from fdcad.ui.main_window.tool_windows import ToolWindows
+
+        self.tool_windows = ToolWindows(self)  # D2973
         tools.addSeparator()
         preferences = a.add("ui.preferences", self.preferences)
         preferences.setMenuRole(QAction.MenuRole.PreferencesRole)  # TR376

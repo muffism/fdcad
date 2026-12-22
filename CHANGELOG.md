@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Measure, Mass Properties, Interference and the other small tool windows open in the top right corner of the view instead of over the part, and Escape closes them. After closing one with its close button, the next click on its command opens it again; before, that click did nothing (D2973).
 - Tolerances, K-factors and relief settings no longer have a value label in the view, and a new command shows no labels before its first pick. They lay on the middle of the part and took the click meant for a face or body (D2972).
 - The result line in the status bar reads as a sentence for Split, Combine and the Flat Pattern, says how many bodies the part has when that changed, and gives the flat size of a sheet metal part.
 - Base Flange in a part without a free sketch asks for the sketch first, as Extruded Boss does. It opened a panel that asked for a sketch when there was none to choose. The tools of the Bodies, 3D Print and Sheet Metal tabs close an open sketch and go on, where they said only to exit the sketch first (D2971).
