@@ -70,6 +70,11 @@ def view_directions(extra: dict[str, Any], name: str) -> tuple[Vec3, Vec3] | Non
     return vf.turn(frame, eye), vf.turn(frame, up)
 
 
+def part_up(extra: dict[str, Any]) -> Vec3:
+    """The up direction of this part's Front view."""
+    return vf.turn(vf.frame_of(extra), STANDARD_VIEWS["front"][1])
+
+
 class ViewFrame:
     """The window's Home, Set Current View As and Reset Standard Views commands."""
 

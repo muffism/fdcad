@@ -63,6 +63,20 @@ def view_for_normal(normal: Vec3, current_up: Vec3 = (0.0, 1.0, 0.0)) -> tuple[V
     return eye, best
 
 
+def level_tilt(eye: Vec3, up: Vec3, axis: Vec3, wanted: float) -> float:
+    """How far a turntable turn may tilt, in radians, toward looking down ``axis``.
+
+    It stops at straight above and straight below, so the model never turns over
+    (D2930). ``eye`` points from the target toward the eye. A view that is not level
+    to begin with has no such limit.
+    """
+    e, a = _unit(eye), _unit(axis)
+    if abs(_dot(_cross(_unit(up), e), a)) > 1e-3 or _dot(up, a) < -1e-6:
+        return wanted
+    now = math.asin(max(-1.0, min(1.0, _dot(e, a))))
+    return max(-math.pi / 2, min(math.pi / 2, now + wanted)) - now
+
+
 #: How long view turns take when animations are on (WORKFLOW_SPEC W1.3).
 TURN_MS = 250
 

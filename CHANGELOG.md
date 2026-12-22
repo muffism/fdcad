@@ -293,7 +293,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Corner Ears adds thin discs at the sharp corners of the bed face against warping (TR189 item 2, D1005).
 - A test checks the default keys against the Windows rules: no Ctrl and Alt pairs, no Windows key, no Alt and a menu letter, one key per command (TR380 item 5, D1003).
 - Help, Help for This Tool opens the user guide at the section for the tool in use (TR380 item 2, D1002).
-- Preferences Turn style: Free, Turntable (Z stays up) or Arcball (TR415 item 1, D1001).
+- Preferences Turn style: Free, Turntable (stays upright) or Arcball (TR415 item 1, D1001).
 - Scale gets a shear: Shear angle slides the bodies along one axis by their height along another (TR371 item 3, D1000).
 - Combine gets Fragments (every piece where bodies cross) and Inside at least (the volume inside a number of the picked bodies) (TR371 items 1 and 2, D999).
 - Shell's Check Walls finds the faces too tightly bent for the wall and the smallest bend radius (TR147 item 2, D998).
@@ -831,6 +831,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 - Section View, Coordinate System, Reference Plane and Reference Axis no longer make the window taller than the screen. Their settings scroll, with OK and Cancel always in view (D2933). Their pick boxes are as tall as their two lines of text.
 - Leaving a sketch with OK gives back the view you had before it, as Cancel does. A new boss or cut keeps that view too, unless it looks straight at the sketch and would hide the depth (D2932).
+- Turntable turning keeps the model upright. It turned about the wrong axis and could leave the part upside down (D2930).
 - On a Mac, the left panel tabs fit the panel when the Errors badge has two digits.
 - A fillet on an edge the kernel cannot round at any size, such as a tube mitre, now says that a smaller radius will not help and suggests a chamfer (D2906).
 - A fillet of many edges that fails now answers in well under a minute: it stops trying the edges together after 15 s and names the ones it did not check. Failure messages name at most 10 edges and say how many more (D2905).

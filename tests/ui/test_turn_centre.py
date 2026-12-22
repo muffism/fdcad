@@ -37,5 +37,5 @@ def test_middle_click_sets_the_centre_and_drag_turns_about_it(qtbot: QtBot) -> N
         view._view.Camera().Center(),
         view._view.Camera().Up(),
     )
-    view._orbit(QPointF(80, 0))  # sideways only: about Z, so Z stays as upright as before
+    view._orbit(QPointF(80, 0))  # sideways only: about Y, so Y stays as upright as before
     assert view.turn_centre is None

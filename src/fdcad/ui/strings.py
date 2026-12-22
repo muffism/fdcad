@@ -2539,10 +2539,10 @@ NEXT_PICK_BOX = "Now picking: {name}. Right click again for the next box, or OK 
 # Rotate about a picked item (TR209, D832)
 PREF_TURN_STYLE = "Turn style"  # TR415 (D1001)
 PREF_TURN_STYLE_TIP = (
-    "How dragging with the middle button turns the view. Turntable keeps the model's Z axis "
-    "pointing up. Arcball rolls the model like a ball under your pointer."
+    "How dragging with the middle button turns the view. Turntable keeps the model "
+    "upright. Arcball rolls the model like a ball under your pointer."
 )
-PREF_TURN_STYLES = {"free": "Free", "turntable": "Turntable (Z stays up)", "arcball": "Arcball"}
+PREF_TURN_STYLES = {"free": "Free", "turntable": "Turntable (stays upright)", "arcball": "Arcball"}
 TURN_CENTRE_SET = "The view now turns about the clicked point. Middle click off the part to undo."
 TURN_CENTRE_CLEARED = "The view turns about its centre again."
 # Part templates (TR217, D833)
