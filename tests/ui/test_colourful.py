@@ -59,7 +59,7 @@ def test_families_do_not_rely_on_hue_alone() -> None:
 def test_colourful_icons(value: str, qapp: QApplication) -> None:
     choice = Theme(value)
     p, c, dark = theme.scheme_for(choice)
-    from fdcad.ui.icons.colour import BODY, FILLS, LINES
+    from fdcad.ui.icons.colour import RAMPS
 
     backgrounds = [
         c.window,
@@ -72,10 +72,12 @@ def test_colourful_icons(value: str, qapp: QApplication) -> None:
         c.hint,
         p.viewport_top,
     ]
-    for line in [ramp[dark] for ramp in LINES.values()] + [c.danger, p.state_warning]:
+    for line in [ramp[dark][0] for ramp in RAMPS.values()] + [c.danger, p.state_warning]:
         for fill in backgrounds:
             assert contrast.ratio(line, fill) >= contrast.MARK, (line, fill)
-    assert contrast.lightness(FILLS["add"][dark]) - contrast.lightness(FILLS["cut"][dark]) >= 5
+    assert (
+        contrast.lightness(RAMPS["green"][dark][2]) - contrast.lightness(RAMPS["red"][dark][2]) >= 5
+    )
     for name in icons.listed_names():
         text = icons.themed_text(name, choice)
         assert text and QSvgRenderer(QByteArray(text.encode())).isValid(), name
@@ -86,9 +88,9 @@ def test_colourful_icons(value: str, qapp: QApplication) -> None:
             )
             assert set(re.findall("#[0-9A-Fa-f]{6}", one or "")) == {colour}
     cut = icons.themed_text("feature.extruded_cut", choice) or ""
-    assert all(tone in cut for tone in BODY[dark])
-    assert c.cut in cut and FILLS["cut"][dark] in cut
-    assert FILLS["add"][dark] in (icons.themed_text("feature.extrude", choice) or "")
+    assert all(tone in cut for tone in RAMPS["sky"][dark])
+    assert c.cut in cut and RAMPS["red"][dark][2] in cut
+    assert RAMPS["green"][dark][2] in (icons.themed_text("feature.extrude", choice) or "")
 
 
 @pytest.mark.parametrize("value", ["colour_light", "colour_dark"])
@@ -105,3 +107,32 @@ def test_colourful_tabs_and_hints(value: str, qapp: QApplication) -> None:
         assert f"background: {c.selected}" in rule
     safe = theme.colour_safe(p, dark)
     assert not [x for x in contrast.open_pairs(safe, c, dark) if x.value < x.minimum]
+
+
+@pytest.mark.parametrize("choice", [Theme.COLOUR_LIGHT, Theme.COLOUR_DARK])
+def test_family_solids_and_gold(choice: Theme) -> None:
+    from fdcad.ui.icons.colour import FAMILIES, recolour
+
+    p, c, dark = theme.scheme_for(choice)
+    assert c.selected == ("#FFE469", "#543600")[dark]
+    assert c.window == ("#C4E1FF", "#0F1E45")[dark]
+    assert (p.viewport_top, p.viewport_bottom) == (("#EAF4FF", "#7ACCE6"), ("#1D42AB", "#0B1430"))[
+        dark
+    ]
+    sample = (
+        '<svg><path fill="currentColor" fill-opacity="0.12"/>'
+        '<path fill="#ACCENT" fill-opacity="0.2"/></svg>'
+    )
+    expected = {
+        "add": ("#FFC629", "#33CC5C", "#FFC21F", "#2FD65F"),
+        "cut": ("#5FAEFF", "#FF5A45", "#4DA3FF", "#FF5F4A"),
+        "modify": ("#1CC7BF", "#FF8A1F", "#1FCFC6", "#FF8F2B"),
+        "reference": ("#B06BFF", "#FF5CAB", "#AE68FF", "#FF62AF"),
+        "inspect": ("#33CC5C", "#B06BFF", "#2FD65F", "#AE68FF"),
+        "draw": ("#FF5CAB", "#FF8A1F", "#FF62AF", "#FF8F2B"),
+        "file": ("#FF8A1F", "#5FAEFF", "#FF8F2B", "#4DA3FF"),
+    }
+    assert expected.keys() == FAMILIES.keys()
+    for family, tones in expected.items():
+        svg = recolour(family, sample, dark, icons.colours(choice))
+        assert re.findall("#[0-9A-F]{6}", svg) == list(tones[2 * dark : 2 * dark + 2])

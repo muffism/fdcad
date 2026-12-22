@@ -258,7 +258,7 @@ A rebuild expected to take more than a few seconds runs in a separate helper pro
 
 Choose **Preferences**, **General**, **Theme**. Light Gray is the default. You can also choose Beige, Dark Grey, Stealth (black), Colourful Light or Colourful Dark. **Follow system** switches between Light Gray and Dark Grey. A Windows contrast theme takes priority while it is on.
 
-In the two Colourful themes, selected rows and tabs are gold. Blue cards give hints. Look at the active part of each tool icon. Green adds material and red removes it. Gold changes a shape, purple marks a reference, teal checks the part, blue draws and amber handles files. Turn on **Colour vision safe colours** to use blue and orange for sketch and feature states.
+In the two Colourful themes, selected rows and tabs are gold. Blue cards give hints. Each tool family has its own colour. For example, Extrude shows a gold solid with the new material in green. Extruded Cut shows a blue solid with the cut in red. Turn on **Colour vision safe colours** to use blue and orange for sketch and feature states.
 
 ## Help menu
 

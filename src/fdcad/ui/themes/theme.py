@@ -359,41 +359,41 @@ def css(colour: str) -> str:
 
 # Colourful themes (D2907). Keep the view marks and status colours of the
 # corresponding neutral theme. Gold is for selection, blue for instructions.
-COLOUR_LIGHT = replace(LIGHT, viewport_top="#F3F8FF", viewport_bottom="#B2C4DA")
-COLOUR_DARK = replace(DARK, viewport_top="#374861", viewport_bottom="#141C2B")
+COLOUR_LIGHT = replace(LIGHT, viewport_top="#EAF4FF", viewport_bottom="#7ACCE6")
+COLOUR_DARK = replace(DARK, viewport_top="#1D42AB", viewport_bottom="#0B1430")
 COLOUR_LIGHT_CHROME = replace(
     LIGHT_CHROME,
-    window="#D7E5F7",
-    surface="#EEF4FC",
-    border="#BFD0E8",
-    border_strong="#8FA9CC",
-    hover="#FFEEC6",
-    selected="#FFE5A4",
-    pressed="#FFDE79",
+    window="#C4E1FF",
+    surface="#E2F0FF",
+    border="#9CC0F0",
+    border_strong="#6E9BDB",
+    hover="#FFE58A",
+    selected="#FFE469",
+    pressed="#FFE11A",
     accent="#1450C8",
-    muted="#44536B",
-    input_border="#6C82A3",
-    cut="#B0261A",
+    muted="#2F4468",
+    input_border="#4F72A8",
+    cut="#B3140A",
     hint="#DAE9FF",
-    selected_tab="#FFE5A4",
+    selected_tab="#FFE469",
 )
 COLOUR_DARK_CHROME = replace(
     DARK_CHROME,
-    window="#162136",
-    surface="#1D2A42",
-    raised="#273654",
-    field="#111A2B",
-    border="#34486B",
-    border_strong="#4D658F",
-    hover="#334058",
-    selected="#463710",
-    pressed="#50401A",
+    window="#0F1E45",
+    surface="#152A5C",
+    raised="#1B3579",
+    field="#0B1738",
+    border="#32539C",
+    border_strong="#5278CC",
+    hover="#203C8F",
+    selected="#543600",
+    pressed="#5D3C00",
     accent="#8FB8FF",
     muted="#AEBBD2",
     input_border="#8397B8",
-    cut="#FFA395",
+    cut="#FFB3A8",
     hint="#28446B",
-    selected_tab="#463710",
+    selected_tab="#543600",
 )
 
 #: Each colour scheme: its view palette, its chrome and whether it is dark.

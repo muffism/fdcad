@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
-from fdcad.ui.themes.theme import COLOUR_DARK_CHROME, COLOUR_LIGHT_CHROME
-
 
 def _names(group: str, names: str) -> set[str]:
     return {f"{group}.{name}" for name in names.split()}
@@ -200,32 +198,59 @@ FAMILIES = {
 }
 FAMILY = {name: family for family, names in FAMILIES.items() for name in names}
 
-# Each pair is light then dark. Keep solid marks as dark or light as strokes.
-LINES = {
-    "body": ("#23406B", "#DCE9FF"),
-    "add": ("#14692F", "#8FF0A8"),
-    "cut": (COLOUR_LIGHT_CHROME.cut, COLOUR_DARK_CHROME.cut),
-    "modify": ("#8F5400", "#FFD67A"),
-    "reference": ("#6A2FB0", "#D3B5FF"),
-    "inspect": ("#00655F", "#7DEBE0"),
-    "draw": ("#1450C8", "#9CC2FF"),
-    "file": ("#7A4B00", "#FFD98A"),
+# Outline, top, lit side and shaded side. Each pair is light then dark.
+RAMPS = {
+    "sky": (
+        ("#0B3F8C", "#CFE6FF", "#5FAEFF", "#1F78E0"),
+        ("#CFE6FF", "#B5DAFF", "#4DA3FF", "#1C66CC"),
+    ),
+    "gold": (
+        ("#7A4300", "#FFF0A8", "#FFC629", "#F09A00"),
+        ("#FFE9A0", "#FFE683", "#FFC21F", "#D98600"),
+    ),
+    "green": (
+        ("#0A6B2A", "#C2F7CB", "#33CC5C", "#0E9E3C"),
+        ("#A6FFBF", "#9BF5B0", "#2FD65F", "#12913A"),
+    ),
+    "red": (
+        ("#B3140A", "#FFD2CB", "#FF5A45", "#DB2415"),
+        ("#FFB3A8", "#FFB9AE", "#FF5F4A", "#C42C1C"),
+    ),
+    "purple": (
+        ("#5B1CB3", "#E9D4FF", "#B06BFF", "#7E33E0"),
+        ("#E0C4FF", "#DDBFFF", "#AE68FF", "#7430D6"),
+    ),
+    "teal": (
+        ("#005E63", "#B8F5F0", "#1CC7BF", "#00938F"),
+        ("#9FF7F0", "#96F2EA", "#1FCFC6", "#078A85"),
+    ),
+    "orange": (
+        ("#A83C00", "#FFDDBF", "#FF8A1F", "#E06000"),
+        ("#FFD0A3", "#FFCB99", "#FF8F2B", "#CC5A05"),
+    ),
+    "pink": (
+        ("#A3105F", "#FFD0E8", "#FF5CAB", "#D62480"),
+        ("#FFBADD", "#FFB5DA", "#FF62AF", "#C42579"),
+    ),
 }
-FILLS = {
-    "add": ("#5CC777", "#3FB862"),
-    "cut": ("#F58372", "#EE6A55"),
-    "modify": ("#FBC24A", "#F2B233"),
-    "reference": ("#BC95F0", "#A578E8"),
-    "inspect": ("#4FC4BA", "#35B5AA"),
-    "draw": ("#7FAAFA", "#5B93F5"),
-    "file": ("#F8CE6A", "#EDBB48"),
+# Solid and active part, respectively.
+INKS = {
+    "add": ("gold", "green"),
+    "cut": ("sky", "red"),
+    "modify": ("teal", "orange"),
+    "reference": ("purple", "pink"),
+    "inspect": ("green", "purple"),
+    "draw": ("pink", "orange"),
+    "file": ("orange", "sky"),
 }
-BODY = (("#DCEBFF", "#A9C9F2", "#6C9ADB"), ("#A9C9F5", "#6E9FE3", "#3F70BC"))
 
 
 def recolour(family: str, text: str, dark: bool, palette: dict[str, str]) -> str:
     """Give tinted faces opaque shading. Leave status marks in their theme colours."""
-    lines = palette | {"currentColor": LINES["body"][dark], "#ACCENT": LINES[family][dark]}
+    solid, action = INKS[family]
+    body = RAMPS[solid][dark]
+    active = RAMPS[action][dark]
+    lines = palette | {"currentColor": body[0], "#ACCENT": active[0]}
     # Keep the SVG namespace local to this document. Qt expects unprefixed tags.
     root = ET.fromstring(text)
     for node in root.iter():
@@ -239,11 +264,9 @@ def recolour(family: str, text: str, dark: bool, palette: dict[str, str]) -> str
                     if opacity < 1:
                         if token == "currentColor":
                             # Top, lit side and shaded side use 3%, 8-12% and 22%.
-                            colour = BODY[dark][
-                                0 if opacity <= 0.05 else 1 if opacity <= 0.2 else 2
-                            ]
+                            colour = body[1 if opacity <= 0.05 else 2 if opacity <= 0.2 else 3]
                         else:
-                            colour = FILLS["cut" if token == "#CUT" else family][dark]
+                            colour = RAMPS["red"][dark][2] if token == "#CUT" else active[2]
                 node.set(attr, colour)
     root.set("xmlns", "http://www.w3.org/2000/svg")
     return ET.tostring(root, encoding="unicode")

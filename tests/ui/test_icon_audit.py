@@ -113,9 +113,9 @@ def test_icons_take_each_themes_tokens(theme: Theme, qapp: object) -> None:
     text = icons.themed_text("feature.extrude", theme)
     assert text is not None
     if theme in (Theme.COLOUR_LIGHT, Theme.COLOUR_DARK):
-        from fdcad.ui.icons.colour import LINES
+        from fdcad.ui.icons.colour import RAMPS
 
-        assert LINES["body"][_dark] in text and LINES["add"][_dark] in text
+        assert RAMPS["gold"][_dark][0] in text and RAMPS["green"][_dark][0] in text
     else:
         assert chrome.text in text and chrome.accent in text
     warning = icons.themed_text("tree.warning_mark", theme)

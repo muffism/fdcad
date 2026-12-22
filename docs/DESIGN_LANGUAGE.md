@@ -37,7 +37,19 @@ Panel and view colours live in `src/fdcad/ui/themes/theme.py`. The table shows L
 
 Use blue panels and a blue view gradient. Selected rows and tabs share a gold fill. Give hints a separate blue fill so they do not look selected. Keep the standard sketch and feature states, including the colour vision safe option.
 
-In `src/fdcad/ui/icons/colour.py`, assign each icon in `NAMES.md` to one family. Green adds, red cuts, gold modifies, purple marks references, teal inspects, blue draws and amber handles files. Keep the cut set in step with `tools/icon_duotone.py`. Keep the shape of each action distinct. The green fill is at least five lightness units (CIE L*) lighter than the red fill. Check icon lines at 3 to 1 against the panels and row fills. Use three blue tones for the solid. The source drawings and the single colour for disabled or plain icons stay the same.
+In `src/fdcad/ui/icons/colour.py`, assign each icon in `NAMES.md` to one family. Shade the solid in three tones. Use these colours for the solid and the active part.
+
+| Tool family | Solid | Active part |
+| --- | --- | --- |
+| Add | Gold | Green |
+| Cut | Sky blue | Red |
+| Modify | Teal | Orange |
+| Reference | Purple | Pink |
+| Inspect | Green | Purple |
+| Draw | Pink | Orange |
+| File | Orange | Sky blue |
+
+Keep the cut set in step with `tools/icon_duotone.py`. Keep the shape of each action distinct. The green fill is at least five lightness units (CIE L*) lighter than the red fill. Check icon lines at 3 to 1 against the panels and row fills. The source drawings and the single colour for disabled or plain icons stay the same.
 
 ## 3. Shape and layout
 
