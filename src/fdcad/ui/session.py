@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import threading
+import time
 import warnings
 from pathlib import Path
 from typing import Any
@@ -137,6 +138,8 @@ class _RebuildJob(QRunnable):
         self.generation = generation
         self.cancel = cancel
         self.signals = _Signals()
+        #: Set when ``run`` has ended and uses nothing of the part any more (D2984).
+        self.over = threading.Event()
 
     def _show_cached(self) -> float | None:
         """Send the cached finished part first, so a saved part appears at once (PLAN 11.2).
@@ -201,6 +204,7 @@ class _RebuildJob(QRunnable):
         finally:
             if self.turns is not None:
                 self.turns.end()
+            self.over.set()
 
     #: Expected build seconds per feature, from the part shown from the cache.
     expected: dict[str, float]
@@ -782,12 +786,33 @@ class DocumentSession(QObject):
         an empty part, and Python frees it once the last of them lets go.
         """
         self.cancel_rebuild()
+        self.go_quiet()
         self.journal.close()
         self.wait_cache(10.0)  # a shape cache write in progress finishes first
         self.undo.clear()
         self.engine.cache.clear()
         self.report = None
         self.previous_report = None
+        self.setParent(None)
+
+    @property
+    def is_working(self) -> bool:
+        """True while a rebuild, or a write to the shape cache, still uses the part."""
+        cache = getattr(self, "_cache_job", None)
+        return any(not job.over.is_set() for job in self._jobs) or (
+            cache is not None and cache.is_alive()
+        )
+
+    def wait_own(self, timeout_ms: int) -> bool:
+        """Block until this part's own work is done; another part's may go on."""
+        end = time.monotonic() + timeout_ms / 1000
+        with ui_turns().hold():  # as in ``wait``
+            while self.is_working and time.monotonic() < end:
+                time.sleep(0.005)
+        return not self.is_working
+
+    def go_quiet(self) -> None:
+        """Tell nobody anything any more: the part has left its window."""
         signals = (
             self.rebuild_started,
             self.rebuild_progress,
@@ -804,7 +829,6 @@ class DocumentSession(QObject):
                 warnings.simplefilter("ignore", RuntimeWarning)
                 with contextlib.suppress(RuntimeError, TypeError):
                     signal.disconnect()
-        self.setParent(None)
 
     def cancel_rebuild(self) -> None:
         """Stop the running rebuild at the next feature."""

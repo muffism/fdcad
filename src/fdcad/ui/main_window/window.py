@@ -60,7 +60,7 @@ from fdcad.core.io.export import ExportError
 from fdcad.core.io.fdef import PART_SUFFIX
 from fdcad.core.io.migrations import FileFormatError
 from fdcad.core.kernel import kernel_job
-from fdcad.ui import strings, strings_a11y, strings_extra
+from fdcad.ui import closing, strings, strings_a11y, strings_extra
 from fdcad.ui import strings_feedback as feedback
 from fdcad.ui import strings_phase3 as text3
 from fdcad.ui.errors.message import show_error
@@ -2318,13 +2318,16 @@ class MainWindow(QMainWindow):
             if answer == QMessageBox.StandardButton.Save and not self.save():
                 return False
         tab.session.cancel_rebuild()
-        tab.session.wait(10000)
         tab.autosaver.discard()
         self.undo_group.removeStack(tab.session.undo)
         self.tabs.removeTab(index)
         # Sections are kept by id(tab); a later part could get the same id (round 10c).
         self.section_tool.states.pop(id(tab), None)
-        tab.session.close()  # free shapes and undo history (PLAN 11.4 item 6, D633)
+        if tab.session.is_rebuilding:
+            self.feedback.end("rebuild")  # its own end is not heard any more
+        # Free shapes and undo history (PLAN 11.4 item 6, D633), when its rebuild has
+        # stopped: that can take as long as the feature it is in (D2984).
+        closing.release(tab.session)
         tab.release_views()  # before Qt destroys the view's window (D2780)
         tab.deleteLater()
         return True
