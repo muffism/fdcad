@@ -21,7 +21,7 @@ import copy
 import math
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer, Signal
@@ -405,6 +405,8 @@ class PropertyPanel(QWidget):
         self.failure = CheckBox()
         #: True after OK on a feature that failed, until a value changes (D2876).
         self._not_applied = False
+        #: What a new feature still needs picked (D2962), and whether that is up to date.
+        self._request, self._request_fresh = "", False
         failure_box = QWidget()
         failure_layout = QVBoxLayout(failure_box)
         failure_layout.setContentsMargins(3 * u, 0, 3 * u, 0)
@@ -637,6 +639,7 @@ class PropertyPanel(QWidget):
         self.message.clear()
         # A closed feature's note never shows in the next panel (D1042).
         self._not_applied = False
+        self._request, self._request_fresh = "", False
         self.failure.show_result("", [])
 
     def _show_hint(self, kind: str) -> None:
@@ -943,9 +946,19 @@ class PropertyPanel(QWidget):
     def preview_checked(self, geometry: Any) -> None:
         """A preview finished: show what fails under OK and Cancel, with its fixes
         (PLAN 5A items 4 and 5, D2910). The title is red while the feature cannot be
-        built yet (TR314), also when some of its picks could be built."""
+        built yet (TR314), also when some of its picks could be built. A new feature that
+        only waits for a pick asks for it in the message line, as Fillet does: nothing is
+        wrong yet (D2962)."""
+        asks_for = getattr(geometry, "asks_for", "")
+        waits = bool(asks_for) and self.is_new and not self._not_applied
+        if self.message.text() in ("", self._request):
+            self.message.setText(asks_for if waits else "")
+        self._request, self._request_fresh = (asks_for if waits else ""), True
+        if waits:
+            geometry = replace(geometry, error=None)
         error = getattr(geometry, "error", None)
-        self.set_incomplete(bool(error) or getattr(geometry, "shape", None) is None)
+        empty = getattr(geometry, "shape", None) is None and getattr(geometry, "has_preview", True)
+        self.set_incomplete(not waits and (bool(error) or empty))
         if self.form is not None:
             self.form.preview_checked(geometry)
         else:
@@ -1336,6 +1349,7 @@ class PropertyPanel(QWidget):
         if self._loading or self.feature is None:
             return
         self._hold_frames()
+        self._request_fresh = False
         if self._not_applied:
             self._not_applied = False
             self.failure.add_lead("")
@@ -1625,7 +1639,7 @@ class PropertyPanel(QWidget):
             if edited is None:
                 self.message.setText(problem or strings.FIX_ERRORS)
                 return None
-            self.message.clear()
+            self.message.setText(self._request)  # until the next preview has checked (D2962)
             return edited
         sketch_id = self.sketch_box.currentData()
         if not isinstance(sketch_id, str):
@@ -1775,6 +1789,9 @@ class PropertyPanel(QWidget):
         feature = self.current_feature()
         if feature is None:
             return
+        if self._request and self._request_fresh:
+            self.message.setText(self._request)
+            return  # nothing is picked yet: the message line says what to pick (D2962)
         session = self.session
         if not self.is_new and all(f.id != feature.id for f in session.document.features):
             # Undo took the feature out while it was open (bug hunt E7).

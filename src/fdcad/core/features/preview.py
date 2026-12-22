@@ -7,6 +7,7 @@ thread. Errors never escape: they come back as a message.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
@@ -18,6 +19,7 @@ from fdcad.core.features.base import (
     BuildContext,
     FeatureError,
     FeatureResult,
+    FeatureType,
     Fix,
     PreviewHandle,
 )
@@ -59,8 +61,33 @@ class PreviewGeometry:
     #: Edges near the anchor, as lines of points (mm): value labels keep clear of them so
     #: they do not take the click meant for an edge (D2916).
     near_edges: list[list[tuple[float, float, float]]] = field(default_factory=list)
+    #: What to pick first, when the error only says that something is not picked yet, else
+    #: "" (D2962).
+    asks_for: str = ""
+    #: False for a feature type that never shows a preview: no shape is no failure then.
+    has_preview: bool = True
     #: Pattern instance markers: each copy's number and point (TR59 item 4, D2400).
     markers: list[tuple[str, tuple[float, float, float]]] = field(default_factory=list)
+
+
+#: How the features word a missing pick: "Mirror 1: pick a plane in the view." or "Corner
+#: Relief 1: no edges are picked. Pick edges in the view."
+_REQUEST = re.compile(r"(?:no [\w ]+ (?:is|are) picked\. )?(pick .+)", re.IGNORECASE | re.DOTALL)
+
+
+def pick_request(name: str, exc: FeatureError) -> str:
+    """What the error of feature ``name`` asks the user to pick, or "" when something that
+    is picked or typed is wrong (D2962)."""
+    message = str(exc)
+    if exc.fixes or exc.highlight or getattr(exc, "failed", None):
+        return ""
+    if not message.startswith(f"{name}: "):
+        return ""
+    found = _REQUEST.fullmatch(message[len(name) + 2 :])
+    if found is None:
+        return ""
+    text = found.group(1)
+    return text[0].upper() + text[1:]
 
 
 def _result_view(tool: NamedShape | None) -> tuple[TopoDS_Shape | None, bool, list[TopoDS_Shape]]:
@@ -162,6 +189,7 @@ def build_preview(
         return PreviewGeometry(
             shape,
             error=str(exc),
+            asks_for=pick_request(feature.name, exc) if part is None else "",
             failed=failed,
             fixes=list(exc.fixes),
             anchor=anchor,
@@ -195,4 +223,5 @@ def build_preview(
         stretched=stretched,
         markers=instance_markers(feature, ctx),
         near_edges=near_edges(feature, before),
+        has_preview=type(ftype).tool is not FeatureType.tool,
     )

@@ -4454,3 +4454,7 @@ Reason: Red means that something is wrong, and a hover must not hide the part. T
 D2961: Axis lines are offered again after the rebuild (2026-12-22, adds to D312). The view offers the lines of the sketch as the axis when Revolve opens, after each rebuild and when another sketch is chosen. A line id stored for one sketch is not taken for a line of another sketch.
 Status: Default
 Reason: A sketch closed by the command itself has its lines only after the rebuild, so nothing could be clicked. Test: `tests/ui/test_workflow.py`.
+
+D2962: A missing pick is a prompt, not an error (2026-12-22, changes D954 and D2910). When the only trouble of a new feature is that something is not picked yet, the panel shows the request in its message line and OK keeps the panel open. The red card stays for wrong values and picks, for features that are edited, and after an OK that failed.
+Status: Default
+Reason: Red on a panel that has just opened says that the user did something wrong. Test: `tests/ui/test_solid_feel.py`.

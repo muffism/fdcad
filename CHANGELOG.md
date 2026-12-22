@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A new Mirror, Pattern, Rib or other feature that only waits for a pick says what to pick in the message line. It no longer opens with a red error card. A feature that is edited, or that failed, still gets the card (D2962).
 - Revolved Boss on a sketch that was still open now offers the lines of that sketch as the axis in the view. Before, no line lit up, because the lines were asked for before the sketch was rebuilt. Another sketch chosen in the panel offers its own lines (D2961).
 - Moving the mouse over the tree no longer paints the part red. The faces of the feature under the cursor show in the hover colour, see through, with their edges (D2960). The faces a Move Face helper button would add look the same.
 - The sketch panel says once that the contour is open, not once per open end, and counts picks as "Items selected: 1".
