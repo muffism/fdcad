@@ -59,6 +59,7 @@ from fdcad.ui.property_panel.columns import with_label
 from fdcad.ui.property_panel.end_group import EndControls, ThinControls
 from fdcad.ui.property_panel.groups import Group, tool_button, with_icon
 from fdcad.ui.property_panel.region_group import RegionControls
+from fdcad.ui.property_panel.scroll import SteadyScroll
 from fdcad.ui.property_panel.start_group import StartControls
 from fdcad.ui.property_panel.stepping import Stepper
 from fdcad.ui.session import DocumentSession
@@ -423,7 +424,7 @@ class PropertyPanel(QWidget):
         self.groups_layout.setContentsMargins(3 * u, 0, 3 * u, 3 * u)
         self.groups_layout.setSpacing(4 * u)  # groups 16 px apart
         self.groups_layout.addStretch(1)
-        scroll = QScrollArea()
+        scroll = SteadyScroll()
         scroll.setWidgetResizable(True)
         # Sideways only as a last resort: the rows are fitted to the panel (D2791), and
         # a row that cannot be can still be reached.

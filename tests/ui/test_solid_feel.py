@@ -174,3 +174,28 @@ def test_the_sketches_of_a_sweep_count_as_used() -> None:
     assert unused_sketches(doc) == [path]
     doc.features.append(Feature("sw", "sweep", "Sweep 1", refs={"path": {"feature": path}}))
     assert unused_sketches(doc) == [] and sketch_users(doc)[path] == "sw"
+
+
+def test_the_typed_field_stays_in_place_when_the_failure_shows(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    """The red box came in above the fields and pushed the one being typed in down, off the
+    panel in a small window (D2965)."""
+    window.resize(1200, 700)
+    window.show()
+    _fillet(qtbot, window, "1")
+    panel = window.panel
+    assert panel is not None
+    edit = panel.form.fields["radius"].edit
+    edit.setFocus()
+    qtbot.waitUntil(edit.hasFocus, timeout=5000)
+    qtbot.waitUntil(lambda: panel.groups_box.updatesEnabled(), timeout=5000)
+    panel.groups_scroll.ensureWidgetVisible(edit)
+    before = edit.mapTo(panel, edit.rect().topLeft()).y()
+    edit.setText("500")
+    qtbot.waitUntil(lambda: not panel.failure.isHidden(), timeout=20000)
+    qtbot.waitUntil(lambda: panel.groups_box.updatesEnabled(), timeout=5000)
+    after = edit.mapTo(panel, edit.rect().topLeft()).y()
+    room = panel.groups_scroll.geometry()
+    assert after == before or after == room.bottom() - edit.height() + 1 or after == room.top()
+    panel.reject()

@@ -4466,3 +4466,7 @@ Reason: A rib started on Sketch 1, which was already the base of the part, and o
 D2964: A pattern preview shows only the copies (2026-12-22, extends D1032). Only the faces that the pattern or mirror makes are laid over the part, as the faces of a fillet are. Copied planes and axes are shown as before.
 Status: Default
 Reason: With the whole part in the preview colour one could not see what is new. Test: `tests/core/features/test_preview.py`.
+
+D2965: The typed field stays in place (2026-12-22, adds to D2910). When something above the field with the cursor gets taller or shorter, such as the error card, the panel scrolls by the same amount.
+Status: Default
+Reason: The field moved away while the user typed the next digit. Test: `tests/ui/test_solid_feel.py`.
