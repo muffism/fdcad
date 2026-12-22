@@ -3050,6 +3050,8 @@ class MainWindow(QMainWindow):
         """Enter in the view: OK while a feature is open (W6.5), else repeat the last command."""
         if self.editing == "feature":
             self.confirm_ok()
+        elif self.reference_tool.panel is not None:  # it began the command again, empty
+            self.reference_tool.panel.enter()
         else:
             self.commands.repeat()
 
@@ -3061,6 +3063,9 @@ class MainWindow(QMainWindow):
             return
         if self.editing == "feature":
             self.confirm_cancel()
+            return
+        if self.reference_tool.is_open:
+            self.reference_tool.cancel()
             return
         tab = self.current
         if tab is not None and tab.isolated is not None:

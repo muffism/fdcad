@@ -13,7 +13,8 @@ import copy
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -94,6 +95,7 @@ class ReferencePanel(QWidget):
         self.active = 0
         self.preview_ok = False
         self.preview_message = ""
+        self._accept_soon = False  # Enter came before the preview was ready
         self.fields: dict[str, ValueField] = {}
         self.checks: dict[str, QCheckBox] = {}
         #: The view direction of a Parallel to screen plane (D526), and where to read it.
@@ -374,7 +376,10 @@ class ReferencePanel(QWidget):
     def set_preview(self, ok: bool, message: str) -> None:
         """The background preview finished: ``message`` is its error, if any."""
         self.preview_ok, self.preview_message = ok, message
+        soon, self._accept_soon = self._accept_soon, False
         self._refresh()
+        if soon:
+            self.accept()
 
     @property
     def fully_defined(self) -> bool:
@@ -383,6 +388,7 @@ class ReferencePanel(QWidget):
 
     def _changed(self) -> None:
         self.preview_ok, self.preview_message = False, ""
+        self._accept_soon = False
         self._refresh()
         self.changed.emit(self.current_feature())
 
@@ -405,6 +411,22 @@ class ReferencePanel(QWidget):
             text = strings.REF_FULLY_DEFINED
         self.message.setText(text)
         self.ok_button.setEnabled(self.fully_defined)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
+        """Enter is OK and Escape is Cancel, as in the other panels."""
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.enter()
+        elif event.key() == Qt.Key.Key_Escape:
+            self.rejected.emit()
+        else:
+            super().keyPressEvent(event)
+
+    def enter(self) -> None:
+        """OK by key. Right after the last digit it waits for the preview."""
+        if self.fully_defined:
+            self.accept()
+        elif self.missing() is None and not self.preview_message:
+            self._accept_soon = True
 
     def accept(self) -> None:
         """OK: only when fully defined (P2.10 item 1)."""
