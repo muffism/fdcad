@@ -56,8 +56,9 @@ def show(tab: DocumentTab, report: RebuildReport) -> None:
 
 def _clear(tab: DocumentTab) -> None:
     from fdcad.ui.print_tools.overlay import show_layer
+    from fdcad.ui.themes.theme import DATA
 
     if tab.last_good_shown:
         tab.last_good_shown = False
-        show_layer(tab.viewport, LAYER, [], "#000000")
+        show_layer(tab.viewport, LAYER, [], DATA["before_after"])
         tab.message_bars.close_message(KEY)

@@ -226,6 +226,7 @@ _UI_PROBLEM = re.compile(
 #: the print orientation reason (holding its own next step) first.
 UI_NOT_PROBLEMS = frozenset(
     {
+        "CONFIG_NO_VALUES",
         "NOT_AFFILIATED",
         "NO_HIDDEN_BODIES",
         "NO_PROBLEMS",
@@ -235,6 +236,7 @@ UI_NOT_PROBLEMS = frozenset(
         "ORIENT_LOST",
         "TAB_ERRORS_COUNT",
         "TEXT_NO_CURVE",
+        "VALUE_NOT_SET",
         "WARN_SEPARATE_BODIES",
     }
 )

@@ -709,7 +709,6 @@ class MainWindow(QMainWindow):
         self.sketch_status = SketchStatusLabel()
         self.coords = StillLabel()
         self.coords.setObjectName("cursor_coordinates")
-        self.coords.setFont(tabular(self.coords.font()))  # digits don't jump (U2.4)
         self.bodies = QLabel()
         # Left: messages. Right, in order: bodies, progress, sketch status,
         # cursor coordinates and the unit selector at the far right (L6).
@@ -723,6 +722,8 @@ class MainWindow(QMainWindow):
         self.statusBar().addPermanentWidget(self.feedback.cancel_button)
         self.statusBar().addPermanentWidget(self.sketch_status)
         self.statusBar().addPermanentWidget(self.coords.place)
+        # Digits don't jump (U2.4). Set in the bar: its style resets the font on the way in.
+        self.coords.setFont(tabular(self.coords.font()))
         self.statusBar().addPermanentWidget(self.unit_button)
         self.tree: FeatureTree | None = None
         self.panel: PropertyPanel | None = None
