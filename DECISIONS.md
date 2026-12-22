@@ -4450,3 +4450,7 @@ Reason: A live check of the combined fixes put text on a back face and it came o
 D2970: A new status message takes the button description away (2026-12-22, adds to D2914). The status bar showed the description of the button under the cursor over the message label. After a click the mouse still rests on that button, so refusals ("Combine needs a body") and results (Overhang Analysis, Flatten) stayed out of sight. Setting a new message now clears that description. Going back to "Ready" does not, and other notes in the bar stay.
 Status: Default
 Reason: A command that seems to do nothing is the worst answer. The tooltip still describes the button. Test: `tests/ui/test_feel.py`.
+
+D2971: Base Flange draws its sketch first, and tools close an open sketch (2026-12-22, adds to D330 and D547). With no unused sketch in the part, Base Flange asks for a plane and opens a sketch. Exiting it goes on with the sheet values and then the flange. Cancel in the plane pick leaves nothing behind. Tools of the Bodies, 3D Print and Sheet Metal tabs started while a sketch is open keep and close the sketch, as Extruded Boss and Fillet do; a tool that cannot start (no body, no sheet) leaves the sketch open.
+Status: Default
+Reason: The panel could not be finished, and the same click worked in one tab and was refused in the next. Test: `tests/ui/test_sheet_metal_ui.py`.

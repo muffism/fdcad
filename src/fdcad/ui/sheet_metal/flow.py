@@ -19,6 +19,7 @@ from PySide6.QtWidgets import QFileDialog, QLabel
 from fdcad.core.document.dependencies import BUILT_IN_COUNT
 from fdcad.core.document.model import Document, Feature
 from fdcad.core.kernel import kernel_job
+from fdcad.ui import strings
 from fdcad.ui import strings_sheetmetal as text
 from fdcad.ui.body_tools.flow import new_feature
 from fdcad.ui.sheet_metal import forms as _forms  # noqa: F401  (adds the panels)
@@ -289,8 +290,9 @@ def _ready(window: MainWindow) -> DocumentTab | None:
     tab, panel = window.current, window.panel
     if tab is None or panel is None:
         return None
-    if window.sketch_mode is not None and window.sketch_mode.is_open:
-        window.status.setText("Exit the sketch first.")
+    from fdcad.ui.main_window.new_feature import leave_sketch
+
+    if not leave_sketch(window):  # an open sketch closes, as for Extruded Boss (D2971)
         return None
     if panel.is_editing:
         panel.reject()
@@ -333,15 +335,29 @@ def add_flat_pattern(
 
 def start(window: MainWindow, ftype: str) -> bool:
     """Open the panel for a new sheet metal feature."""
+    label = text.TYPE_NAMES[ftype]
+    now = window.current
+    if now is not None and ftype not in STARTERS and not has_sheet(now.session.document):
+        window.status.setText(text.NEEDS_SHEET.format(tool=label))
+        return False
     tab, panel = _ready(window), window.panel
     if tab is None or panel is None:  # _ready checks both
         return False
     session = tab.session
     doc = session.document
-    label = text.TYPE_NAMES[ftype]
-    if ftype not in STARTERS and not has_sheet(doc):
-        window.status.setText(text.NEEDS_SHEET.format(tool=label))
-        return False
+    if ftype == "base_flange" and _unused_sketch(doc) is None:
+        # There is nothing to choose in the panel: draw the profile first, as Extruded
+        # Boss asks (D2971). Exiting the sketch goes on from here.
+        mode = window.sketch_mode
+        if mode is None:
+            return False
+
+        def sketched(_sid: str) -> None:
+            start(window, ftype)
+
+        window.status.setText(strings.SKETCH_FOR_FEATURE)
+        mode.start(after_accept=sketched)
+        return True
     # TR281 (D2312): a start goes in a folder without a sheet; a part whose folders all
     # have one gets a new folder, asked for first like the first one. Other tools take
     # the folder of the sheet picked in the view, else the newest sheet's.
@@ -362,7 +378,9 @@ def start(window: MainWindow, ftype: str) -> bool:
         _once(panel.finished, next_step)
         panel.begin(session, doc.feature(folder.id), is_new=False)
         window._left_tab(1)
-        window.status.setText(text.NEW_SHEET if another else text.FIRST_SHEET)
+        note = text.NEW_SHEET if another else text.FIRST_SHEET.format(tool=label)
+        window.status.setText(note)
+        window.note_after_rebuild = note  # the new folder's rebuild must not hide it
         return True
     refs: dict[str, Any] = {"sheet_metal": {"feature": folder.id}}
     if ftype in SKETCH_TYPES:

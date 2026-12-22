@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Base Flange in a part without a free sketch asks for the sketch first, as Extruded Boss does. It opened a panel that asked for a sketch when there was none to choose. The tools of the Bodies, 3D Print and Sheet Metal tabs close an open sketch and go on, where they said only to exit the sketch first (D2971).
 - A Sensor can have only a low or only a high limit. The empty box counted as an error, so OK did nothing. The rib length of Crush Ribs, the barb diameter of Hose Fitting and the reach of Surface Push may be empty too, as their tooltips say.
 - The answer of a command shows at once in the status bar. The description of the button under the mouse covered it until the mouse moved away (D2970).
 - Help for This Tool (F1) shows the text of the page again. In a guide window that was already open, only the headings showed.

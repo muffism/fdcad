@@ -12,6 +12,7 @@ from fdcad.core.features import REGISTRY
 from fdcad.core.features.sheetmetal.flat_pattern import FlatResult
 from fdcad.samples.builder import FRONT, SketchBuilder, add_sketch
 from fdcad.samples.make import measure
+from fdcad.ui import strings_sheetmetal as text
 from fdcad.ui.input.commands import BY_ID
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.session import DocumentSession
@@ -331,3 +332,44 @@ def test_flatten_says_why_when_the_flat_pattern_is_not_built(
     assert not flow.toggle_flatten(window)
     assert "rollback bar" in window.status.text() and flat.params["flattened"] is False
     assert not tab.session.undo.canRedo()
+
+
+def test_base_flange_without_a_sketch_asks_for_one_first(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """The panel asked for a sketch when there was none to choose (D2971)."""
+    tab = _open(qtbot, window, new_document())
+    mode = window.sketch_mode
+    assert mode is not None and window.panel is not None
+    count = len(tab.session.document.features)
+    assert flow.start(window, "base_flange")
+    assert mode.picker.active and len(tab.session.document.features) == count
+    mode.picker.pick({"feature": FRONT})
+    assert mode.is_open and mode.canvas is not None
+    sketch = mode.canvas.edit.sketch
+    corners = [(0.0, 0.0), (100.0, 0.0), (100.0, 60.0), (0.0, 60.0)]
+    for a, b in zip(corners, corners[1:] + corners[:1], strict=True):
+        sketch.add_line(*a, *b)
+    with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
+        assert mode.accept()
+    assert window.panel.feature is not None and window.panel.feature.type == "sheet_metal"
+    note = text.FIRST_SHEET.format(tool=text.TYPE_NAMES["base_flange"])
+    assert window.status.text() == note  # the rebuild of the new folder keeps it
+    _accept(qtbot, window, tab)
+    flange = window.panel.feature
+    assert flange is not None and flange.type == "base_flange"
+    assert flange.refs["sketch"] == {"feature": tab.session.document.features[-1].id}
+    window.panel.reject()
+
+
+def test_a_sheet_tool_closes_the_open_sketch(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
+    """It said "Exit the sketch first." where Extruded Boss closes the sketch (D2971)."""
+    _open(qtbot, window, _sketch_part())
+    mode = window.sketch_mode
+    assert mode is not None and window.panel is not None
+    window.edit_feature("f5")
+    qtbot.waitUntil(lambda: mode.is_open, timeout=5000)
+    assert flow.start(window, "base_flange")
+    assert not mode.is_open and window.panel.is_editing
+    window.panel.reject()

@@ -158,11 +158,6 @@ def start(window: MainWindow, cid: str, face: Any = None, body_index: int | None
     tab, panel = window.current, window.panel
     if tab is None or panel is None:
         return False
-    if window.sketch_mode is not None and window.sketch_mode.is_open:
-        window.status.setText("Exit the sketch first.")
-        return False
-    if panel.is_editing:
-        panel.reject()
     ftype, preset = COMMAND_TYPES[cid]
     session = tab.session
     report = session.report
@@ -178,6 +173,12 @@ def start(window: MainWindow, cid: str, face: Any = None, body_index: int | None
     elif body is None:
         window.status.setText(text.NEEDS_BODY.format(tool=label))
         return False
+    from fdcad.ui.main_window.new_feature import leave_sketch
+
+    if not leave_sketch(window):  # an open sketch closes, as for Fillet or Shell (D2971)
+        return False
+    if panel.is_editing:
+        panel.reject()
     refs: dict[str, Any] = {}
     shapes = [face] if face is not None else list(tab.selection)
     picked = _face_refs(body, shapes)

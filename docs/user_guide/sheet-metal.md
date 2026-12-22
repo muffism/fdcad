@@ -70,7 +70,7 @@ Common error: "Gauge allows the bend radii 1, 2 mm. Enter one of them."
 **Base Flange** makes the first wall from a sketch.
 
 1. Draw the sketch. A closed profile makes a flat plate. An open chain of lines and arcs makes a bent wall: every sharp corner becomes a bend of the default radius, and every arc becomes a bend of the arc's own radius.
-2. Click **Base Flange**. In a new part, the Sheet Metal Parameters panel opens first. Set the sheet values and click OK.
+2. Click **Base Flange**. Without a sketch it asks for a plane to draw one on; exit the sketch to go on. In a new part, the Sheet Metal Parameters panel opens first. Set the sheet values and click OK.
 3. Choose the **Sketch**.
 4. For an open profile, set Direction 1: **End** and **Depth**.
 5. Click OK. A Flat Pattern feature is added at the end of the tree.
