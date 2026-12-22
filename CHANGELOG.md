@@ -831,6 +831,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Sketch Fillet and Sketch Chamfer on a corner that sits on the sketch origin no longer over define the sketch, and no longer say that a relation was removed when only the corner join was replaced.
 - The lengths typed along a chain of lines no longer cover each other.
 - Closing a loop of lines with typed lengths no longer over defines the sketch, and a typed last length joins the start point (D2952).
 - The sketch editor draws the text of a sketch. A sketch with text looked empty while it was open (D2951).
