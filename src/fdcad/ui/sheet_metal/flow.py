@@ -13,7 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
+from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 from PySide6.QtWidgets import QFileDialog, QLabel
 
 from fdcad.core.document.dependencies import BUILT_IN_COUNT
@@ -704,6 +704,26 @@ def edit_parameters(window: MainWindow) -> bool:
     return folder is not None and edit(window, folder.id)
 
 
+def _fit_when_flat(window: MainWindow, tab: DocumentTab) -> None:
+    """After the next rebuild fit the view if the flat part runs out of it. A flat
+    pattern is longer than the folded part; Previous View goes back."""
+    session = tab.session
+
+    def look() -> None:
+        outside = getattr(tab.viewport, "part_outside_view", None)
+        if window.current is tab and outside is not None and outside():
+            tab.viewport.fit_all()
+
+    def done(report: RebuildReport) -> None:
+        if report.cancelled:
+            return
+        session.rebuilt.disconnect(slot)
+        QTimer.singleShot(0, look)  # once it is drawn
+
+    slot: Callable[[RebuildReport], None] = done
+    session.rebuilt.connect(slot)
+
+
 def toggle_flatten(window: MainWindow) -> bool:
     """Show the part flat or folded (one undoable step)."""
     from fdcad.ui.commands.document import SetParam
@@ -720,6 +740,7 @@ def toggle_flatten(window: MainWindow) -> bool:
     if flat is None:
         if _ready(window) is None:
             return False
+        _fit_when_flat(window, tab)
         add_flat_pattern(session, flattened=True)
         window.status.setText(text.FLAT_ON)
         return True
@@ -736,6 +757,8 @@ def toggle_flatten(window: MainWindow) -> bool:
     on = flat.params.get("flattened", False) is not True
     command = SetParam(session, flat.id, "flattened", on)
     command.setText(text.FLATTEN_UNDO if on else text.FOLD_UNDO)
+    if on:
+        _fit_when_flat(window, tab)
     session.undo.push(command)
     window.status.setText(text.FLAT_ON if on else text.FLAT_OFF)
     return True

@@ -995,3 +995,15 @@ def test_zoom_to_fit_takes_in_an_imported_mesh(view: Any, monkeypatch: Any) -> N
         patch.setattr(view, "_view", fitted)
         view._fit_content(update=False)
     assert fitted.size > 5.0
+
+
+def test_a_part_that_runs_out_of_the_view_is_noticed(view: Any) -> None:
+    camera = view._view.Camera()
+    camera.SetEyeAndCenter(gp_Pnt(5, 5, 100), gp_Pnt(5, 5, 0))
+    camera.SetScale(20.0)  # 20 mm fit in the view's height
+    camera.SetAspect(1.0)
+    assert not view.part_outside_view()  # no part
+    view.show_part(BRepPrimAPI_MakeBox(10.0, 10.0, 1.0).Shape(), None)
+    assert not view.part_outside_view()
+    view.show_part(BRepPrimAPI_MakeBox(30.0, 10.0, 1.0).Shape(), None)
+    assert view.part_outside_view()

@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Flatten zooms out when the flat pattern does not fit in the view. When it fits, the view is left alone.
 - A file imported into an empty part now fills the view instead of showing as a speck, and Zoom to Fit takes imported meshes and reference curves in. An imported mesh is shaded triangle by triangle, so a box no longer has dark patches on its flat sides.
 - Starting a sketch, Appearance or Section View while a reference plane, axis or point is being set up now ends that setup, as starting a feature does. Its preview used to stay in the view after its panel was gone.
 - A part whose first solid fails no longer disappears: it stays in the view as a faint shape, with the reason in a bar above it. A value used above the node graph that sets it is the usual case, and its message now says which feature to select for Set Graph Position (D2975).

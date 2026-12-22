@@ -1391,6 +1391,27 @@ class ViewportWidget(QWidget):
             return
         self._view.FitAll(box, look.FIT_MARGIN, update)
 
+    def part_outside_view(self) -> bool:
+        """True when the box around the shown part is not all inside the view."""
+        if self._view is None or self._part is None:
+            return False
+        from OCP.Bnd import Bnd_Box
+        from OCP.BRepBndLib import BRepBndLib
+
+        box = Bnd_Box()
+        BRepBndLib.Add_s(self._part.Shape(), box)
+        if box.IsVoid():
+            return False
+        lo, hi = box.CornerMin(), box.CornerMax()
+        camera = self._view.Camera()
+        for x in (lo.X(), hi.X()):
+            for y in (lo.Y(), hi.Y()):
+                for z in (lo.Z(), hi.Z()):
+                    seen = camera.Project(gp_Pnt(x, y, z))  # -1 to 1 across the view
+                    if max(abs(seen.X()), abs(seen.Y())) > 1.0:
+                        return True
+        return False
+
     def _centre_on_part(self) -> None:
         """Move the view so the part's middle is in the middle, keeping zoom and direction."""
         assert self._view is not None
