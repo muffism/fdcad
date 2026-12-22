@@ -14,6 +14,7 @@ from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
 from PySide6.QtWidgets import QFormLayout, QSlider, QWidget
 
 from fdcad.core.kernel import kernel_job
+from fdcad.ui.background import start_job
 from fdcad.ui.strings_import import (
     CURVATURE_DENSITY,
     CURVATURE_FAILED,
@@ -121,7 +122,7 @@ class CurvatureGraph(QObject):
         job = _CombJob(shapes, self.density.value(), float(self.scale.value()), self.generation)
         job.signals.done.connect(self._done)
         self._job = job  # keep the signals alive until the job reports
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
 
     def _done(self, shape: Any, count: int, generation: int) -> None:
         if generation != self.generation or not self.on:

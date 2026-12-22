@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Exporting a build123d script or a flat pattern no longer closes FDCAD now and then, and always says when the file is written (D2989).
 - Undo on a large part no longer stops the window for seconds: the shape cache is written later, and not again when it is there already (D2988).
 - The window reacts faster while the mouse moves over the view and while a part rebuilds: the status bar no longer lays out the whole window for each new text (D2987).
 - A little memory is no longer lost each time the breadcrumbs, the context bar or the relation buttons are filled again (D2986).

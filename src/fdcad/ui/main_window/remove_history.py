@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QMessageBox
 
 from fdcad.core.kernel import kernel_job
 from fdcad.ui import strings
+from fdcad.ui.background import start_job
 
 if TYPE_CHECKING:
     from fdcad.ui.main_window.window import MainWindow
@@ -82,7 +83,7 @@ class RemoveHistory:
         job = StepJob(report.body.shape)
         self._jobs.add(job)
         job.signals.done.connect(lambda data, j=job, s=session: self._written(s, j, data))
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
         return True
 
     def _written(self, session: DocumentSession, job: StepJob, data: bytes | None) -> None:

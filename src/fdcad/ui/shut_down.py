@@ -15,6 +15,7 @@ import gc
 from PySide6.QtCore import QEvent, QThreadPool
 from PySide6.QtWidgets import QApplication
 
+from fdcad.ui.background import forget_all
 from fdcad.ui.closing import finish_all
 
 #: Deleting a window can free one that a Python object kept: look again this often.
@@ -28,6 +29,7 @@ def shut_down(app: QApplication) -> int:
     made again while the others go.
     """
     QThreadPool.globalInstance().waitForDone()  # a job may still use what goes now
+    forget_all()  # nobody hears their results any more (D2989)
     finish_all()  # the parts that were closed while they were rebuilding (D2984)
     for _ in range(ROUNDS):
         windows = [w for w in app.topLevelWidgets() if w.parent() is None]

@@ -63,6 +63,7 @@ from fdcad.core.kernel import kernel_job
 from fdcad.ui import closing, strings, strings_a11y, strings_extra
 from fdcad.ui import strings_feedback as feedback
 from fdcad.ui import strings_phase3 as text3
+from fdcad.ui.background import start_job
 from fdcad.ui.errors.message import show_error
 from fdcad.ui.main_window import stale_links
 from fdcad.ui.main_window.actions import PART_REQUIRED, CommandActions
@@ -2645,7 +2646,7 @@ class MainWindow(QMainWindow):
         job = _Job(work)
         self.feedback.begin("export")
         job.signals.done.connect(self._export_finished)  # a QObject slot: queued to this thread
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
 
     def _step_options(self, tab: DocumentTab, ask: bool) -> Any:
         """The STEP options (TR302, D1202): asked when ``ask``, else the ones kept in the
