@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from fdcad.core.document.model import Feature
 from fdcad.core.features.point_curve import read_points
+from fdcad.core.sketch.explain import item_number
 from fdcad.ui import strings
 from fdcad.ui.property_panel.forms.base import FeatureForm, form
 
@@ -135,7 +136,9 @@ class Sketch3DForm(FeatureForm):
                 continue
             for e in sketch.entities.values():
                 if isinstance(e, Point) and not e.construction:
-                    out.append((f"P{k}:{e.id}", strings.S3D_PART_POINT.format(k=k, eid=e.id)))
+                    out.append(
+                        (f"P{k}:{e.id}", strings.S3D_PART_POINT.format(k=k, eid=item_number(e.id)))
+                    )
         return out
 
     def add_relation(self) -> bool:

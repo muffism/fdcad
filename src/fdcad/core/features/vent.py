@@ -44,6 +44,7 @@ from fdcad.core.features.sketch import face_plane
 from fdcad.core.features.solids import check_result, combine, compound, face_area, polygon_face
 from fdcad.core.naming.names import NamedShape, centroid, restrict
 from fdcad.core.occ import BRepAlgoAPI_Common, BRepAlgoAPI_Fuse
+from fdcad.core.sketch.explain import item_number
 from fdcad.core.sketch.model import Line
 from fdcad.core.units import Kind
 
@@ -100,7 +101,9 @@ def closed_faces(
     for eid in ids:
         entity = sketch.model.entities.get(eid)
         if entity is None:
-            raise FeatureError(f"{feature.name}: the {what} curve {eid} is gone. Pick it again.")
+            raise FeatureError(
+                f"{feature.name}: the {what} curve {item_number(eid)} is gone. Pick it again."
+            )
         points: list[str] = []
         if isinstance(entity, Line):
             points = [entity.p1, entity.p2]
@@ -129,7 +132,9 @@ def bar_faces(
     for eid in ids:
         line = sketch.model.entities.get(eid)
         if not isinstance(line, Line):
-            raise FeatureError(f"{feature.name}: {what} {eid} is not a line. Pick sketch lines.")
+            raise FeatureError(
+                f"{feature.name}: {what} {item_number(eid)} is not a line. Pick sketch lines."
+            )
         a, b = sketch.model.entities[line.p1], sketch.model.entities[line.p2]
         ax, ay = getattr(a, "x", 0.0), getattr(a, "y", 0.0)
         bx, by = getattr(b, "x", 0.0), getattr(b, "y", 0.0)

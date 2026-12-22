@@ -21,6 +21,7 @@ from fdcad.core.cache import disk
 from fdcad.core.document.model import Document, new_document
 from fdcad.core.io import fdef
 from fdcad.core.kernel import kernel_job
+from fdcad.core.naming.plain import plain_issues
 from fdcad.core.rebuild.engine import RebuildEngine, RebuildReport, document_variables
 from fdcad.core.rebuild.values import refresh_values
 from fdcad.core.units import UnitSystem
@@ -813,6 +814,7 @@ class DocumentSession(QObject):
 
     def _cached(self, report: RebuildReport, generation: int) -> None:
         if generation == self._generation and self.report is None:
+            plain_issues(report.results, self.document)  # D2941
             self.report = report
             self.from_cache = True
             self.rebuilt.emit(report)
@@ -850,6 +852,7 @@ class DocumentSession(QObject):
             self.request_rebuild()
             return
         if generation == self._generation:
+            plain_issues(report.results, self.document)  # D2941
             if self.report is not None and self.report is not report:
                 self.previous_report = self.report
             self.report = report

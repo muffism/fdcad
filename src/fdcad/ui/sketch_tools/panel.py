@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fdcad.core.sketch.explain import item_names
 from fdcad.core.sketch.model import Spline
 from fdcad.core.sketch.solver import SketchStatus
 from fdcad.ui import icons, strings
@@ -272,7 +273,7 @@ class SketchPanel(QWidget):
             icon.setPixmap(
                 icons.icon(f"relation.{rel.type}").pixmap(QSize(16, 16), self.devicePixelRatioF())
             )
-            text = QLabel(f"{label} ({', '.join(rel.entities)})")
+            text = QLabel(f"{label} ({item_names(sk, rel.entities)})")
             if index in bad:
                 text.setStyleSheet(f"color: {self.canvas.palette_colors.sketch_over}")
             delete = QToolButton()

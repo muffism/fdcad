@@ -273,7 +273,7 @@ class NodeForm(QWidget):
             combo.currentTextChanged.connect(lambda text: self.change(nid, name, text, None))
             return combo
         if setting.kind == "ref":
-            button = QPushButton(_ref_text(stored))
+            button = QPushButton(_ref_text(stored, doc))
             button.setObjectName("use_selection")
 
             def pick() -> None:
@@ -310,9 +310,9 @@ class NodeForm(QWidget):
         self.layout_.addRow("", slider)
 
 
-def _ref_text(stored: Any) -> str:
-    if isinstance(stored, dict):
-        name = stored.get("name") or stored.get("feature")
-        if name:
-            return f"{name} (use selection to change)"
+def _ref_text(stored: Any, doc: Document) -> str:
+    if isinstance(stored, dict) and (stored.get("name") or stored.get("feature")):
+        from fdcad.ui.body_tools.form_widget import ref_label
+
+        return f"{ref_label(doc, stored)} (use selection to change)"
     return "Use Selection"

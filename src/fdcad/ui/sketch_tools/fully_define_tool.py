@@ -60,7 +60,7 @@ class FullyDefineTool(Tool):
             return f"Press Calculate. The datum is {datum}; click a point to use it instead."
         if not self.proposals:
             return "Nothing to add: the sketch is fully defined."
-        rows = "; ".join(p.text(self.units) for p in self.proposals[:8])
+        rows = "; ".join(p.text(self.units, self.edit.sketch) for p in self.proposals[:8])
         more = f" and {len(self.proposals) - 8} more" if len(self.proposals) > 8 else ""
         return f"Would add {len(self.proposals)}: {rows}{more}. Press Apply."
 

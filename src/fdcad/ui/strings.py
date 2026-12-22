@@ -2781,7 +2781,7 @@ SHELL_CHECK_WORKING = "Checking the faces."
 SHELL_CHECK_NEEDS = "Enter a wall thickness above zero, then check again."
 SHELL_CHECK_FAILED = "The check could not run ({reason}). Rebuild the part and check again."
 SHELL_CHECK_TIGHT = (
-    "{count} faces bend tighter than the {wall} wall (smallest radius {radius}): {names}. "
+    "{count} tighter than the {wall} wall (smallest radius {radius}): {names}. "
     "Use a thinner wall, or remove or round those faces."
 )
 SHELL_CHECK_FITS = "Every face fits the {wall} wall. The tightest bend has a {radius} radius."

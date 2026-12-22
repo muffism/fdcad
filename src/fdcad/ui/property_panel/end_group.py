@@ -19,6 +19,7 @@ from fdcad.core.document.dependencies import referenced_ids
 from fdcad.core.document.model import Document, Feature
 from fdcad.core.features.extrude_end import END_CONDITIONS
 from fdcad.core.features.extrude_thin import THIN_TYPES
+from fdcad.core.sketch.explain import item_number
 from fdcad.core.sketch.model import sketch_from_data
 from fdcad.core.units import Kind
 from fdcad.ui import strings
@@ -163,7 +164,7 @@ class EndControls(QObject):
 
                 # Construction points too when the sketch shows them (TR339, D1703).
                 for eid in reference_points(sketch_from_data(f.data), f.data):
-                    text = strings.START_SKETCH_POINT.format(id=eid, sketch=f.name)
+                    text = strings.START_SKETCH_POINT.format(id=item_number(eid), sketch=f.name)
                     self.pick.addItem(text, {"feature": f.id, "sketch_entity": eid})
         stored = self.feature.refs.get(f"{self.ref_key}{self.which}")
         if keep is not None and self.condition in PICKS and self._fits(keep):

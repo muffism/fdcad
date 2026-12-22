@@ -15,6 +15,7 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 from fdcad.core.document.model import Feature
 from fdcad.core.features.names import default_name
 from fdcad.core.kernel import kernel_job
+from fdcad.core.naming.plain import plain_text
 from fdcad.ui import strings
 from fdcad.ui.background import start_job
 from fdcad.ui.reference_geometry.specs import DEFAULT_METHOD
@@ -62,9 +63,10 @@ class PreviewJob(QRunnable):
             result = REGISTRY[self.feature.type].execute(self.feature, ctx)
             shape = preview_shape(result, self.half)
             errors = [i.message for i in result.issues if i.state.value == "error"]
-            self.signals.done.emit((self.serial, shape, errors[0] if errors else ""))
+            error = plain_text(errors[0], self.doc) if errors else ""  # D2941
+            self.signals.done.emit((self.serial, shape, error))
         except FeatureError as exc:
-            self.signals.done.emit((self.serial, None, str(exc)))
+            self.signals.done.emit((self.serial, None, plain_text(str(exc), self.doc)))
         except Exception as exc:
             message = (
                 f"{self.feature.name} failed in the geometry kernel ({type(exc).__name__}). "

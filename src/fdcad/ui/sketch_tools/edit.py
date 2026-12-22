@@ -12,6 +12,7 @@ import math
 from dataclasses import dataclass
 
 from fdcad.core.document.model import Feature, Param
+from fdcad.core.sketch.explain import item_names
 from fdcad.core.sketch.freeform import sample
 from fdcad.core.sketch.links import (
     LinkUpdate,
@@ -526,7 +527,7 @@ class SketchEdit:
         names = []
         for index in weak:
             rel = self.sketch.relations.pop(index)
-            names.append(f"{rel.type.replace('_', ' ')} on {', '.join(rel.entities)}")
+            names.append(f"{rel.type.replace('_', ' ')} on {item_names(self.sketch, rel.entities)}")
         self.refresh(full=False)
         return WEAK_NOTE.format(items="; ".join(names))
 

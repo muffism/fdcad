@@ -32,6 +32,9 @@ from PySide6.QtWidgets import (
 
 from fdcad.core.document.model import Document, Feature, Param
 from fdcad.core.kernel import kernel_job
+from fdcad.core.naming.plain import owner_text, owners
+from fdcad.core.sketch.explain import item_name, item_number
+from fdcad.core.sketch.model import sketch_from_data
 from fdcad.core.units import Kind
 from fdcad.ui import strings_phase3 as text
 from fdcad.ui.background import start_job
@@ -43,6 +46,7 @@ from fdcad.ui.body_tools.forms import (
     parse_skip,
 )
 from fdcad.ui.property_panel.groups import Group
+from fdcad.ui.strings import PICK_LABELS
 
 if TYPE_CHECKING:
     from fdcad.ui.property_panel.panel import PropertyPanel
@@ -76,14 +80,26 @@ def copyable(f: Feature) -> bool:
 def ref_label(doc: Document, ref: dict[str, Any], body_index: int | None = None) -> str:
     """Short text for a stored pick."""
     if "sketch_entity" in ref:
-        return f"{_feature_name(doc, ref.get('feature'))} {ref['sketch_entity']}"
+        return f"{_feature_name(doc, ref.get('feature'))} {_sketch_item(doc, ref)}"
     if isinstance(ref.get("axis"), str) and ref["axis"] in text.ORIGIN_AXES:
         return text.ORIGIN_AXES[ref["axis"]]
     if isinstance(ref.get("feature"), str) and "kind" not in ref:
         return _feature_name(doc, ref["feature"])
     if body_index is not None:
         return text.PICK_BODY.format(index=body_index + 1)
-    return str(ref.get("name", "?"))
+    ids = owners(str(ref.get("name", "")))
+    label = PICK_LABELS.get(str(ref.get("kind")), "{feature}")
+    return label.format(feature=owner_text(ids, doc))
+
+
+def _sketch_item(doc: Document, ref: dict[str, Any]) -> str:
+    """The picked item of a sketch in words: "line 4"."""
+    eid = str(ref["sketch_entity"])
+    try:
+        sketch = sketch_from_data(doc.feature(str(ref.get("feature"))).data)
+    except (KeyError, ValueError, TypeError):
+        return item_number(eid)
+    return item_name(sketch, eid)
 
 
 def _feature_name(doc: Document, fid: Any) -> str:
