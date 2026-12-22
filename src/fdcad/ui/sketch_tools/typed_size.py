@@ -182,6 +182,21 @@ def _three_point(tool: Any, snap: Snap, locks: dict[str, Param]) -> Snap:
     return snap
 
 
+def rounded_sides(tool: Any) -> list[list[str]]:
+    """The sides a rounded rectangle's width and height run between, or nothing for one
+    with sharp corners. Its sides stop at the rounds, so they are shorter than its size
+    (D2955)."""
+    drawn: list[str] = tool.drawn
+    if tool.name in RECTANGLES and len(drawn) == 4 and float(getattr(tool, "round", 0.0)) > 0:
+        return opposite_sides(drawn)
+    return []
+
+
+def opposite_sides(sides: list[str]) -> list[list[str]]:
+    """The two sides a rectangle's width runs between, then those of its height."""
+    return [[sides[3], sides[1]], [sides[0], sides[2]]]
+
+
 def dimensions(tool: Any) -> list[tuple[str, list[str], Param]]:
     """The dimensions a just finished shape gets for its locked sizes: (type, ids, value)."""
     locks: dict[str, Param] = tool.locks
@@ -194,10 +209,10 @@ def dimensions(tool: Any) -> list[tuple[str, list[str], Param]]:
     if name in LINES and "length" in locks and isinstance(sk.entities.get(drawn[0]), Line):
         out.append(("distance", [drawn[0]], locks["length"]))
     elif (name in RECTANGLES or name in THREE_POINT) and len(drawn) >= 2:
-        if "width" in locks:
-            out.append(("distance", [drawn[0]], locks["width"]))
-        if "height" in locks:
-            out.append(("distance", [drawn[1]], locks["height"]))
+        across = rounded_sides(tool)
+        for at, size in enumerate(("width", "height")):
+            if size in locks:
+                out.append(("distance", across[at] if across else [drawn[at]], locks[size]))
     elif name in ROUND and "radius" in locks:
         out.append(("radius", [drawn[0]], locks["radius"]))
     elif name == "slot":
@@ -219,7 +234,8 @@ def label_place(tool: Any, dtype: str, ids: list[str]) -> Vec | None:
     rectangle's side, below a slot, or for the next line of a chain on the side away
     from the line before it. None leaves it to the automatic place."""
     sk = tool.edit.sketch
-    line = sk.entities.get(ids[0])
+    across = rounded_sides(tool)
+    line = sk.entities.get(tool.drawn[across.index(ids)] if ids in across else ids[0])
     if dtype != "distance" or not isinstance(line, Line):
         return None
     a, b = sk.xy(line.p1), sk.xy(line.p2)

@@ -4466,3 +4466,7 @@ Reason: Center Rectangle draws two construction diagonals to its corners, so Off
 D2954: Mirror, Offset, Linear Sketch Pattern and Circular Sketch Pattern start with the selected curves (2026-12-22, adds to D272 and TR1.1). The lines, circles and arcs that are selected when the tool starts are its picks, as Move, Copy, Rotate, Scale and Stretch Entities do. Offset extends them with Select chain as a click does. A click on a pick still takes it out, and Escape drops the picks first. A centerline in the selection counts as a curve to mirror, never as the mirror line: a slot has a centerline of its own, so the tool cannot know. Pick Mirror Line with nothing picked says what is missing.
 Status: Default
 Reason: The selected curves stayed highlighted while the tool asked for curves. The next click, meant as the mirror line, was taken as the only curve to mirror. Tests: `tests/ui/sketch_tools/test_offset_mirror_tools.py`.
+
+D2955: The typed width and height of a rounded rectangle are its outside sizes (2026-12-22, adds to D444 and D1313). With a Corner radius the sides stop at the rounds, so the dimensions go between opposite sides instead of on one side. The Width and Height fields of the panel show and set the outside too. Only new shapes change: a saved sketch keeps its dimensions and solves as before. A size too small for the rounds is refused with a message.
+Status: Default
+Reason: A 40 by 20 rectangle with 3 mm rounds came out 46 by 26, and still said fully defined. Tests: `tests/ui/sketch_tools/test_typed_values.py`.

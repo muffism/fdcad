@@ -1011,6 +1011,7 @@ SHAPE_FIELDS = {
     "height": "Height",
 }
 SHAPE_VALUE_POSITIVE = "A size must be greater than zero. Type a positive value."
+SHAPE_VALUE_ROUNDS = "The rounded corners do not fit in this size. Type a larger value."
 SHAPE_VALUE_HELD = (
     "This value is held by relations or dimensions, so nothing moved. "
     "Change or delete the dimension or relation that sets it."

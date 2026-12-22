@@ -10,7 +10,7 @@ from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QLineEdit, QSpinBox, QWidget
 from pytestqt.qtbot import QtBot
 
-from fdcad.core.sketch.model import Arc, Circle, Line, Sketch
+from fdcad.core.sketch.model import Arc, Circle, Line, Point, Sketch
 from fdcad.ui.sketch_tools.canvas import SketchCanvas
 from fdcad.ui.sketch_tools.panel import SketchPanel
 from fdcad.ui.sketch_tools.typed_values import option_display, parse_option, value_options
@@ -530,3 +530,66 @@ def test_enter_and_click_give_the_same_line_towards_a_point(qtbot: QtBot) -> Non
         assert "horizontal" not in [r.type for r in sk.relations]
     assert ends[0] == pytest.approx(ends[1])
     assert ends[0][1] == pytest.approx(60.0 / math.hypot(40.0, 1.0), abs=1e-3)
+
+
+@pytest.mark.parametrize("name", ["corner_rectangle", "center_rectangle"])
+def test_typed_sizes_of_a_rounded_rectangle_are_its_outside(qtbot: QtBot, name: str) -> None:
+    canvas, panel = canvas_of(qtbot)
+    canvas.set_tool(name)
+    canvas.set_tool_option("round", 3.0)
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _move(qtbot, canvas, (15.0, 12.0))
+    _type(qtbot, canvas, "40")
+    _enter(qtbot, canvas)
+    _type(qtbot, canvas, "20")
+    _enter(qtbot, canvas)
+    edit = canvas.edit
+    edit.refresh()
+    sk = edit.sketch
+
+    def outside() -> tuple[float, float]:
+        ends = [
+            sk.xy(p)
+            for e in sk.entities.values()
+            if isinstance(e, Line) and not e.construction
+            for p in (e.p1, e.p2)
+        ]
+        xs, ys = zip(*ends, strict=True)
+        return max(xs) - min(xs), max(ys) - min(ys)
+
+    assert outside() == pytest.approx((40.0, 20.0), abs=1e-6)
+    assert edit.result is not None and edit.result.solved
+    assert not edit.result.redundant and not edit.result.conflicting
+    driving = {d.param.expr: d for d in sk.dimensions if d.driving}
+    assert set(driving) == {"40", "20", "3mm"}
+    # The texts stand outside the shape, below or above it and beside it.
+    xs = [p.x for p in sk.entities.values() if isinstance(p, Point)]
+    ys = [p.y for p in sk.entities.values() if isinstance(p, Point)]
+    x, y = canvas.to_sketch(canvas.label_at(driving["40"].id))
+    assert min(xs) < x < max(xs) and not min(ys) <= y <= max(ys)
+    x, y = canvas.to_sketch(canvas.label_at(driving["20"].id))
+    assert min(ys) < y < max(ys) and not min(xs) <= x <= max(xs)
+    # The panel shows the same sizes.
+    fields = panel.findChild(QWidget, "shape_values").fields
+    assert (fields["width"].text(), fields["height"].text()) == ("40mm", "20mm")
+
+
+def test_the_panel_sets_the_outside_of_a_rounded_rectangle(qtbot: QtBot) -> None:
+    canvas, panel = canvas_of(qtbot)
+    canvas.set_tool("corner_rectangle")
+    canvas.set_tool_option("round", 2.0)
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    ui_click(qtbot, canvas, (15.0, 12.0))
+    values = panel.findChild(QWidget, "shape_values")
+    values.fields["width"].setText("30")
+    assert values.apply("width")
+    assert values.fields["width"].text() == "30mm"
+    xs = [p.x for p in canvas.edit.sketch.entities.values() if isinstance(p, Point)]
+    assert max(xs) - min(xs) == pytest.approx(30.0, abs=1e-5)
+    canvas.set_tool_option("round", 0.0)  # for the next rectangle, not for this one
+    values.refresh()
+    assert values.fields["width"].text() == "30mm"
+    values.fields["width"].setText("4")
+    assert not values.apply("width")
+    assert "rounded corners do not fit" in values.fields["width"].toolTip()
