@@ -11,7 +11,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Callable
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup
@@ -674,6 +674,7 @@ class SketchMode:
         pose = getattr(tab.viewport, "camera_pose", None)
         self.view_before = pose() if pose is not None else None
         self.tab, self.canvas, self.is_new = tab, canvas, is_new
+        self._show_crumbs(tab, [])  # the picked face is out of view, and not what is edited
         panel = SketchPanel(canvas)
         panel.accepted.connect(self._panel_ok)
         canvas.show_relations = self.relations_action.isChecked()
@@ -954,7 +955,17 @@ class SketchMode:
         self._close()
         if tab is not None:
             self._give_view_back(tab, before)
+            self._show_crumbs(tab, tab.selection)
         return True
+
+    @staticmethod
+    def _show_crumbs(tab: DocumentTab, shapes: list[Any]) -> None:
+        """Show where ``shapes`` come from in the row above the view (TR20), or hide it."""
+        from fdcad.ui.main_window.breadcrumbs import chain_for
+
+        bar = getattr(tab, "breadcrumbs", None)
+        if bar is not None:
+            bar.set_chain(chain_for(tab, shapes))
 
     @staticmethod
     def _give_view_back(tab: DocumentTab, before: object | None) -> None:

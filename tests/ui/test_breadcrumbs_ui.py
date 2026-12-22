@@ -64,3 +64,21 @@ def test_right_click_builds_the_tree_menu_of_the_crumb(
     assert item is not None and item.data(0, BODY_ROLE) == 0
     bar.menu_requested.emit(body_crumb, bar.mapToGlobal(bar.rect().center()))
     assert shown and "Hide Body" in shown[-1]
+
+
+def test_the_row_is_hidden_while_a_sketch_is_open(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """It kept naming the sketch of the picked face, not the one being edited."""
+    tab = _open(qtbot, window)
+    bar = tab.breadcrumbs
+    report = tab.session.report
+    assert report is not None and report.body is not None and window.sketch_mode is not None
+    tab.selection = [faces_of(solids(report.body.shape)[1])[0]]
+    window._selection_changed(tab, tab.selection)
+    assert bar.isVisibleTo(tab)
+    window.edit_feature("f7")
+    assert window.sketch_mode.is_open and not bar.isVisibleTo(tab)
+    window.sketch_mode.cancel()
+    assert bar.isVisibleTo(tab) == bool(tab.selection)

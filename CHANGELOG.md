@@ -829,6 +829,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- The path above the view no longer names another sketch while you work in a sketch on a picked face.
 - A sketch on a back or left face opens the right way up. It was shown upside down. The sketch itself and saved parts do not change (D2934).
 - Section View, Coordinate System, Reference Plane and Reference Axis no longer make the window taller than the screen. Their settings scroll, with OK and Cancel always in view (D2933). Their pick boxes are as tall as their two lines of text.
 - Leaving a sketch with OK gives back the view you had before it, as Cancel does. A new boss or cut keeps that view too, unless it looks straight at the sketch and would hide the depth (D2932).
