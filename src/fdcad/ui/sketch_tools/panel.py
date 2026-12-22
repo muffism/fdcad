@@ -216,7 +216,8 @@ class SketchPanel(QWidget):
             dof=status.dof, message=status.message
         )
         self.status.setText(f'<span style="color:{color}">{text}</span>')
-        self.issues.setText("\n".join(i.message for i in status.issues))
+        # Every open end gives the same sentence; the marks in the view tell them apart.
+        self.issues.setText("\n".join(dict.fromkeys(i.message for i in status.issues)))
         self.issues.setVisible(bool(status.issues))
         self._fill_relations()
         self._fill_existing()

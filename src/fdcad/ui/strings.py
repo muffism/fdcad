@@ -1129,7 +1129,7 @@ SELECTION_STATE = {
     "over": "Selection: over defined",
 }
 NOTHING_SELECTED = "Select sketch items to add relations."
-SELECTED_COUNT = "{count} item(s) selected"
+SELECTED_COUNT = "Items selected: {count}"
 DISCARD_SKETCH_TITLE = "Discard Sketch Changes"
 DISCARD_SKETCH = "Discard the changes to {name}?"
 RELATION_NAMES = {

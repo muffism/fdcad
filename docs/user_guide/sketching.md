@@ -65,7 +65,7 @@ Tools with a length, angle or count in their panel show those values in the sket
 
 1. Click the start point, then click the end point.
 2. The line continues from the end point, so each click adds a segment.
-3. Double click, or press Esc, to end the chain. Clicking the start of the chain closes it.
+3. Double click, or press Esc, to end the chain. Clicking the start of the chain closes it. A click on any other point, such as the origin, joins the line to that point and the chain goes on.
 
 Options: Orientation (As drawn, Horizontal, Vertical or Angle), For construction, and the Length and Angle of the last line. Tip: move back onto the end point and away again to draw a tangent arc from it.
 
@@ -106,7 +106,7 @@ Hold Shift on the last click of a 3 point rectangle to make a square. Three poin
 
 ## Slot and Polygon
 
-**Slot** draws a slot. Choose its type in the panel: straight, centre straight, 3 point arc or centre point arc. The prompt line tells you what to click next. Options: Add dimensions, and Length measured centre to centre or overall.
+**Slot** draws a slot. Choose its type in the panel: straight, centre straight, 3 point arc or centre point arc. The prompt line tells you what to click next. A straight slot drawn close to horizontal or vertical snaps to it and gets that relation. Options: Add dimensions, and Length measured centre to centre or overall.
 
 **Polygon** draws a regular polygon from its centre and a corner. Options: Sides (3 to 40), Corners on the circle (on by default; off makes the sides touch the circle), Triangle (sets three sides) and New Polygon. Change the size through the construction circle. For a hex nut drawn by its size across the flats, turn Corners on the circle off, so the circle's diameter is the size across the flats. To change a polygon later, right click one of its sides and choose **Edit Polygon**: change the sides, Corners on the circle, the circle diameter or the angle of the first corner (or of the middle of the first side). The polygon is made again about the same centre and circle, in one undo step; dimensions and relations on the centre and the circle stay, those on the old sides go.
 
@@ -197,7 +197,7 @@ When a spline is cut back for a fillet or a chamfer, its new end and its directi
 
 **Options**
 
-1. Sketch Fillet: Radius, Keep constrained corners, Dimension each fillet.
+1. Sketch Fillet: Radius, Keep constrained corners, Dimension each fillet. With Keep constrained corners on, the lengths of the two lines stay and measure to the sharp corner.
 2. Sketch Chamfer: Type (Angle and distance, or Distance and distance), Equal distance, distances and Angle.
 
 **Common errors**
