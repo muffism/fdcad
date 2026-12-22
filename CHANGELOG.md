@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- The search box for commands also finds File, Export, STL, STEP and 3MF, the Help entries and the other menu entries it left out.
 - In the node editor a new Number Slider gives the 5 it shows, not 0. Its slider runs over a newly typed minimum and maximum at once, the slider and the Value field follow each other, and the result under a node is drawn again when it changes. Searching for a node lists the titles that start with the typed text first.
 - Measure, Mass Properties, Interference and the other small tool windows open in the top right corner of the view instead of over the part, and Escape closes them. After closing one with its close button, the next click on its command opens it again; before, that click did nothing (D2973).
 - Tolerances, K-factors and relief settings no longer have a value label in the view, and a new command shows no labels before its first pick. They lay on the middle of the part and took the click meant for a face or body (D2972).

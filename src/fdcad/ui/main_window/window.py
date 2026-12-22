@@ -1281,16 +1281,18 @@ class MainWindow(QMainWindow):
         tabs.refresh()
         tabs.icons_changed.connect(self._icons_changed)
         from fdcad.ui.input.commands import search_words
-        from fdcad.ui.main_window.command_search import CommandSearch
+        from fdcad.ui.main_window.command_search import CommandSearch, menu_entries
 
         actions = self.commands.actions
+        # Now, while the lists that fill when they open (recent files, samples) are empty.
+        extra = menu_entries(self.menuBar(), list(actions.values()))
 
         def words() -> dict[int, str]:
             overrides = self.settings.search_words
             return {id(a): search_words(c, overrides) for c, a in actions.items()}
 
         # Find any command by name or search word, at the top right (owner request).
-        self.command_search = CommandSearch(lambda: list(actions.values()), words, self)
+        self.command_search = CommandSearch(lambda: [*actions.values(), *extra], words, self)
         self.command_search.setAccessibleName(strings_a11y.NAME_SEARCH)
         tabs.setCornerWidget(self.command_search, Qt.Corner.TopRightCorner)
         tabs.setMaximumHeight(tabs.sizeHint().height())
