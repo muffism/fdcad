@@ -3092,8 +3092,11 @@ class ViewportWidget(QWidget):
         True when an edge or corner next to it was taken before the face there (D2967)."""
         from fdcad.ui.viewport.near_edge import prefer
 
-        self._context.MoveTo(x, y, view, False)
-        return prefer(self._context, self._part, view)
+        def aim() -> None:
+            self._context.MoveTo(x, y, view, False)
+
+        aim()
+        return prefer(self._context, self._part, view, aim)
 
     def sync_hover_rim(self) -> None:
         """Give the face or edge under the cursor its rim, after a hover (D2821)."""

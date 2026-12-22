@@ -836,7 +836,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - A double click with the Hole Tool makes one hole, not two at the same place.
 - A new sweep starts with Mitre corners, so a path of straight lines gives a whole body. Smooth, the old start value, could give a body with missing or inside out parts at a sharp corner without a word. A saved sweep keeps its shape and gets a warning that says what to set (D2969).
 - Escape in the 3D view drops the selection (D2968).
-- Edges and corners in the 3D view are as easy to pick from inside as from outside. The rim of a hole and inner edges had to be hit within one pixel. Alt and a click still picks the face (D2967).
+- Edges and corners in the 3D view are as easy to pick from inside as from outside. The rim of a hole and inner edges had to be hit within one pixel. An edge hidden behind the face is not picked. Alt and a click still picks the face (D2967).
 - A preview that takes longer than 0.3 seconds shows the progress bar. Before, the old preview stayed with no sign that a new one was on its way.
 - A radius or other value that did not build is no longer offered as the start value of the next feature of that type (D2966).
 - The field being typed in stays where it is when the error card appears above it or goes. The panel jumped down by the height of the card (D2965).
