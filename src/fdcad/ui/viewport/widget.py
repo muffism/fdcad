@@ -218,6 +218,13 @@ def unclipped(item: AIS_Shape) -> None:
     item.SetClipPlanes(planes)
 
 
+def smooth_lines(item: AIS_Shape) -> None:
+    """Draw the curves of ``item`` with many short lines. The kernel's usual 20 degrees a
+    line showed a circle of a sketch as a polygon."""
+    item.SetOwnDeviationAngle(math.radians(3))
+    item.SetOwnDeviationCoefficient(1e-4)
+
+
 def preview_solid(shape: TopoDS_Shape, accent: Quantity_Color) -> AIS_Shape:
     """The see-through accent solid of a feature preview."""
     solid = AIS_Shape(shape)
@@ -1924,6 +1931,7 @@ class ViewportWidget(QWidget):
             color = own[i] if i < len(own) else None
             item.SetColor(_hex(color or self._palette.sketch_under))
             item.SetWidth(look.line_width(look.SKETCH_WIDTH, self._dpr))
+            smooth_lines(item)
             self._context.Display(item, AIS_WireFrame, -1, False)
             self._context.Deactivate(item)
             self._sketches.append(item)
@@ -1963,6 +1971,8 @@ class ViewportWidget(QWidget):
                 _hex(self._palette.mesh_reference if meshy else self._palette.sketch_under)
             )
             item.SetWidth(look.line_width(look.REFERENCE_WIDTH, self._dpr))
+            if not meshy:
+                smooth_lines(item)
             self._context.Display(item, 1 if meshy else AIS_WireFrame, -1, False)
             self._context.Deactivate(item)
             self._reference_items.append(item)

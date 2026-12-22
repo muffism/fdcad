@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Circles and other curves of sketches, helixes and reference curves are drawn round in the 3D view. They were shown as polygons.
 - Enter in the Delete dialog closes it and deletes nothing, as meant. It pressed Tick All, so nothing seemed to happen. With one dependent feature the text no longer says 1 features.
 - Escape drops the selection also with the cursor in a second view, and right after the second view is closed.
 - A pattern whose copies are all skipped no longer colours the whole part in its preview.

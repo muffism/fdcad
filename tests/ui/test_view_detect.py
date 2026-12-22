@@ -276,6 +276,20 @@ def test_select_other_lists_faces_and_edges(
     assert all(r.payload.ShapeType() in PARTS for r in rows if r.kind != "plane")
 
 
+def test_a_circle_of_a_sketch_is_drawn_round(view: Any) -> None:
+    """The kernel's usual 20 degrees for one line showed it as a polygon."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
+    from OCP.gp import gp_Ax2, gp_Circ
+
+    around = gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1))
+    circle = BRepBuilderAPI_MakeEdge(gp_Circ(around, 30.0)).Edge()
+    _show(view, _box())
+    view.show_sketches([circle])
+    view.show_references([circle])
+    for item in (view._sketches[0], view._reference_items[0]):
+        assert item.Attributes().DeviationAngle() < 0.06
+
+
 # Edges beside the face under the cursor (D2967) ---------------------------------------
 
 
