@@ -4479,6 +4479,46 @@ D2956: A typed slot size takes the place of the automatic one (2026-12-22, adds 
 Status: Default
 Reason: The slot got four dimensions. The automatic numbers drove it, and the typed formula was left on a reference dimension. Tests: `tests/ui/sketch_tools/test_typed_values.py`.
 
+D2960: A tree row under the cursor marks its feature as a hover (2026-12-22, changes D808 item 3). The faces of the feature got the solid red of the errors panel, drawn on top of the part. On a first feature the whole part flashed red whenever the mouse crossed the tree. They now get the marks of D2943 in the hover colour: see through, with edges, also through the part, so a hole inside the part still shows. The buttons of the face helper bar use the same marks. Red stays for the errors panel.
+Status: Default
+Reason: Red means that something is wrong, and a hover must not hide the part. Test: `tests/ui/test_tree_follow.py`.
+
+D2961: Axis lines are offered again after the rebuild (2026-12-22, adds to D312). The view offers the lines of the sketch as the axis when Revolve opens, after each rebuild and when another sketch is chosen. A line id stored for one sketch is not taken for a line of another sketch.
+Status: Default
+Reason: A sketch closed by the command itself has its lines only after the rebuild, so nothing could be clicked. Test: `tests/ui/test_workflow.py`.
+
+D2962: A missing pick is a prompt, not an error (2026-12-22, changes D954 and D2910). When the only trouble of a new feature is that something is not picked yet, the panel shows the request in its message line and OK keeps the panel open. The red card stays for wrong values and picks, for features that are edited, and after an OK that failed.
+Status: Default
+Reason: Red on a panel that has just opened says that the user did something wrong. Test: `tests/ui/test_solid_feel.py`.
+
+D2963: Commands start from what is selected (2026-12-22, adds to D110). Sketches selected in the tree come first, else those that no feature uses. The sketch just drawn is still selected, so for a sweep or loft the free ones make up what the selection lacks. A sweep takes the one closed sketch as its profile and the one open sketch as its path, a loft takes the closed ones when there are at least two. When it is not clear which one is meant nothing is chosen and the list says Choose a sketch. A pattern or mirror takes the features selected in the tree, and a selected face or edge as its axis, direction or plane. The path, profiles, guides and centre line of a sweep or loft count as used sketches.
+Status: Default
+Reason: A rib started on Sketch 1, which was already the base of the part, and opened red. Test: `tests/ui/test_solid_feel.py`.
+
+D2964: A pattern preview shows only the copies (2026-12-22, extends D1032). Only the faces that the pattern or mirror makes are laid over the part, as the faces of a fillet are. Copied planes and axes are shown as before.
+Status: Default
+Reason: With the whole part in the preview colour one could not see what is new. Test: `tests/core/features/test_preview.py`.
+
+D2965: The typed field stays in place (2026-12-22, adds to D2910). When something above the field with the cursor gets taller or shorter, such as the error card, the panel scrolls by the same amount.
+Status: Default
+Reason: The field moved away while the user typed the next digit. Test: `tests/ui/test_solid_feel.py`.
+
+D2966: A value that failed is not the next default (2026-12-22). When OK fails, the values that the next new feature starts with go back to what they were before. Values of a feature that did build are kept as before.
+Status: Default
+Reason: One radius that was too large made every following fillet open with an error. Test: `tests/ui/test_solid_feel.py`.
+
+D2967: An edge near the cursor comes before the face it bounds (2026-12-22). When the cursor is on a face and one of the edges or corners of that face is within the pick distance, the edge or corner is marked and picked. Only edges of that face count, and only where they are in sight: the far rim and the seam of a round wall are edges of that wall too, hidden behind it. Alt and a click picks the face.
+Status: Default
+Reason: The kernel gives the nearest thing in depth, and the wall behind a rim or in an inner corner is nearer than its edge, so the zone to hit was 0 to 1 pixels wide on that side. Test: `tests/ui/test_view_detect.py`.
+
+D2968: Escape drops the selection (2026-12-22, adds to D719). With no command open Escape first ends Isolate, as before, and else clears what is selected in the view.
+Status: Default
+Reason: Escape did nothing, and an empty place to click is hard to find when zoomed in. Test: `tests/ui/test_solid_feel.py`.
+
+D2969: New sweeps start with Mitre corners (2026-12-22, changes the default of D1515). At a path corner of more than 5 degrees, Smooth gave 0 to 88 percent of the right volume in the cases tried. New sweeps are stored with Mitre. A sweep without the setting still means Smooth and rebuilds to the same shape as before, and now has a warning when its path has such a corner. Smooth paths and Keep Normal Constant are not affected.
+Status: Default
+Reason: A mug handle came out broken with no message. Saved parts must not change shape on their own, so the user is told and decides. Test: `tests/core/features/test_sweep_corners.py`.
+
 D2970: A new status message takes the button description away (2026-12-22, adds to D2914). The status bar showed the description of the button under the cursor over the message label. After a click the mouse still rests on that button, so refusals ("Combine needs a body") and results (Overhang Analysis, Flatten) stayed out of sight. Setting a new message now clears that description. Going back to "Ready" does not, and other notes in the bar stay.
 Status: Default
 Reason: A command that seems to do nothing is the worst answer. The tooltip still describes the button. Test: `tests/ui/test_feel.py`.

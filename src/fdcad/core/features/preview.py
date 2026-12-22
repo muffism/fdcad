@@ -7,6 +7,7 @@ thread. Errors never escape: they come back as a message.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
@@ -18,12 +19,14 @@ from fdcad.core.features.base import (
     BuildContext,
     FeatureError,
     FeatureResult,
+    FeatureType,
     Fix,
     PreviewHandle,
 )
 from fdcad.core.features.preview_lines import LINE_FEATURES, lines_of
 from fdcad.core.features.solids import compound
 from fdcad.core.naming.names import NamedShape
+from fdcad.core.occ import ShapeMap
 from fdcad.core.units import Kind
 
 #: What to do when a preview fails (CLAUDE.md 8.4, bug hunt B5).
@@ -59,8 +62,35 @@ class PreviewGeometry:
     #: Edges near the anchor, as lines of points (mm): value labels keep clear of them so
     #: they do not take the click meant for an edge (D2916).
     near_edges: list[list[tuple[float, float, float]]] = field(default_factory=list)
+    #: What to pick first, when the error only says that something is not picked yet, else
+    #: "" (D2962).
+    asks_for: str = ""
+    #: The feature as it was when it asked, to tell an answer that came too late.
+    asked_by: Feature | None = None
+    #: False for a feature type that never shows a preview: no shape is no failure then.
+    has_preview: bool = True
     #: Pattern instance markers: each copy's number and point (TR59 item 4, D2400).
     markers: list[tuple[str, tuple[float, float, float]]] = field(default_factory=list)
+
+
+#: How the features word a missing pick: "Mirror 1: pick a plane in the view." or "Corner
+#: Relief 1: no edges are picked. Pick edges in the view."
+_REQUEST = re.compile(r"(?:no [\w ]+ (?:is|are) picked\. )?(pick .+)", re.IGNORECASE | re.DOTALL)
+
+
+def pick_request(name: str, exc: FeatureError) -> str:
+    """What the error of feature ``name`` asks the user to pick, or "" when something that
+    is picked or typed is wrong (D2962)."""
+    message = str(exc)
+    if exc.fixes or exc.highlight or getattr(exc, "failed", None):
+        return ""
+    if not message.startswith(f"{name}: "):
+        return ""
+    found = _REQUEST.fullmatch(message[len(name) + 2 :])
+    if found is None:
+        return ""
+    text = found.group(1)
+    return text[0].upper() + text[1:]
 
 
 def _result_view(tool: NamedShape | None) -> tuple[TopoDS_Shape | None, bool, list[TopoDS_Shape]]:
@@ -77,6 +107,44 @@ def _result_view(tool: NamedShape | None) -> tuple[TopoDS_Shape | None, bool, li
             return compound(faces), True, list(tool.accent)
         return tool.full, True, list(tool.accent)
     return (tool.shape if tool is not None else None), False, []
+
+
+#: Features that give back the whole part with copies in it. The preview shows the copies.
+COPY_FEATURES = {
+    "linear_pattern",
+    "circular_pattern",
+    "pattern_chain",
+    "sketch_pattern",
+    "table_pattern",
+    "point_pattern",
+    "fill_pattern",
+    "follow_pattern",
+    "mirror",
+}
+
+
+def copies_view(
+    feature: Feature, before: NamedShape | None, result: NamedShape | None
+) -> NamedShape | None:
+    """Only the faces a pattern or mirror makes, laid over the part as a fillet's are
+    (D1032, D2964). With the whole part in the preview colour the copies were hard to
+    see. Nothing when every copy is skipped. The result itself when it has no named faces
+    (copied planes and axes)."""
+    from fdcad.core.features.modify import ResultPreview, new_faces
+
+    if result is None or before is None or feature.type not in COPY_FEATURES or not result.faces:
+        return result
+    seen = ShapeMap()
+    made = []
+    for name, face in result.faces:
+        if name.split("/", 1)[0] == feature.id and not seen.Contains(face):
+            seen.Add(face)
+            made.append(face)
+    if not made:
+        made = new_faces(before.shape, result)
+    if not made:
+        return NamedShape(compound([]), [])
+    return ResultPreview(result.shape, [], full=result.shape, accent=made)
 
 
 def detailed_view(before: NamedShape, after: NamedShape | None, fid: str) -> NamedShape | None:
@@ -148,7 +216,7 @@ def build_preview(
     ctx = BuildContext(doc, before, dict(results), variables or {}, cancelled)
     try:
         ftype.validate(feature)
-        tool = ftype.tool(feature, ctx)
+        tool = copies_view(feature, before, ftype.tool(feature, ctx))
         if feature.data.get("preview_detailed") and before is not None:  # TR164 (D1417)
             tool = detailed_view(before, ftype.execute(feature, ctx).body, feature.id) or tool
         handles = ftype.preview_handles(feature, ctx)
@@ -159,9 +227,12 @@ def build_preview(
         shape, replaces, accent = _result_view(part)
         failed = list(getattr(exc, "failed", None) or exc.highlight)
         anchor = pick_anchor(feature, before, part.shape if part is not None else None)
+        asks_for = pick_request(feature.name, exc) if part is None else ""
         return PreviewGeometry(
             shape,
             error=str(exc),
+            asks_for=asks_for,
+            asked_by=feature if asks_for else None,
             failed=failed,
             fixes=list(exc.fixes),
             anchor=anchor,
@@ -195,4 +266,5 @@ def build_preview(
         stretched=stretched,
         markers=instance_markers(feature, ctx),
         near_edges=near_edges(feature, before),
+        has_preview=type(ftype).tool is not FeatureType.tool,
     )

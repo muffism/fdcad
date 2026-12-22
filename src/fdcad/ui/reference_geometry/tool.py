@@ -139,6 +139,12 @@ class ReferenceTool(QObject):
         # Something already selected in the view becomes the first pick.
         if self.panel is not None and tab.selection:
             self._picked(list(tab.selection))
+        elif self.panel is not None and ftype == "ref_plane" and self.window.tree is not None:
+            # A plane selected in the tree is what the new one starts from (D2963).
+            chosen = self.window.tree.selected_features()
+            planes = [f.id for f in doc.features if f.type in ("plane", "ref_plane")]
+            for fid in [i for i in planes if i in chosen][:2]:
+                self.panel.take_pick({"feature": fid})
 
     def start_with(self, feature: Feature) -> None:
         """Begin a new reference feature with values already filled in (TR10)."""

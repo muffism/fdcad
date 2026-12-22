@@ -15,7 +15,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QEvent, QObject, QRunnable, Qt, QThreadPool, Signal
-from PySide6.QtGui import QKeyEvent, QStandardItemModel
+from PySide6.QtGui import QKeyEvent, QShowEvent, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -340,12 +340,14 @@ class FeatureList(QListWidget):
                 out.append({"feature": str(item.data(Qt.ItemDataRole.UserRole))})
         return out
 
-    def tick(self, fid: str) -> None:
-        """Tick a feature (clicked in the tree)."""
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 (Qt)
+        """Start with the first ticked feature in sight: it can be the last of many."""
+        super().showEvent(event)
         for i in range(self.count()):
             item = self.item(i)
-            if item is not None and item.data(Qt.ItemDataRole.UserRole) == fid:
-                item.setCheckState(Qt.CheckState.Checked)
+            if item is not None and item.checkState() == Qt.CheckState.Checked:
+                self.scrollToItem(item)
+                break
 
 
 class ResultList(QWidget):

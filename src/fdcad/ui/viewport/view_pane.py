@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QEvent, QPointF, Qt, Signal
 from PySide6.QtGui import (
+    QKeyEvent,
     QMouseEvent,
     QPaintEngine,
     QPaintEvent,
@@ -107,6 +108,14 @@ class ViewPane(QWidget):
         """Follow the pane's size."""
         super().resizeEvent(event)
         self._sync_size()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
+        """Escape does here what it does in the main view (D2968)."""
+        if event.key() == Qt.Key.Key_Escape:
+            self.main.escape_pressed.emit()
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     def close_view(self) -> None:
         """Remove the kernel view from the viewer (the pane is going away)."""
@@ -217,7 +226,8 @@ class ViewPane(QWidget):
             self._zoom_at(self._press, keynav.zoom_factor(pos.y() - self._press.y()))
         elif self._drag is None:
             x, y = self._px(pos)
-            self.main._context.MoveTo(x, y, self._view, True)
+            self.main.detect(x, y, self._view)
+            self._view.RedrawImmediate()
             self.main.sync_hover_rim()
         self._last = pos
 
@@ -241,7 +251,7 @@ class ViewPane(QWidget):
             return
         ctx = self.main._context
         x, y = self._px(pos)
-        ctx.MoveTo(x, y, self._view, False)
+        self.main.detect(x, y, self._view)
         ctx.SelectDetected(AIS_SelectionScheme_XOR if add else AIS_SelectionScheme_Replace)
         ctx.UpdateCurrentViewer()
         self.main.selection_changed.emit(self.main.selected())

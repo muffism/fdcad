@@ -344,6 +344,8 @@ class DocumentTab(QWidget):
             return False
         cells = split.cells(layout)
         starts = split.start_views(layout)
+        if any(pane.hasFocus() for pane in self.panes):
+            self.viewport.setFocus()  # keys such as Escape went nowhere after the pane left
         for pane in self.panes:
             self.view_grid.removeWidget(pane)
             pane.close_view()
@@ -811,6 +813,8 @@ class MainWindow(QMainWindow):
         self.panel.finished.connect(lambda: self._left_tab(0))
         self.panel.finished.connect(self.update_corner)
         self.panel.started.connect(self.update_corner)
+        self.panel.started.connect(self.model_dims.refresh)
+        self.panel.finished.connect(self.model_dims.refresh)
         self.panel.started.connect(self._undo_for_editing)
         self.panel.finished.connect(self._undo_for_editing)
         from fdcad.ui.main_window.shown_picks import ShownPicks
@@ -820,6 +824,7 @@ class MainWindow(QMainWindow):
 
         self.preview = FeaturePreview(self)
         self.preview.bind(self.panel, lambda: self.current.viewport if self.current else None)
+        self.preview.working.connect(self._preview_working)
         self.variables = VariablesPanel()
         from fdcad.ui.main_window.left_tabs import LeftTabs
 
@@ -1727,6 +1732,14 @@ class MainWindow(QMainWindow):
         if tab is self.current:
             self.feedback.begin("rebuild", tab.session.cancel_rebuild)
 
+    def _preview_working(self, on: bool) -> None:
+        """A preview that takes a while shows the progress bar, as a rebuild does: the old
+        preview stays in the view until then and looked like the answer."""
+        if not on:
+            self.feedback.end("preview")
+        elif not self.feedback.busy:
+            self.feedback.begin("preview")
+
     def _progress(self, tab: DocumentTab, index: int, total: int, name: str) -> None:
         if tab is self.current:
             self.feedback.step(index, total)
@@ -1745,6 +1758,7 @@ class MainWindow(QMainWindow):
         self._show_body_count(report)
         self.model_dims.refresh()
         self.shown_picks.follow()
+        self._offer_axes(tab)
         held = getattr(self, "note_after_rebuild", "")
         if not preview:
             self.note_after_rebuild = ""
@@ -2792,12 +2806,35 @@ class MainWindow(QMainWindow):
         tab, panel = self.current, self.panel
         if tab is None or panel is None or panel.feature is None:
             return
-        sid = sketch_of(panel.feature)
-        tab.editing_sketch = sid
+        tab.editing_sketch = sketch_of(panel.feature)
         tab.refresh_sketches()
+        self._offer_axes(tab)
+        if panel.feature.type in ("extrude", "revolve"):
+            panel.sketch_box.currentIndexChanged.connect(lambda _i: self._other_sketch(tab))
+
+    def _offer_axes(self, tab: DocumentTab) -> None:
+        """Offer the lines of the open revolve's sketch as its axis. A sketch closed by
+        Revolved Boss itself has its lines only after the rebuild, so this runs again then
+        (D2961)."""
+        panel = self.panel
         offer = getattr(tab.viewport, "show_axis_choices", None)
-        if offer is not None and panel.feature.type == "revolve" and sid is not None:
+        if offer is None or panel is None or panel.session is not tab.session:
+            return
+        if panel.feature is None or panel.feature.type != "revolve":
+            return
+        sid = panel.sketch_box.currentData()
+        if isinstance(sid, str):
             offer(tab.axis_lines(sid))
+
+    def _other_sketch(self, tab: DocumentTab) -> None:
+        """Another sketch was chosen in the panel: show that one, and its lines."""
+        if self.panel is None or self.panel.feature is None:
+            return
+        sid = self.panel.sketch_box.currentData()
+        if isinstance(sid, str):
+            tab.editing_sketch = sid
+            tab.refresh_sketches()
+            self._offer_axes(tab)
 
     def show_prompt(self, text: str) -> None:
         """Say in the status bar what a command waits for. The description of the button
@@ -2834,6 +2871,8 @@ class MainWindow(QMainWindow):
         tab = self.current
         if tab is None:
             return
+        if was_new and self.tree is not None:
+            self.tree.select(fid)  # so the next command starts from it (D2963)
         session = tab.session
         recent = [f for f in getattr(session, "recent_edits", []) if f != fid]
         session.recent_edits = [fid, *recent][:RECENT_EDITS]  # type: ignore[attr-defined]
@@ -2931,6 +2970,7 @@ class MainWindow(QMainWindow):
         section = getattr(self, "section_tool", None)
         if section is not None and section.panel is not None:
             section.accept()
+        self.context_bar.hide()  # it hung over the panel until the cursor moved away
         reference = getattr(self, "reference_tool", None)
         if reference is not None and reference.panel is not None:
             reference.close()
@@ -3045,21 +3085,28 @@ class MainWindow(QMainWindow):
         """Enter in the view: OK while a feature is open (W6.5), else repeat the last command."""
         if self.editing == "feature":
             self.confirm_ok()
+        elif self.reference_tool.panel is not None:  # it began the command again, empty
+            self.reference_tool.panel.enter()
         else:
             self.commands.repeat()
 
     def _escape(self) -> None:
         """Escape in the 3D view stops a running rebuild or slow preview after a confirm
         (TR126, D814), else cancels an open feature (W6.5), else leaves Isolate (T12.4,
-        audit D11 item 3, D719)."""
+        audit D11 item 3, D719), else drops the selection."""
         if self.stop_long_work():
             return
         if self.editing == "feature":
             self.confirm_cancel()
             return
+        if self.reference_tool.is_open:
+            self.reference_tool.cancel()
+            return
         tab = self.current
         if tab is not None and tab.isolated is not None:
             self.body_display.isolate()  # pressing I again leaves isolate
+        elif tab is not None and tab.selection:
+            tab.viewport.clear_selection()  # D2968
 
     def stop_long_work(self) -> bool:
         """Esc while a rebuild or a slow feature preview is running: ask, then stop it (TR126).

@@ -890,6 +890,31 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Closing a part no longer freezes the window for up to 10 seconds while a part rebuilds, and the note that protects against a feature that closes FDCAD is kept until the rebuild has stopped (D2984).
 - A feature with curved faces, such as raised or inlaid letters, could fail once with "produced invalid geometry" and work at the next rebuild (D2983).
 - FDCAD could close by itself when a panel removed a row, or end with a crash after its window had closed. Qt and Python both deleted the same control; now only one does (D2980, D2981, D2982).
+- No sideways scroll bar flashes at the bottom of a panel that opens.
+- Thread and other panels that take an edge ask for an edge. They asked for faces.
+- Enter is OK and Escape is Cancel in the Plane, Axis, Point and Coordinate System panels, as in the other panels. Enter in the view began the command again without the typed values.
+- Plane starts from the plane selected in the tree. In an empty part it had to be found in a small menu.
+- Circles and other curves of sketches, helixes and reference curves are drawn round in the 3D view. They were shown as polygons.
+- Enter in the Delete dialog closes it and deletes nothing, as meant. It pressed Tick All, so nothing seemed to happen. With one dependent feature the text no longer says 1 features.
+- Escape drops the selection also with the cursor in a second view, and right after the second view is closed.
+- A pattern whose copies are all skipped no longer colours the whole part in its preview.
+- OK pressed at once after a pick takes that pick. It could still say that something must be picked, because the preview begun before the pick came back late.
+- A scale of 1, a twist of 0 and other plain values of a sweep or loft no longer have a label in the view.
+- The old size labels of a feature are hidden while its panel is open, and the depth label of a mid plane extrude is at the end of the solid.
+- Hole, Rib, Dome, Wrap, thread and many other features have the icon of their command in the tree, not a plain cube.
+- A double click with the Hole Tool makes one hole, not two at the same place.
+- A new sweep starts with Mitre corners, so a path of straight lines gives a whole body. Smooth, the old start value, could give a body with missing or inside out parts at a sharp corner without a word. A saved sweep keeps its shape and gets a warning that says what to set (D2969).
+- Escape in the 3D view drops the selection (D2968).
+- Edges and corners in the 3D view are as easy to pick from inside as from outside. The rim of a hole and inner edges had to be hit within one pixel. An edge hidden behind the face is not picked. Alt and a click still picks the face (D2967).
+- A preview that takes longer than 0.3 seconds shows the progress bar. Before, the old preview stayed with no sign that a new one was on its way.
+- A radius or other value that did not build is no longer offered as the start value of the next feature of that type (D2966).
+- The field being typed in stays where it is when the error card appears above it or goes. The panel jumped down by the height of the card (D2965).
+- The quick bar beside the cursor goes when a panel or a sketch opens. It stayed over the panel until the mouse moved away.
+- The preview of a pattern or mirror colours only the copies. Before, the whole part got the preview colour and the copies were hard to see (D2964).
+- Commands start from what is selected. The new feature is selected after OK, a pattern or mirror takes the features selected in the tree and the face or edge selected in the view, and a rib, sweep or loft takes the sketches that are not used yet, not the first sketch of the part. The path and profiles of a sweep or loft count as used, so they hide and nest under it (D2963).
+- A new Mirror, Pattern, Rib or other feature that only waits for a pick says what to pick in the message line. It no longer opens with a red error card. A feature that is edited, or that failed, still gets the card (D2962).
+- Revolved Boss on a sketch that was still open now offers the lines of that sketch as the axis in the view. Before, no line lit up, because the lines were asked for before the sketch was rebuilt. Another sketch chosen in the panel offers its own lines (D2961).
+- Moving the mouse over the tree no longer paints the part red. The faces of the feature under the cursor show in the hover colour, see through, with their edges (D2960). The faces a Move Face helper button would add look the same.
 - The sketch panel says once that the contour is open, not once per open end, and counts picks as "Items selected: 1".
 - The slot tool names the next click after each click, and a straight slot drawn close to horizontal or vertical gets that relation, so sizes typed later do not tilt it (D2922).
 - Esc, Enter and Ctrl+Z work right after a click on a command tab button. The tab no longer takes the keys, and a panel with no value field, such as Mirror, leaves them to the view.

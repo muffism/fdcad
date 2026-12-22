@@ -73,6 +73,7 @@ def test_positions_by_clicking_then_accept_and_undo(qtbot: QtBot, panel: Propert
     form.tabs.setCurrentIndex(1)
     assert form.take_point(report.body, [top], (10.0, 10.0, 10.0))
     assert form.take_point(report.body, [top], (40.0, 25.0, 10.0))
+    assert form.take_point(report.body, [top], (40.2, 25.0, 10.0))  # a double click: one hole
     assert form.table.rowCount() == 2 and form.count.text().startswith("2")
     form.table.item(1, 1).setText("30")
     feature = panel.current_feature()

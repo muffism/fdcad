@@ -389,6 +389,8 @@ class FeaturePreview(QObject):
     ready = Signal(object)
     #: Every finished, current build's PreviewGeometry, also failed ones (pre checks).
     checked = Signal(object)
+    #: True when a preview starts to be worked out, False when it is done or stopped.
+    working = Signal(bool)
 
     def __init__(self, parent: QObject | None = None, delay_ms: int = DEBOUNCE_MS) -> None:
         super().__init__(parent)
@@ -540,6 +542,7 @@ class FeaturePreview(QObject):
         if self._cancel is not None:
             self._cancel.set()
             self._cancel = None
+            self.working.emit(False)
         self._generation += 1  # any result still on its way is now stale
 
     def _rebuilt(self, _report: object) -> None:
@@ -565,12 +568,14 @@ class FeaturePreview(QObject):
         job.signals.done.connect(self._done)
         self._jobs.add(job)
         start_job(self._pool, job)
+        self.working.emit(True)
 
     def _done(self, data: PreviewData, generation: int) -> None:
         self._jobs = {j for j in self._jobs if j.generation != generation}
         if generation != self._generation or self.session is None:
             return  # stale or closed: drop it
         self._cancel = None
+        self.working.emit(False)
         if data.geometry.error and self.session.is_rebuilding:
             return  # it may only wait for the sketch being built: _rebuilt tries again
         self.checked.emit(data.geometry)

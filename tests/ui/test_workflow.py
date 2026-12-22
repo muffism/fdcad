@@ -557,6 +557,43 @@ def test_context_toolbar_for_planes_sketches_faces_and_features(
     mode._close()
 
 
+def test_a_sketch_closed_by_revolve_offers_its_lines_once_built(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    """Revolved Boss in an open sketch closed the sketch and offered its lines before the
+    rebuild had made them: a click on a line did nothing (D2961)."""
+    tab = new_part(qtbot, window)
+    mode, panel, tree = window.sketch_mode, window.panel, window.tree
+    assert mode is not None and panel is not None and tree is not None
+    offered: list[dict[str, object]] = []
+    tab.viewport.show_axis_choices = offered.append  # type: ignore[attr-defined]
+    for size in (20, 30):
+        tree.select(plane_id(tab, "Front Plane"))
+        window.commands.trigger("sketch.sketch")
+        canvas = ready_canvas(qtbot, window, (15.0, 15.0))
+        canvas.set_tool("corner_rectangle")
+        click(qtbot, canvas, 0, 0)
+        click(qtbot, canvas, size, size)
+        if size == 20:
+            with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
+                mode.accept()
+    lines = {e.id for e in canvas.edit.sketch.curves() if isinstance(e, Line)}
+    with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
+        window.commands.trigger("feature.revolve")
+    assert panel.feature is not None and panel.feature.type == "revolve"
+    second = panel.sketch_box.currentData()
+    assert set(offered[-1]) == lines
+    # An axis picked in one sketch is not carried to the same id of another one.
+    window._axis_picked(sorted(lines)[0])
+    seen: list[object] = []
+    panel.values_changed.connect(seen.append)
+    panel.sketch_box.setCurrentIndex(0)
+    first = panel.sketch_box.currentData()
+    assert first != second and tab.visible_sketch_ids() == [first, second]
+    assert seen == [None]  # no axis yet, so no preview about a line of the other sketch
+    panel.reject()
+
+
 def test_enter_escape_axis_pick_and_sketch_under_the_preview(
     qtbot: QtBot, window: MainWindow
 ) -> None:

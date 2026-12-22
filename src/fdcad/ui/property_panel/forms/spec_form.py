@@ -80,6 +80,16 @@ def number_text(value: float, kind: Kind, units: UnitSystem) -> str:
     return f"{value:.6g}"
 
 
+def pick_prompt(lists: list[F]) -> str:
+    """What to pick for these pick lists. A thread asked for faces, but takes an edge."""
+    kinds = {f.kind for f in lists}
+    if kinds == {"edges"}:
+        return strings.PICK_ONE_EDGE if all(f.single for f in lists) else strings.PICK_EDGES
+    if kinds == {"vertices"}:
+        return strings.PICK_VERTEX
+    return strings.PICK_FACES if kinds <= {"faces"} else strings.PICK_EDGES_OR_FACES
+
+
 class SpecForm(FeatureForm):
     """A form described by ``layout``. Subclasses set ``layout`` and ``favourites``."""
 
@@ -209,6 +219,9 @@ class SpecForm(FeatureForm):
         ref = self.feature.refs.get(f.name)
         if isinstance(ref, dict) and "feature" in ref:
             box.setCurrentIndex(max(box.findData(ref["feature"]), 0))
+        elif ftype == "sketch" and not f.optional:  # the first one is hardly ever meant
+            box.setPlaceholderText(strings.CHOOSE_SKETCH)
+            box.setCurrentIndex(-1)
 
     def _activate(self, name: str) -> None:
         self.active_pick = name
@@ -305,9 +318,7 @@ class SpecForm(FeatureForm):
                 else:
                     feature.refs.pop(name, None)
                     if visible and not f.optional:
-                        if f.kind == "vertices":
-                            return strings.PICK_VERTEX
-                        return text.HOLE_PICK_FACE if f.kind == "faces" else strings.PICK_FACES
+                        return text.HOLE_PICK_FACE if f.kind == "faces" else pick_prompt([f])
         return self.extra_apply(feature)
 
     def settings_params(self) -> dict[str, Any] | None:
@@ -373,7 +384,8 @@ class SpecForm(FeatureForm):
         for shape in shapes:
             target = self.pick_target(shape)
             if target is None:
-                problem = strings.PICK_FACES
+                values = self.values()
+                problem = pick_prompt([self.defs[n] for n in self.picks if self.shown(n, values)])
                 continue
             ref = reference_for(body, shape)
             if ref is None:

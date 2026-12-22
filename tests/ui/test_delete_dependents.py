@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QLabel
 from pytestqt.qtbot import QtBot
 
+from fdcad.core.document.model import Feature
 from fdcad.core.document.rollback import dependents
 from fdcad.ui.main_window.window import MainWindow
 from fdcad.ui.tree import delete_dialog
@@ -51,8 +53,6 @@ def test_delete_all_some_or_none(
 
 
 def test_the_dialog_ticks_everything_first(qtbot: QtBot) -> None:
-    from fdcad.core.document.model import Feature
-
     dialog = delete_dialog.DeleteDialog(
         "Extrude 1", [Feature("f7", "sketch", "Sketch 2"), Feature("f8", "extrude", "Boss")], []
     )
@@ -60,6 +60,16 @@ def test_the_dialog_ticks_everything_first(qtbot: QtBot) -> None:
     assert dialog.chosen() == ["f7", "f8"]
     dialog._tick(False)
     assert dialog.chosen() == []
+
+
+def test_enter_closes_the_dialog_and_deletes_nothing(qtbot: QtBot) -> None:
+    """Enter pressed Tick All, so nothing seemed to happen."""
+    dialog = delete_dialog.DeleteDialog("Hole 1", [Feature("f7", "mirror", "Mirror 1")], [])
+    qtbot.addWidget(dialog)
+    assert "one feature" in dialog.findChildren(QLabel)[0].text()
+    dialog.show()
+    qtbot.keyClick(dialog.list, Qt.Key.Key_Return)
+    assert dialog.result() == dialog.DialogCode.Rejected and not dialog.isVisible()
 
 
 def test_delete_in_the_view_offers_feature_or_face(qtbot: QtBot, window: MainWindow) -> None:

@@ -8,8 +8,45 @@ under its header, so OK and Cancel stay in view.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QObject, QSize, Qt
-from PySide6.QtWidgets import QFrame, QScrollArea, QStyle, QWidget
+from PySide6.QtCore import QEvent, QObject, QPoint, QSize, Qt
+from PySide6.QtGui import QMoveEvent, QResizeEvent
+from PySide6.QtWidgets import QApplication, QFrame, QScrollArea, QStyle, QWidget
+
+
+class SteadyScroll(QScrollArea):
+    """A scroll area whose rows stay where they are on the screen when something above it,
+    such as the box with what failed, comes or goes while the user types in one of them
+    (D2965). The field being typed in went out of sight before."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._moved = 0
+
+    def _field(self) -> QWidget | None:
+        """The row widget with the keyboard focus, or None."""
+        body, focus = self.widget(), QApplication.focusWidget()
+        if body is None or focus is None or not body.isAncestorOf(focus):
+            return None
+        return focus
+
+    def moveEvent(self, event: QMoveEvent) -> None:  # noqa: N802  (Qt override)
+        """Note how far the area moved down or up. Its new size follows at once."""
+        super().moveEvent(event)
+        self._moved += event.pos().y() - event.oldPos().y()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802  (Qt override)
+        """Scroll by as much as the area moved, as far as the field stays in view."""
+        super().resizeEvent(event)
+        moved, self._moved = self._moved, 0
+        field = self._field()
+        if not moved or field is None or event.oldSize().height() <= 0:
+            return
+        bar = self.verticalScrollBar()
+        bar.setValue(bar.value() + moved)
+        top = field.mapTo(self.viewport(), QPoint()).y()
+        room = self.viewport().height() - field.height()
+        if top < 0 or top > room:
+            bar.setValue(bar.value() + (top if top < 0 else top - max(room, 0)))
 
 
 class PanelScroll(QScrollArea):

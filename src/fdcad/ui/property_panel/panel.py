@@ -21,7 +21,7 @@ import copy
 import math
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer, Signal
@@ -60,6 +60,7 @@ from fdcad.ui.property_panel.columns import with_label
 from fdcad.ui.property_panel.end_group import EndControls, ThinControls
 from fdcad.ui.property_panel.groups import Group, tool_button, with_icon
 from fdcad.ui.property_panel.region_group import RegionControls
+from fdcad.ui.property_panel.scroll import SteadyScroll
 from fdcad.ui.property_panel.start_group import StartControls
 from fdcad.ui.property_panel.stepping import Stepper
 from fdcad.ui.session import DocumentSession
@@ -305,6 +306,25 @@ class OkApplied:
     is_new: bool
     before: int
     after: int
+    #: Puts back what the next new feature starts with, for one that did not build (D2966).
+    forget: Callable[[], None] = lambda: None
+
+
+def _settings_kept(ftype: str) -> Callable[[], None]:
+    """Note what new ``ftype`` features start with now. Calling the answer puts that back."""
+    from fdcad.ui.preferences import phase4_settings as prefs
+    from fdcad.ui.property_panel.forms.base import REMEMBERED
+
+    session, stored = copy.deepcopy(REMEMBERED.get(ftype)), prefs.last_used(ftype)
+
+    def put_back() -> None:
+        if session is None:
+            REMEMBERED.pop(ftype, None)
+        else:
+            REMEMBERED[ftype] = session
+        prefs.set_last_used(ftype, stored)
+
+    return put_back
 
 
 class PropertyPanel(QWidget):
@@ -417,6 +437,10 @@ class PropertyPanel(QWidget):
         self.failure = CheckBox()
         #: True after OK on a feature that failed, until a value changes (D2876).
         self._not_applied = False
+        #: What a new feature still needs picked (D2962), and whether that is up to date.
+        self._request, self._request_fresh = "", False
+        #: The feature last given to the preview.
+        self._sent: Feature | None = None
         failure_box = QWidget()
         failure_layout = QVBoxLayout(failure_box)
         failure_layout.setContentsMargins(3 * u, 0, 3 * u, 0)
@@ -433,7 +457,7 @@ class PropertyPanel(QWidget):
         self.groups_layout.setContentsMargins(3 * u, 0, 3 * u, 3 * u)
         self.groups_layout.setSpacing(4 * u)  # groups 16 px apart
         self.groups_layout.addStretch(1)
-        scroll = QScrollArea()
+        scroll = SteadyScroll()
         scroll.setWidgetResizable(True)
         # Sideways only as a last resort: the rows are fitted to the panel (D2791), and
         # a row that cannot be can still be reached.
@@ -647,6 +671,7 @@ class PropertyPanel(QWidget):
         self.message.clear()
         # A closed feature's note never shows in the next panel (D1042).
         self._not_applied = False
+        self._request, self._request_fresh = "", False
         self.failure.show_result("", [])
 
     def _show_hint(self, kind: str) -> None:
@@ -675,12 +700,14 @@ class PropertyPanel(QWidget):
 
     def _hold_frames(self) -> None:
         """Keep the last whole frame of the groups on screen while new rows find their
-        height, which takes a few turns of the event loop (D2913)."""
+        height, which takes a few turns of the event loop (D2913). Rows not yet fitted to
+        the panel are too wide for it, and the sideways bar flashed under them."""
         self._settled_turns = 0
         if not self._held_since:
             self._held_turns = 0
             self._held_since = time.monotonic()
             self.groups_box.setUpdatesEnabled(False)
+            self.groups_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             QTimer.singleShot(0, self._release_frames)
 
     def _release_frames(self) -> None:
@@ -695,6 +722,7 @@ class PropertyPanel(QWidget):
             return
         self._held_since = 0.0
         self.groups_box.setUpdatesEnabled(True)
+        self.groups_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
     def _add_group(self, key: str, group: Group) -> Group:
         self.groups[key] = group
@@ -789,6 +817,8 @@ class PropertyPanel(QWidget):
             if revolve
             else with_label(strings.FIELD_SKETCH, self.sketch_box)
         )
+        if revolve:  # first: the preview reads the axis of the new sketch (D2961)
+            self.sketch_box.currentIndexChanged.connect(self._fill_axes)
         self.sketch_box.currentIndexChanged.connect(self._changed)
         if not revolve:
             self.start = StartControls(
@@ -804,7 +834,6 @@ class PropertyPanel(QWidget):
             self.axis_box.setToolTip(_TIP["axis"])
             self.axis_box.setPlaceholderText(strings.CHOOSE_AXIS)
             axis.form.addRow(with_icon("field.axis", _TIP["axis"], self.axis_box))
-            self.sketch_box.currentIndexChanged.connect(self._fill_axes)
             self._fill_axes()
             self.axis_box.currentIndexChanged.connect(self._changed)
 
@@ -952,9 +981,22 @@ class PropertyPanel(QWidget):
     def preview_checked(self, geometry: Any) -> None:
         """A preview finished: show what fails under OK and Cancel, with its fixes
         (PLAN 5A items 4 and 5, D2910). The title is red while the feature cannot be
-        built yet (TR314), also when some of its picks could be built."""
+        built yet (TR314), also when some of its picks could be built. A new feature that
+        only waits for a pick asks for it in the message line, as Fillet does: nothing is
+        wrong yet (D2962)."""
+        asks_for = getattr(geometry, "asks_for", "")
+        asked_by = getattr(geometry, "asked_by", None)
+        if asked_by is not None and asked_by != self._sent:
+            return  # begun before the last pick or value; the preview of that one comes
+        waits = bool(asks_for) and self.is_new and not self._not_applied
+        if self.message.text() in ("", self._request):
+            self.message.setText(asks_for if waits else "")
+        self._request, self._request_fresh = (asks_for if waits else ""), True
+        if waits:
+            geometry = replace(geometry, error=None)
         error = getattr(geometry, "error", None)
-        self.set_incomplete(bool(error) or getattr(geometry, "shape", None) is None)
+        empty = getattr(geometry, "shape", None) is None and getattr(geometry, "has_preview", True)
+        self.set_incomplete(not waits and (bool(error) or empty))
         if self.form is not None:
             self.form.preview_checked(geometry)
         else:
@@ -1097,7 +1139,9 @@ class PropertyPanel(QWidget):
                     if self.axis_box.itemData(i) == stored:
                         self.axis_box.setCurrentIndex(i)
             else:
-                current = stored.get("sketch_entity")
+                own = self.feature.refs.get("sketch", {}).get("feature") == sketch_id
+                # Another sketch's line can have the same id: do not take that one.
+                current = stored.get("sketch_entity") if own else None
                 if current is None and len(centerlines) == 1:
                     current = centerlines[0]
                 self.axis_box.setCurrentIndex(self.axis_box.findData(current))
@@ -1343,6 +1387,7 @@ class PropertyPanel(QWidget):
         if self._loading or self.feature is None:
             return
         self._hold_frames()
+        self._request_fresh = False
         if self._not_applied:
             self._not_applied = False
             self.failure.add_lead("")
@@ -1359,6 +1404,7 @@ class PropertyPanel(QWidget):
 
             feature = copy.deepcopy(feature)  # the flag is on the preview copy only
             feature.data["preview_detailed"] = True
+        self._sent = feature
         self.values_changed.emit(feature)
 
     def _sketch_changed(self) -> None:
@@ -1632,7 +1678,7 @@ class PropertyPanel(QWidget):
             if edited is None:
                 self.message.setText(problem or strings.FIX_ERRORS)
                 return None
-            self.message.clear()
+            self.message.setText(self._request)  # until the next preview has checked (D2962)
             return edited
         sketch_id = self.sketch_box.currentData()
         if not isinstance(sketch_id, str):
@@ -1782,17 +1828,22 @@ class PropertyPanel(QWidget):
         feature = self.current_feature()
         if feature is None:
             return
+        same_picks = self._sent is not None and self._sent.refs == feature.refs
+        if self._request and self._request_fresh and same_picks:
+            self.message.setText(self._request)
+            return  # nothing is picked yet: the message line says what to pick (D2962)
         session = self.session
         if not self.is_new and all(f.id != feature.id for f in session.document.features):
             # Undo took the feature out while it was open (bug hunt E7).
             self.message.setText(strings.FEATURE_UNDONE.format(name=feature.name))
             return
-        if self.form is not None:
-            self.form.accepted(feature)
         many = pattern_instances(feature)
         if many > LARGE_PATTERN and not self.confirm_large_pattern(feature.name, many):
             return  # TR142 (D962): the panel stays open to change the count
         before = session.undo.index()
+        forget = _settings_kept(feature.type)
+        if self.form is not None:
+            self.form.accepted(feature)
         if self.is_new:
             import contextlib
 
@@ -1812,7 +1863,7 @@ class PropertyPanel(QWidget):
         # What OK applied, so a feature that then fails to build can come back to the
         # panel with its values (D2876).
         self.last_ok = OkApplied(
-            session, copy.deepcopy(feature), self.is_new, before, session.undo.index()
+            session, copy.deepcopy(feature), self.is_new, before, session.undo.index(), forget
         )
         applied = (feature.id, self.is_new)
         self._close()

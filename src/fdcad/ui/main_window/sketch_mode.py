@@ -699,6 +699,7 @@ class SketchMode:
         self._asked = set()
         canvas.gesture.connect(lambda dx, dy: w.commands.gesture("sketch", dx, dy))
         canvas.menu_handler = lambda pos: w.context_menus.sketch_menu(canvas, pos)
+        w.context_bar.hide()
         canvas.selection_changed.connect(lambda: w.context_bar.for_sketch(canvas))
         # The bar offers actions on the selection, which a tool has taken over now.
         canvas.tool_changed.connect(lambda name: w.context_bar.hide() if name else None)

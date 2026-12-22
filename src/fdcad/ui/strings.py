@@ -614,6 +614,8 @@ PICK_CLEAR_GONE_TIP = "Removes every lost item from the list."
 PICK_TOO_LATE = "{feature} cannot use geometry made by itself or a later feature. Pick another one."
 PICK_EDGES_OR_FACES = "Pick edges or faces of the part."
 PICK_FACES = "Pick faces of the part."
+PICK_EDGES = "Pick edges of the part."
+PICK_ONE_EDGE = "Pick an edge of the part."
 PICK_ADD_FEATURE = "Add Feature"
 PREVIEW_MODES = {"full": "Full preview", "partial": "Partial preview", "none": "No preview"}
 SET_ALL = "Set All"
@@ -870,8 +872,8 @@ SWEEP_MERGE_FACES_TIP = (
     "instead of one per piece."
 )
 SWEEP_CORNERS_TIP = (
-    "How the section passes a sharp corner of the path: Smooth lets the section turn, "
-    "Mitre meets in a sharp edge, Round rounds the outside of the corner."
+    "How the section passes a sharp corner of the path: Mitre meets in a sharp edge, "
+    "Round rounds the outside of the corner. Smooth is only for a path without sharp corners."
 )
 TWISTS = {
     "none": "None",
@@ -2176,6 +2178,10 @@ UNDO_TO_NONE = "Nothing to undo"
 DELETE_LIST_INTRO = (
     "{count} features use {name}. The ticked ones are deleted with it; untick a feature "
     "to keep it (it then reports what it lost)."
+)
+DELETE_LIST_ONE = (
+    "{name} is used by one feature. It is deleted too while it is ticked; untick it to keep "
+    "it (it then reports what it lost)."
 )
 DELETE_TICK_ALL = "Tick All"
 DELETE_TICK_NONE = "Tick None"

@@ -4,8 +4,8 @@
   made it and scrolls it into sight (preference, on by default). Clearing the
   pick scrolls the tree back to where it was.
 - Go To Feature on a face or edge's right click menu selects that feature.
-- Hovering a feature row draws that feature's faces in the view (preference, on
-  by default).
+- Hovering a feature row marks that feature's faces in the view, in the hover colour
+  (preference, on by default, D2960).
 """
 
 from __future__ import annotations
@@ -89,16 +89,19 @@ class TreeFollow(QObject):
         self._timer.start()
 
     def _show_hovered(self) -> None:
-        self.window.highlight_names(self.names_of(self.hovered) if self.hovered else [])
+        tab = self.window.current
+        marks = getattr(tab.viewport, "pick_marks", None) if tab is not None else None
+        if marks is not None:
+            marks.hover(self.faces_of(self.hovered) if self.hovered else [])
 
-    def names_of(self, fid: str) -> list[str]:
-        """The names of the faces of the part that ``fid`` made."""
+    def faces_of(self, fid: str) -> list[Any]:
+        """The faces of the part that ``fid`` made."""
         tab = self.window.current
         report = tab.session.report if tab is not None else None
         if report is None or report.body is None:
             return []
         prefix = f"{fid}/"
-        return [name for name, _face in report.body.faces if name.startswith(prefix)]
+        return [face for name, face in report.body.faces if name.startswith(prefix)]
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 (Qt)
         """Leaving the tree clears the hover highlight."""

@@ -75,7 +75,16 @@ def label_text(field: Any) -> str:
 
 #: Fields whose label is left out of the view while they keep their plain value (D816):
 #: a twist of 0 and a scale of 1 change nothing, so they would only crowd the model.
-QUIET_AT = {"end_twist": 0.0, "end_scale": 1.0, "profile_offset": 0.0}
+QUIET_AT = {
+    "end_twist": 0.0,
+    "end_scale": 1.0,
+    "profile_offset": 0.0,
+    "scale_start": 1.0,  # Sweep: a bare 1, 1 and 0 beside the path said nothing
+    "scale_end": 1.0,
+    "show_section": 0.0,
+    "fit_tolerance": 0.0,
+    "sections": 4.0,  # Loft: only counts with a centerline
+}
 
 
 #: Settings that are no size of the shape: they stay in the panel, for a label at the first
