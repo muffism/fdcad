@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- FDCAD no longer starts with slow software drawing after a part was opened from its folder while FDCAD was already running (D2985).
 - Closing a part no longer freezes the window for up to 10 seconds while a part rebuilds, and the note that protects against a feature that closes FDCAD is kept until the rebuild has stopped (D2984).
 - A feature with curved faces, such as raised or inlaid letters, could fail once with "produced invalid geometry" and work at the next rebuild (D2983).
 - FDCAD could close by itself when a panel removed a row, or end with a crash after its window had closed. Qt and Python both deleted the same control; now only one does (D2980, D2981, D2982).

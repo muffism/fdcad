@@ -116,6 +116,10 @@ def main(argv: list[str] | None = None) -> int:
         system.enable(portable_data is None)
         parts = [Path(a) for a in args[1:] if a.lower().endswith((".fdprt", ".fdef"))]
         if parts and system.hand_off(parts):
+            if marker_dir is not None:
+                # This start went well too. The mark it left had the next start draw
+                # without the graphics hardware, as after a crash (D2985).
+                safe_graphics.clear_start(marker_dir)
             return 0  # the FDCAD already running opens them
     from fdcad.ui.themes.theme import set_colour_safe
 

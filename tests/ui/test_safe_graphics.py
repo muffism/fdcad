@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -43,3 +46,40 @@ def test_error_message_says_how(qtbot: object) -> None:
     from fdcad.ui import strings_feedback
 
     assert "--safe-graphics" in strings_feedback.UNEXPECTED
+
+
+_SECOND_START = """
+import os, sys
+import os
+import subprocess
+import sys
+from pathlib import Path
+from fdcad import portable
+from fdcad.ui import system_integration
+data = Path(sys.argv[1])
+portable._ACTIVE = data
+portable.enable = lambda *_a, **_k: data
+system_integration.hand_off = lambda paths, **_k: True  # as if FDCAD ran already
+import fdcad.app
+assert fdcad.app.main(["fdcad", "-platform", "offscreen", "some part.fdprt"]) == 0
+print("handed over")
+"""
+
+
+def test_a_start_that_hands_its_part_over_leaves_no_mark(tmp_path: Path) -> None:
+    """Opening a part from its folder while FDCAD runs made the next start a safe one,
+    drawn without the graphics hardware (D2985)."""
+    env = os.environ | {
+        "FDCAD_DATA_DIR": str(tmp_path),
+        "FDCAD_CACHE_DIR": str(tmp_path / "Cache"),
+        "QT_QPA_PLATFORM": "offscreen",
+    }
+    run = subprocess.run(
+        [sys.executable, "-c", _SECOND_START, str(tmp_path)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        env=env,
+    )
+    assert "handed over" in run.stdout, run.stderr[-2000:]
+    assert not (tmp_path / safe_graphics.MARKER).exists()
