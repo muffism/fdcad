@@ -225,3 +225,52 @@ def spread_labels(boxes: list[Box], taken: list[Box] | None = None) -> list[floa
         placed.append((left, top + dy, right, bottom + dy))
         out.append(dy)
     return out
+
+
+def crosses_box(box: Box, a: Point, b: Point) -> bool:
+    """True when the line from ``a`` to ``b`` touches the screen box ``box``."""
+    low, high = 0.0, 1.0
+    for start, end, least, most in (
+        (a[0], b[0], box[0], box[2]),
+        (a[1], b[1], box[1], box[3]),
+    ):
+        step = end - start
+        if abs(step) < 1e-9:
+            if not least <= start <= most:
+                return False
+            continue
+        t0, t1 = sorted(((least - start) / step, (most - start) / step))
+        low, high = max(low, t0), min(high, t1)
+        if low > high:
+            return False
+    return True
+
+
+def place_labels(
+    boxes: list[Box], lines: list[list[Point]], taken: list[Box] | None = None
+) -> list[tuple[float, float]]:
+    """How far (pixels right and down) each label moves so it covers no line and no
+    earlier label (D2916). The nearest clear place wins, above before below. When there
+    is none near, the label only keeps off the other labels, as ``spread_labels`` does."""
+    parts = [pair for line in lines for pair in pairwise(line)]
+    if not parts:
+        return [(0.0, dy) for dy in spread_labels(boxes, taken)]
+    placed = list(taken or [])
+    out: list[tuple[float, float]] = []
+    for box in boxes:
+        width, height = box[2] - box[0], max(box[3] - box[1], 1.0)
+        # The box already has a margin round the text; the drawn edge has a width too.
+        tries = [(width * i / 2, height * j / 2) for i in range(-3, 4) for j in range(-10, 11)]
+        tries.sort(key=lambda move: (math.hypot(*move), move[1], move[0]))
+        for dx, dy in tries:
+            moved = (box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy)
+            if not any(boxes_overlap(moved, other) for other in placed) and not any(
+                crosses_box(moved, a, b) for a, b in parts
+            ):
+                break
+        else:
+            dx, dy = 0.0, spread_labels([box], placed)[0]
+            moved = (box[0], box[1] + dy, box[2], box[3] + dy)
+        placed.append(moved)
+        out.append((dx, dy))
+    return out

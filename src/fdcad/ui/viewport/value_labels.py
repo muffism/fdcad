@@ -32,6 +32,8 @@ class ValueLabel:
     param: str
     point: Vec3
     text: str
+    #: Lines of points (mm) the label keeps clear of on screen (D2916).
+    avoid: tuple[tuple[Vec3, ...], ...] = ()
 
 
 def starts_typing(text: str, modifiers: Qt.KeyboardModifier) -> bool:
@@ -164,9 +166,10 @@ def feature_labels(panel: Any, geometry: Any) -> list[ValueLabel]:
     anchor = getattr(geometry, "anchor", None)
     if anchor is None:
         return marker_labels(panel, geometry)
+    avoid = tuple(tuple(line) for line in getattr(geometry, "near_edges", None) or ())
     handled = {h.param for h in getattr(geometry, "handles", [])}
     return [
-        ValueLabel(name, anchor, label_text(field))
+        ValueLabel(name, anchor, label_text(field), avoid)
         for name, field in value_fields(panel).items()
         if name not in handled and not _quiet(name, field)
     ] + marker_labels(panel, geometry)

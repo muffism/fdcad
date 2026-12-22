@@ -18,6 +18,7 @@ from OCP.Bnd import Bnd_Box
 from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.BRepBndLib import BRepBndLib
+from OCP.GeomAbs import GeomAbs_Line
 from OCP.TopAbs import TopAbs_SOLID
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS_Edge, TopoDS_Shape
@@ -114,3 +115,46 @@ def pick_anchor(
     except Exception:  # a label place must never break the preview
         return None
     return None
+
+
+#: At most this many edges are followed, with this many points on a curved one (D2916).
+MOST_EDGES = 40
+CURVE_POINTS = 9
+
+
+def near_edges(feature: Feature, body: NamedShape | None) -> list[list[Vec3]]:
+    """The picked edges and the edges of the faces beside the first one, as lines of
+    points. Never raises. Empty when no edge is picked."""
+    from fdcad.core.features.modify import edges_of
+
+    if body is None:
+        return []
+    found: list[TopoDS_Edge] = []
+    beside: list[str] = []
+    try:
+        for ref in _refs(feature):
+            name = ref["name"]
+            if len(found) >= MOST_EDGES:
+                break
+            edge = named_edge(body, name) if name.startswith("edge(") else None
+            if edge is not None:
+                beside = beside or name[len("edge(") : -1].split("|")
+                found.append(edge)
+        for face_name in beside:
+            face = body.face(face_name)
+            if face is not None:
+                for edge in edges_of(face):
+                    if len(found) < MOST_EDGES and not any(edge.IsSame(e) for e in found):
+                        found.append(edge)
+        return [_edge_points(edge) for edge in found]
+    except Exception:  # a label place must never break the preview
+        return []
+
+
+def _edge_points(edge: TopoDS_Edge) -> list[Vec3]:
+    """Points along ``edge``: its ends when it is straight."""
+    curve = BRepAdaptor_Curve(edge)
+    first, last = curve.FirstParameter(), curve.LastParameter()
+    count = 2 if curve.GetType() == GeomAbs_Line else CURVE_POINTS
+    points = [curve.Value(first + (last - first) * i / (count - 1)) for i in range(count)]
+    return [(p.X(), p.Y(), p.Z()) for p in points]

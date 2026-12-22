@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Value labels keep clear of the edges you may want to click (D2916).
 - The first preview comes sooner after a panel opens: it starts at once, and the 3D view no longer waits for the screen at each redraw (D2915).
 - Prompts stay in the status bar while a command waits for you, and go when it ends (D2914).
 - Panel rows no longer flash over each other when a pick or a message is added (D2913).

@@ -56,6 +56,9 @@ class PreviewGeometry:
     stretched: list[TopoDS_Shape] = field(default_factory=list)
     #: Fillet and Chamfer Full: cross lines across each made face, as an edge compound (PV3).
     lines: TopoDS_Shape | None = None
+    #: Edges near the anchor, as lines of points (mm): value labels keep clear of them so
+    #: they do not take the click meant for an edge (D2916).
+    near_edges: list[list[tuple[float, float, float]]] = field(default_factory=list)
     #: Pattern instance markers: each copy's number and point (TR59 item 4, D2400).
     markers: list[tuple[str, tuple[float, float, float]]] = field(default_factory=list)
 
@@ -139,7 +142,7 @@ def build_preview(
     ftype = REGISTRY.get(feature.type)
     if ftype is None:
         return PreviewGeometry(None, error=f"{feature.type} has no preview.")
-    from fdcad.core.features.preview_anchor import pick_anchor
+    from fdcad.core.features.preview_anchor import near_edges, pick_anchor
 
     before = body_before(doc, feature, results)
     ctx = BuildContext(doc, before, dict(results), variables or {}, cancelled)
@@ -162,6 +165,7 @@ def build_preview(
             failed=failed,
             fixes=list(exc.fixes),
             anchor=anchor,
+            near_edges=near_edges(feature, before),
             replaces_part=replaces,
             accent=accent,
         )
@@ -190,4 +194,5 @@ def build_preview(
         held=held,
         stretched=stretched,
         markers=instance_markers(feature, ctx),
+        near_edges=near_edges(feature, before),
     )

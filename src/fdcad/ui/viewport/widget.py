@@ -95,9 +95,9 @@ from fdcad.ui.viewport.handles import (
     HandleDrag,
     label_box,
     label_hit,
+    place_labels,
     polyline_distance,
     snap_point,
-    spread_labels,
     travel_to,
 )
 from fdcad.ui.viewport.native import native_window_usable, set_native_handle
@@ -469,6 +469,11 @@ class ViewportWidget(QWidget):
         self._handle_value = 0.0
         #: Value labels of fields without a handle (T15.2): param, placed point, text, item.
         self._value_items: list[tuple[str, Vec3, str, AIS_TextLabel]] = []
+        self._labels_wanted: list[ValueLabel] = []
+        self._label_timer = QTimer(self)
+        self._label_timer.setSingleShot(True)
+        self._label_timer.setInterval(120)
+        self._label_timer.timeout.connect(self._place_labels_again)
 
     # Qt plumbing -----------------------------------------------------------
 
@@ -810,10 +815,11 @@ class ViewportWidget(QWidget):
     def show_value_labels(self, labels: list[ValueLabel]) -> None:
         """Show the values of fields without a drag handle at their anchor (T15.2).
 
-        Labels never cover each other or the handle's value: later ones move
-        down the screen until they are clear.
+        Labels never cover each other, the handle's value or the edges they belong to
+        (D2916): each moves to the nearest clear place on the screen.
         """
         self._remove_value_labels()
+        self._labels_wanted = list(labels)
         if self._view is None or not labels:
             if self._view is not None:
                 self._context.UpdateCurrentViewer()
@@ -827,8 +833,10 @@ class ViewportWidget(QWidget):
         boxes = [
             label_box(at, label.text, height) for at, label in zip(screens, labels, strict=True)
         ]
-        for label, at, dy in zip(labels, screens, spread_labels(boxes, taken), strict=True):
-            point = self._moved_down(label.point, at, dy)
+        avoid = next((label.avoid for label in labels if label.avoid), ())
+        lines = [[self._screen(p) for p in line] for line in avoid]
+        for label, at, move in zip(labels, screens, place_labels(boxes, lines, taken), strict=True):
+            point = self._moved_on_screen(label.point, at, move)
             item = AIS_TextLabel()
             look.style_value(item, self._palette, ACCENT[is_dark()], self._dpr)
             item.SetPosition(gp_Pnt(*point))
@@ -837,12 +845,28 @@ class ViewportWidget(QWidget):
             self._value_items.append((label.param, point, label.text, item))
         self._context.UpdateCurrentViewer()
 
-    def _moved_down(self, point: Vec3, at: tuple[float, float], dy: float) -> Vec3:
-        """``point`` moved ``dy`` device pixels down the screen, in the view plane."""
-        if dy == 0 or self._view is None:
+    def _view_moved(self) -> None:
+        """The user turned, moved or zoomed the view: place the value labels again once
+        it rests, since they keep their distance on the screen (D2916)."""
+        if self._value_items:
+            self._label_timer.start()
+
+    def _place_labels_again(self) -> None:
+        if not self._value_items:
+            return
+        if self._turn is not None or self._drag in ("rotate", "pan", "zoom", "roll"):
+            self._label_timer.start()
+            return
+        self.show_value_labels(self._labels_wanted)
+
+    def _moved_on_screen(
+        self, point: Vec3, at: tuple[float, float], move: tuple[float, float]
+    ) -> Vec3:
+        """``point`` moved by ``move`` device pixels right and down, in the view plane."""
+        if move == (0.0, 0.0) or self._view is None:
             return point
         x0, y0, z0, *_rest = self._view.ConvertWithProj(int(at[0]), int(at[1]))
-        x1, y1, z1, *_more = self._view.ConvertWithProj(int(at[0]), int(at[1] + dy))
+        x1, y1, z1, *_more = self._view.ConvertWithProj(int(at[0] + move[0]), int(at[1] + move[1]))
         return (point[0] + x1 - x0, point[1] + y1 - y0, point[2] + z1 - z0)
 
     def value_label_pos(self, param: str) -> QPoint | None:
@@ -1316,6 +1340,7 @@ class ViewportWidget(QWidget):
         turn, self._turn = self._turn, None
         if turn is None:
             return
+        self._view_moved()
         if self._view is not None:
             self._set_pose(turn[1])
             self._view.Redraw()
@@ -1329,6 +1354,7 @@ class ViewportWidget(QWidget):
                 self._remember()
             self._fit_content(update=False)
             self._view.Redraw()
+            self._view_moved()
 
     def _fit_content(self, update: bool) -> None:
         """Fit the part, its sketches and the preview, centred in the view.
@@ -2552,6 +2578,7 @@ class ViewportWidget(QWidget):
         self._last = event.position()
         if button == Qt.MouseButton.MiddleButton:
             self.nav_count += 1
+            self._view_moved()
             self._drag = keynav.middle_drag(self.mouse_preset, mods)  # TR312
             self._press = event.position()
             self._remember()
@@ -2927,6 +2954,7 @@ class ViewportWidget(QWidget):
             return
         self._remember_once()
         self.nav_count += 1
+        self._view_moved()
         pixel = event.pixelDelta()
         is_trackpad = not pixel.isNull() and event.phase() != Qt.ScrollPhase.NoScrollPhase
         if is_trackpad:
@@ -2958,6 +2986,7 @@ class ViewportWidget(QWidget):
             if action is not None:
                 self._remember()
                 self.nav_count += 1
+                self._view_moved()
                 self._apply_action(action)
                 event.accept()
                 return
