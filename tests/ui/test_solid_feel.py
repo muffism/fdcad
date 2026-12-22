@@ -239,3 +239,14 @@ def test_the_typed_field_stays_in_place_when_the_failure_shows(
     room = panel.groups_scroll.geometry()
     assert after == before or after == room.bottom() - edit.height() + 1 or after == room.top()
     panel.reject()
+
+
+def test_a_slow_preview_shows_that_it_works(qtbot: QtBot, window: MainWindow) -> None:
+    """The old preview stayed for over a second with nothing to say a new one was coming."""
+    _open(qtbot, window)
+    assert window.preview is not None
+    window.preview.working.emit(True)
+    assert window.feedback.running("preview")
+    qtbot.waitUntil(lambda: not window.progress.isHidden(), timeout=5000)
+    window.preview.working.emit(False)
+    assert not window.feedback.busy and window.progress.isHidden()

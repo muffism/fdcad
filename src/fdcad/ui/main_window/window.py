@@ -810,6 +810,7 @@ class MainWindow(QMainWindow):
 
         self.preview = FeaturePreview(self)
         self.preview.bind(self.panel, lambda: self.current.viewport if self.current else None)
+        self.preview.working.connect(self._preview_working)
         self.variables = VariablesPanel()
         from fdcad.ui.main_window.left_tabs import LeftTabs
 
@@ -1698,6 +1699,14 @@ class MainWindow(QMainWindow):
         motion.rebuild_started(tab.session)  # no animation during a slow rebuild (U7.2)
         if tab is self.current:
             self.feedback.begin("rebuild", tab.session.cancel_rebuild)
+
+    def _preview_working(self, on: bool) -> None:
+        """A preview that takes a while shows the progress bar, as a rebuild does: the old
+        preview stays in the view until then and looked like the answer."""
+        if not on:
+            self.feedback.end("preview")
+        elif not self.feedback.busy:
+            self.feedback.begin("preview")
 
     def _progress(self, tab: DocumentTab, index: int, total: int, name: str) -> None:
         if tab is self.current:
