@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -360,3 +361,21 @@ def test_a_drop_down_the_fitter_left_alone_still_elides(qtbot: QtBot) -> None:
     assert not is_cut(box)
     box.setCurrentIndex(1)
     assert is_cut(box)  # and is drawn with an ellipsis, by ``elide._Elider``
+
+
+def test_a_button_on_two_lines_is_not_squeezed_by_its_row(qtbot: QtBot) -> None:
+    """D2933: the pick boxes of the reference panels showed half of each line."""
+    root = QWidget()
+    qtbot.addWidget(root)
+    row = QHBoxLayout(root)
+    button, small = QPushButton("Click here, then pick in the view"), QToolButton()
+    button.setMinimumHeight(24)  # what the style sheet gives every button
+    small.setFixedHeight(26)
+    row.addWidget(button, 1)
+    row.addWidget(small)
+    limit = 150
+    assert fit(root, limit) and "\n" in button.text()
+    root.resize(limit, root.minimumSizeHint().height())
+    root.show()
+    qtbot.wait(20)
+    assert button.height() >= button.sizeHint().height()

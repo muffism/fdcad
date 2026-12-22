@@ -242,6 +242,8 @@ class SketchCanvas(QWidget):
         self._tags: list[tuple[QRectF, str, int]] = []
         self.scale = 4.0  # pixels per mm
         self.center: Vec = (0.0, 0.0)
+        #: Show the sketch turned half round: its Y axis points down the part (D2934).
+        self.turned = False
         self.tool: Tool | None = None
         self.dimension_mode = False
         #: The faint dimension of a selection, placed by a click (TR110).
@@ -317,18 +319,25 @@ class SketchCanvas(QWidget):
     # View -----------------------------------------------------------------------------
 
     def to_screen(self, p: Vec) -> QPointF:
-        """Sketch millimetres to widget pixels (Y up)."""
+        """Sketch millimetres to widget pixels (Y up, or down when ``turned``)."""
+        k = self.scale * self._way
         return QPointF(
-            self.width() / 2 + (p[0] - self.center[0]) * self.scale,
-            self.height() / 2 - (p[1] - self.center[1]) * self.scale,
+            self.width() / 2 + (p[0] - self.center[0]) * k,
+            self.height() / 2 - (p[1] - self.center[1]) * k,
         )
 
     def to_sketch(self, p: QPointF) -> Vec:
         """Widget pixels to sketch millimetres."""
+        k = self.scale * self._way
         return (
-            self.center[0] + (p.x() - self.width() / 2) / self.scale,
-            self.center[1] - (p.y() - self.height() / 2) / self.scale,
+            self.center[0] + (p.x() - self.width() / 2) / k,
+            self.center[1] - (p.y() - self.height() / 2) / k,
         )
+
+    @property
+    def _way(self) -> float:
+        """1 with sketch X to the right and Y up on screen, -1 when ``turned``."""
+        return -1.0 if self.turned else 1.0
 
     @property
     def tolerance(self) -> float:
@@ -1041,7 +1050,8 @@ class SketchCanvas(QWidget):
         if self._pan is not None:
             d = pos - self._pan
             self._pan = pos
-            self.center = (self.center[0] - d.x() / self.scale, self.center[1] + d.y() / self.scale)
+            k = self.scale * self._way
+            self.center = (self.center[0] - d.x() / k, self.center[1] + d.y() / k)
             self.update()
             return
         if self._label_drag is not None:
@@ -1965,6 +1975,7 @@ class SketchCanvas(QWidget):
             dx, dy = _NUDGE[Qt.Key(event.key())]
             shift = event.modifiers() & Qt.KeyboardModifier.ShiftModifier
             step = self.nudge_step / (10 if shift else 1)
+            step *= self._way  # the arrow's own direction on screen
             self.nudge(dx * step, dy * step)
         elif event.key() == Qt.Key.Key_Tab and self._point_picked():
             self.pick_next_point()  # TR293 (D2209): Tab picks the next sketch point
@@ -2240,8 +2251,8 @@ class SketchCanvas(QWidget):
             painter.setPen(QPen(QColor(self.palette_colors.grid), 1))
             self._paint_polar_grid(painter, step)
             return
-        x0, y1 = self.to_sketch(QPointF(0, 0))
-        x1, y0 = self.to_sketch(QPointF(self.width(), self.height()))
+        a, b = self.to_sketch(QPointF(0, 0)), self.to_sketch(QPointF(self.width(), self.height()))
+        (x0, x1), (y0, y1) = sorted((a[0], b[0])), sorted((a[1], b[1]))
         painter.setPen(QPen(QColor(self.palette_colors.grid), 1))
         x = math.floor(x0 / step) * step
         while x <= x1:
@@ -2261,9 +2272,9 @@ class SketchCanvas(QWidget):
         x_mark.setAlpha(170)
         y_mark.setAlpha(170)
         painter.setPen(QPen(x_mark, 1))
-        painter.drawLine(origin, origin + QPointF(30, 0))
+        painter.drawLine(origin, origin + QPointF(30, 0) * self._way)
         painter.setPen(QPen(y_mark, 1))
-        painter.drawLine(origin, origin - QPointF(0, 30))
+        painter.drawLine(origin, origin - QPointF(0, 30) * self._way)
 
     def _paint_reference(self, painter: QPainter) -> None:
         if self.model_index is not None and self.options.model_snaps:
@@ -2453,8 +2464,8 @@ class SketchCanvas(QWidget):
             if not len(comb.bases):
                 continue
             ends = np.stack([comb.bases, comb.tips])  # 2, n, 2 in mm
-            sx = half[0] + (ends[..., 0] - self.center[0]) * self.scale
-            sy = half[1] - (ends[..., 1] - self.center[1]) * self.scale
+            sx = half[0] + (ends[..., 0] - self.center[0]) * self.scale * self._way
+            sy = half[1] - (ends[..., 1] - self.center[1]) * self.scale * self._way
             base = [QPointF(x, y) for x, y in zip(sx[0], sy[0], strict=True)]
             tip = [QPointF(x, y) for x, y in zip(sx[1], sy[1], strict=True)]
             out += list(zip(base, tip, strict=True))
@@ -2698,6 +2709,7 @@ class SketchCanvas(QWidget):
             2 * r * self.scale,
         )
         # Qt angles are in 1/16 degree, counter clockwise on screen, which matches Y up.
+        a0, a1 = (a0 + math.pi, a1 + math.pi) if self.turned else (a0, a1)
         painter.drawArc(rect, round(math.degrees(a0) * 16), round(math.degrees(a1 - a0) * 16))
 
     def _paint_preview(self, painter: QPainter) -> None:
@@ -2737,7 +2749,7 @@ class SketchCanvas(QWidget):
             n = math.hypot(dx, dy)
             if n < 1e-12:
                 continue
-            ux, uy = dx / n, -dy / n  # screen y runs down
+            ux, uy = dx / n * self._way, -dy / n * self._way  # screen y runs down
             a = self.to_screen(tail)
             b = a + QPointF(ux * self.ARROW_PX, uy * self.ARROW_PX)
             out.append((a, b))
@@ -3141,7 +3153,7 @@ class SketchCanvas(QWidget):
                 if dim.type == "radius"
                 else self.to_screen((c[0] - r * math.cos(angle), c[1] - r * math.sin(angle)))
             )
-            out = edge + QPointF(math.cos(angle) * off, -math.sin(angle) * off)
+            out = edge + QPointF(math.cos(angle) * off, -math.sin(angle) * off) * self._way
             return out, [(start, out)]
         if dim.type == "angle":
             l1, l2 = ents

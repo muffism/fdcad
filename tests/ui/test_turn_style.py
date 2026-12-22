@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QPoint, QSettings, Qt
+from PySide6.QtCore import QPoint, QPointF, QSettings, Qt
 from pytestqt.qtbot import QtBot
 
 from fdcad.ui.preferences.settings import Settings
 from fdcad.ui.viewport.arcball import arcball_turn, on_ball
+from fdcad.ui.viewport.views import STANDARD_VIEWS, Vec3, level_tilt
+from fdcad.ui.viewport.widget import ViewportWidget
 from tests.ui.test_view_centre import _view
 
 
@@ -53,3 +56,56 @@ def test_arcball_drag_turns_about_the_centre(qtbot: QtBot) -> None:
     after = view._view.Camera().Eye()
     assert after.Distance(before) > 1e-3  # it turned
     assert after.Distance(centre) == pytest.approx(before.Distance(centre), rel=1e-6)
+
+
+def _turntable(view: str, x: float, y: float, axis: Vec3 = (0.0, 1.0, 0.0)) -> tuple[Vec3, Vec3]:
+    """Eye direction and up after one middle drag from a standard view, with no window."""
+    from OCP.gp import gp_Dir, gp_Pnt
+    from OCP.Graphic3d import Graphic3d_Camera
+
+    eye, up = STANDARD_VIEWS[view]
+    cam = Graphic3d_Camera()
+    cam.SetEyeAndCenter(gp_Pnt(*(100 * c for c in eye)), gp_Pnt(0, 0, 0))
+    cam.SetUp(gp_Dir(*up))
+    cam.OrthogonalizeUp()
+    fake = SimpleNamespace(
+        _orbit_start=(cam.Eye(), cam.Center(), cam.Up()),
+        turn_centre=None,
+        lock_up=True,
+        up_axis=lambda: axis,
+        ORBIT_RATE=ViewportWidget.ORBIT_RATE,
+        _view=SimpleNamespace(Camera=lambda: cam, Redraw=lambda: None),
+    )
+    ViewportWidget._orbit(fake, QPointF(x, y))  # type: ignore[arg-type]
+    e, u = cam.Eye(), cam.Up()
+    n = math.sqrt(e.X() ** 2 + e.Y() ** 2 + e.Z() ** 2)
+    return (e.X() / n, e.Y() / n, e.Z() / n), (u.X(), u.Y(), u.Z())
+
+
+def test_turntable_sideways_drag_keeps_the_part_level() -> None:
+    """D2930: it turned about Z, so 400 px sideways left the part upside down."""
+    eye, up = _turntable("iso", 400, 0)
+    assert up[1] == pytest.approx(math.sqrt(2 / 3))  # as upright as before
+    assert eye == pytest.approx((-1 / math.sqrt(3), 1 / math.sqrt(3), -1 / math.sqrt(3)))
+
+
+def test_turntable_stops_at_straight_above_and_below() -> None:
+    eye, _up = _turntable("iso", 0, 500)
+    assert eye == pytest.approx((0, 1, 0), abs=1e-6)
+    eye, _up = _turntable("iso", 130, -500)
+    assert eye == pytest.approx((0, -1, 0), abs=1e-6)
+    eye, up = _turntable("top", 0, -200)  # a quarter turn down from above
+    assert eye == pytest.approx((0, 0, 1), abs=1e-6) and up[1] == pytest.approx(1.0)
+
+
+def test_turntable_follows_the_parts_own_up() -> None:
+    _eye, up = _turntable("bottom", 200, 0, axis=(0.0, 0.0, 1.0))
+    assert up == pytest.approx((0, 0, 1), abs=1e-6)
+    # A view that is tilted already has no stop.
+    assert level_tilt((0, 0, 1), (0.6, 0.8, 0), (0, 1, 0), 3.0) == 3.0
+
+
+def test_part_up_follows_its_view_frame() -> None:
+    from fdcad.ui.main_window.view_frame import part_up
+
+    assert part_up({}) == pytest.approx((0, 1, 0))

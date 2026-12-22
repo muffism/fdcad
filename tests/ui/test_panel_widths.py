@@ -8,7 +8,9 @@ of every drop down of each panel, since a choice can show rows that were hidden.
 
 The same sweep looks at two more things in every panel it opens (D2841, D2842,
 ``panel_checks.py``): no label is the bare name of a field, and no group has an
-empty row. The sweep runs once and each test reads what it found.
+empty row. It also asks the window how tall it must be, since a panel that does not
+scroll makes the whole window taller than the screen (D2933). The sweep runs once and
+each test reads what it found.
 """
 
 from __future__ import annotations
@@ -45,6 +47,8 @@ from tests.ui.sweep_support import (
 
 PART = SAMPLE_DIR / "enclosure.fdprt"
 KINDS = ("none", "face", "edge", "sketch")
+#: The tallest a panel may make the window: it fits a 768 px high screen.
+MOST_HEIGHT = 700
 #: The dialogs record of the window fixture now in use (one entry).
 _SHOWN: list[Dialogs] = []
 #: Commands that show a dialog and nothing in the left panel. They are left out (D2811):
@@ -204,6 +208,7 @@ class Found:
     wide: list[str] = field(default_factory=list)
     raw: list[str] = field(default_factory=list)
     blank: list[str] = field(default_factory=list)
+    tall: list[str] = field(default_factory=list)
 
     def look(self, win: MainWindow, where: str) -> None:
         """Note the bare names and the empty rows of what shows now, each once per
@@ -211,6 +216,9 @@ class Found:
         shown = win.properties.currentWidget() if win.properties is not None else None
         if shown is None:
             return
+        height = win.minimumSizeHint().height()
+        if height > MOST_HEIGHT:
+            self.tall.append(f"{where}: {type(shown).__name__}, window at least {height} px")
         for kept, new in ((self.raw, raw_labels(shown)), (self.blank, blank_rows(shown))):
             for text in new:
                 if f"{where}: {text}" not in kept:
@@ -377,6 +385,11 @@ def test_no_panel_shows_the_bare_name_of_a_field(window: MainWindow) -> None:
 def test_no_group_of_a_panel_has_an_empty_row(window: MainWindow) -> None:
     """D2842: a note with no words took a row in the Hole Tool and in Draft."""
     _none(_found(window, deep=False).blank, "groups have an empty row")
+
+
+def test_no_panel_makes_the_window_taller_than_a_screen(window: MainWindow) -> None:
+    """D2933: Section View made the window 1755 px tall."""
+    _none(_found(window, deep=False).tall, "panels make the window too tall")
 
 
 @pytest.mark.slow

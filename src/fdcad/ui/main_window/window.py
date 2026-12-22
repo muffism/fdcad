@@ -1365,8 +1365,10 @@ class MainWindow(QMainWindow):
             viewport.turn_ms = self.view_turn_ms()
             viewport.gesture_tracker.source = lambda: self.commands.gesture_labels("part")
             viewport.lock_up = self.settings.lock_up  # TR209
+            viewport.up_axis = lambda: part_up(tab.session.document.extra)  # D2930
             viewport.arcball = self.settings.turn_style == "arcball"  # TR415
             from fdcad.ui.main_window import view_prefs
+            from fdcad.ui.main_window.view_frame import part_up
 
             view_prefs.apply_to(viewport, self.settings.store)  # round 12 view options
             viewport.turn_centre_changed.connect(

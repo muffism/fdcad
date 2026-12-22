@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from OCP.BRepAdaptor import BRepAdaptor_Curve
 
 from fdcad.core.document.model import Feature, Param
@@ -70,3 +71,25 @@ def test_blend_replaces_the_corner_with_a_curved_face() -> None:
     mitred, _fid3 = _corner_chamfer("mitre")
     v_patch, v_blend = volume(patch.body.shape), volume(blended.body.shape)
     assert v_patch < v_blend < volume(mitred.body.shape)
+
+
+@pytest.mark.parametrize("corner", [None, "mitre", "blend"])
+def test_preview_lines_stay_on_the_faces(corner: str | None) -> None:
+    """D2931: the lines of a blend corner ran 3.9 mm past a 2 mm chamfer."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
+    from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+
+    from fdcad.core.features.preview_lines import cross_lines
+
+    result, fid = _corner_chamfer(corner)
+    faces = [(n, f) for n, f in result.body.faces if n.startswith(fid)]
+    assert len(faces) >= 3
+    for name, face in faces:
+        lines = cross_lines(face)
+        assert lines, name
+        for line in lines:
+            c = BRepAdaptor_Curve(line)
+            a, b = c.FirstParameter(), c.LastParameter()
+            for i in range(5):
+                at = BRepBuilderAPI_MakeVertex(c.Value(a + (b - a) * i / 4)).Vertex()
+                assert BRepExtrema_DistShapeShape(at, face).Value() < 0.01, name

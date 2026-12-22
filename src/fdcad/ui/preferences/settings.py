@@ -115,7 +115,7 @@ class Settings:
 
     @property
     def turn_style(self) -> str:
-        """How the view turns (TR415, D1001): "free", "turntable" (the model's Z stays
+        """How the view turns (TR415, D1001): "free", "turntable" (the model stays
         upright, TR209) or "arcball". Settings from before keep their upright choice."""
         style = self._get("view/turn_style", "")
         if style in ("free", "turntable", "arcball"):

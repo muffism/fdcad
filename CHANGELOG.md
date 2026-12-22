@@ -293,7 +293,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Corner Ears adds thin discs at the sharp corners of the bed face against warping (TR189 item 2, D1005).
 - A test checks the default keys against the Windows rules: no Ctrl and Alt pairs, no Windows key, no Alt and a menu letter, one key per command (TR380 item 5, D1003).
 - Help, Help for This Tool opens the user guide at the section for the tool in use (TR380 item 2, D1002).
-- Preferences Turn style: Free, Turntable (Z stays up) or Arcball (TR415 item 1, D1001).
+- Preferences Turn style: Free, Turntable (stays upright) or Arcball (TR415 item 1, D1001).
 - Scale gets a shear: Shear angle slides the bodies along one axis by their height along another (TR371 item 3, D1000).
 - Combine gets Fragments (every piece where bodies cross) and Inside at least (the volume inside a number of the picked bodies) (TR371 items 1 and 2, D999).
 - Shell's Check Walls finds the faces too tightly bent for the wall and the smallest bend radius (TR147 item 2, D998).
@@ -836,6 +836,12 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - A chain of lines goes on when a click lands on the origin or another point. Only a click on the chain's own start closes it (D2921).
 - Sketch Fillet and Sketch Chamfer keep the length dimensions of the two lines. They now measure to the sharp corner (D2920).
 - Enter in the size box of a sketch tool sets the typed size again, and Enter once more places the shape. Before, it ran the last command again, which switched the tool off and lost the shape.
+- The path above the view no longer names another sketch while you work in a sketch on a picked face.
+- A sketch on a back or left face opens the right way up. It was shown upside down. The sketch itself and saved parts do not change (D2934).
+- Section View, Coordinate System, Reference Plane and Reference Axis no longer make the window taller than the screen. Their settings scroll, with OK and Cancel always in view (D2933). Their pick boxes are as tall as their two lines of text.
+- Leaving a sketch with OK gives back the view you had before it, as Cancel does. A new boss or cut keeps that view too, unless it looks straight at the sketch and would hide the depth (D2932).
+- The preview lines of a fillet or chamfer stop at the edge of its faces. At a Blend corner they shot out of the view (D2931).
+- Turntable turning keeps the model upright. It turned about the wrong axis and could leave the part upside down (D2930).
 - On a Mac, the left panel tabs fit the panel when the Errors badge has two digits.
 - A new sketch says that it is empty and what to do next, not that it is fully defined (D2917).
 - Value labels keep clear of the edges you may want to click (D2916).

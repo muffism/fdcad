@@ -34,6 +34,7 @@ from fdcad.core.units import Kind, UnitSystem
 from fdcad.ui import strings
 from fdcad.ui.property_panel.header import PanelHeader
 from fdcad.ui.property_panel.panel import ValueField, feature_icon_name
+from fdcad.ui.property_panel.scroll import PanelScroll
 from fdcad.ui.reference_geometry.specs import GUESS, METHODS, PICK_KEYS, SPECS, MethodSpec
 from fdcad.ui.themes.style import unit
 
@@ -111,10 +112,11 @@ class ReferencePanel(QWidget):
         self.ok_button.clicked.connect(self.accept)
         self.cancel_button.clicked.connect(self.rejected.emit)
         outer.addWidget(self.header)
-        layout = QVBoxLayout()
+        body = QWidget()
+        layout = QVBoxLayout(body)
         layout.setContentsMargins(3 * u, 3 * u, 3 * u, 3 * u)  # 12 px, as the header
         layout.setSpacing(2 * u)
-        outer.addLayout(layout, 1)
+        outer.addWidget(PanelScroll(body), 1)  # Coordinate System has many rows (D2933)
         layout.addWidget(QLabel(strings.REF_METHOD))
         self.method = QComboBox()
         for m in METHODS[self.feature.type]:

@@ -58,6 +58,7 @@ from fdcad.ui.property_panel.columns import (
     sole_box,
 )
 from fdcad.ui.property_panel.elide import elide_when_cut
+from fdcad.ui.property_panel.scroll import PanelScroll
 
 #: The words of a button before they were put on two lines (see ``words_of``).
 FULL_TEXT = "full_text"
@@ -187,6 +188,8 @@ def _fit_leaf(widget: QWidget, room: int) -> None:
         if broken != widget.text():
             _name(widget, text)
             widget.setText(broken)
+            if "\n" in broken:  # a row with lower buttons beside it would cut a line off
+                widget.setMinimumHeight(widget.sizeHint().height())
     elif isinstance(widget, (QAbstractScrollArea, QAbstractSpinBox)):
         # A number box asks for room for its longest value (1000000.0000): with a wide
         # font that alone was more than a group has. Its text scrolls, as in any field.
@@ -215,7 +218,10 @@ def _fit_widget(widget: QWidget, room: int) -> None:
     if max(widget.minimumSizeHint().width(), widget.minimumWidth()) <= room:
         return
     layout = widget.layout()
-    if layout is None:
+    if isinstance(widget, PanelScroll):
+        if (body := widget.widget()) is not None:
+            _fit_widget(body, room - widget.bar_width())
+    elif layout is None:
         _fit_leaf(widget, room)
     else:
         # What the widget adds round its layout: the border a style sheet gives a group.

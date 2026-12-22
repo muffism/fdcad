@@ -128,6 +128,7 @@ from fdcad.ui.viewport.views import (
     Vec3,
     blend_pose,
     ease,
+    level_tilt,
     view_for_normal,
 )
 
@@ -2350,8 +2351,10 @@ class ViewportWidget(QWidget):
     # Turning about a picked point (TR209, D832) ------------------------------------
 
     turn_centre: Vec3 | None = None
-    #: Keep the model's Z axis upright while turning (a preference).
+    #: Keep the model upright while turning (a preference).
     lock_up: bool = False
+    #: The part's up axis: Y, unless its standard views were set another way (D955).
+    up_axis: Callable[[], Vec3] = staticmethod(lambda: (0.0, 1.0, 0.0))
     #: Turn like a ball under the pointer (TR415, D1001; a preference).
     arcball: bool = False
     _orbit_start: Any = None
@@ -2366,7 +2369,7 @@ class ViewportWidget(QWidget):
 
     def _orbit(self, moved: QPointF) -> None:
         """Turn the camera from where the drag started, about the turning centre (or the
-        view's centre), keeping Z up when ``lock_up``."""
+        view's centre), keeping the part's up axis upright when ``lock_up`` (D2930)."""
         from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
 
         eye0, centre0, up0 = self._orbit_start
@@ -2377,11 +2380,17 @@ class ViewportWidget(QWidget):
         right = sight.Crossed(gp_Vec(up0.XYZ()))
         if right.Magnitude() < 1e-12:
             return
-        across = gp_Dir(0, 0, 1) if self.lock_up else up0
+        across, tilted = up0, moved.y() * self.ORBIT_RATE
+        if self.lock_up:
+            axis = self.up_axis()
+            across = gp_Dir(*axis)
+            tilted = level_tilt(
+                (-sight.X(), -sight.Y(), -sight.Z()), (up0.X(), up0.Y(), up0.Z()), axis, tilted
+            )
         side = gp_Trsf()
         side.SetRotation(gp_Ax1(pivot, across), -moved.x() * self.ORBIT_RATE)
         tilt = gp_Trsf()
-        tilt.SetRotation(gp_Ax1(pivot, gp_Dir(right)), -moved.y() * self.ORBIT_RATE)
+        tilt.SetRotation(gp_Ax1(pivot, gp_Dir(right)), -tilted)
         turn = side.Multiplied(tilt)
         if self._view is None:
             return
