@@ -230,3 +230,38 @@ def test_the_join_a_fillet_replaces_is_not_reported_as_lost() -> None:
     assert isinstance(la, Line) and isinstance(lb, Line)
     sk.relate("coincident", la.p2, lb.p1)
     assert not fillet(sk, a, (20, 0), b, (40, 20), 5.0).report.relations
+
+
+@pytest.mark.parametrize("off", [0, 1])
+def test_rounding_a_corner_keeps_the_relation_that_is_on(off: int) -> None:
+    sk = Sketch()
+    o = sk.add_point(0, 0, construction=True)
+    sk.relate("fixed", o)
+    a, b = sk.add_line(0, 0, 40, 0), sk.add_line(0, 30, 0, 0)
+    la, lb = sk.entities[a], sk.entities[b]
+    assert isinstance(la, Line) and isinstance(lb, Line)
+    ties = [sk.relate("coincident", la.p1, o), sk.relate("coincident", lb.p2, o)]
+    ties[off].off = True
+    sk.relate("coincident", la.p1, lb.p2)
+    sk.relate("horizontal", a)
+    sk.relate("vertical", b)
+    before = solve(sk).dof
+    result = fillet(sk, a, (20, 0), b, (0, 20), 5.0)
+    held = [r for r in sk.relations if r.type == "coincident" and o in r.entities]
+    assert [r.off for r in held].count(False) == 1
+    assert result.corner_point in next(r for r in held if not r.off).entities
+    assert solve(sk).dof == before
+
+
+def test_rounding_a_corner_keeps_the_users_own_relation() -> None:
+    sk = Sketch()
+    o = sk.add_point(0, 0, construction=True)
+    sk.relate("fixed", o)
+    a, b = sk.add_line(0, 0, 40, 0), sk.add_line(0, 30, 0, 0)
+    la, lb = sk.entities[a], sk.entities[b]
+    assert isinstance(la, Line) and isinstance(lb, Line)
+    sk.relate("coincident", la.p1, o).weak = True  # added while drawing
+    sk.relate("coincident", lb.p2, o)
+    fillet(sk, a, (20, 0), b, (0, 20), 5.0)
+    held = [r for r in sk.relations if r.type == "coincident" and o in r.entities]
+    assert [r.weak for r in held] == [False]

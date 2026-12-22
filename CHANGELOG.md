@@ -834,6 +834,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Rounding a corner on the origin keeps the relation that is on when another one there is switched off.
 - A line between two fixed points no longer over defines the sketch when it runs along lines that are already Parallel to each other. The group stays as it was.
 - Enter after a typed length keeps the direction the preview shows when the cursor is on a point. It could turn the line horizontal.
 - A sketch pattern on a dimensioned circle or line no longer over defines the sketch. A pattern size the sketch already has becomes a reference dimension.

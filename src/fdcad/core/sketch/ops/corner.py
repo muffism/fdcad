@@ -143,15 +143,19 @@ def _keep_corner(
     for item in [*links, *(dim for dim, _line in lengths)]:
         item.entities = [pid if e in c.ends else e for e in item.entities]
     # A relation that now names the new point twice says nothing, and one that both ends
-    # had to the same thing, such as the sketch origin, is needed once.
-    seen: set[tuple[str, tuple[str, ...]]] = set()
+    # had to the same thing, such as the sketch origin, is needed once. One that is
+    # switched off does not count for one that is on, and one of the user's own stays so.
+    seen: dict[tuple[bool, tuple[str, ...]], Relation] = {}
     kept = []
     for r in sketch.relations:
         if r.type == "coincident" and pid in r.entities:
-            key = (r.type, tuple(sorted(r.entities)))
-            if r.entities.count(pid) > 1 or key in seen:
+            key = (r.off, tuple(sorted(r.entities)))
+            if r.entities.count(pid) > 1:
                 continue
-            seen.add(key)
+            if key in seen:
+                seen[key].weak = seen[key].weak and r.weak
+                continue
+            seen[key] = r
         kept.append(r)
     sketch.relations = kept
     return pid
