@@ -13,7 +13,6 @@ from OCP.Bnd import Bnd_Box
 from OCP.BRep import BRep_Builder
 from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
-from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism, BRepPrimAPI_MakeRevol
 from OCP.gp import gp_Ax1, gp_Trsf, gp_Vec
@@ -46,6 +45,7 @@ from fdcad.core.occ import (
     ShapeListMap,
     ShapeMap,
     ShapeSet,
+    is_valid_shape,
     shape_list,
 )
 from fdcad.core.sketch.profiles import Profile
@@ -429,14 +429,14 @@ def is_valid(before: NamedShape | None, after: NamedShape) -> bool:
     The first solid of a part is checked whole.
     """
     if before is None:
-        return bool(BRepCheck_Analyzer(after.shape, True, True).IsValid())
+        return is_valid_shape(after.shape)
     faces = [
         f for f in _new_of(before, after, TopAbs_FACE) if _wire_count(f) <= _FULL_FACE_CHECK_WIRES
     ]
     parts = faces + _new_of(before, after, TopAbs_EDGE)
     if not parts:
         return True
-    return bool(BRepCheck_Analyzer(compound(parts), True, True).IsValid())
+    return is_valid_shape(compound(parts))
 
 
 def breaks_solid(before: NamedShape, after: NamedShape) -> bool:
@@ -448,9 +448,9 @@ def breaks_solid(before: NamedShape, after: NamedShape) -> bool:
     milliseconds even at 200 faces. A part that was already invalid is not
     blamed on the new feature.
     """
-    if BRepCheck_Analyzer(after.shape, True, True).IsValid():
+    if is_valid_shape(after.shape):
         return False
-    return bool(BRepCheck_Analyzer(before.shape, True, True).IsValid())
+    return is_valid_shape(before.shape)
 
 
 def _same_surface(a: TopoDS_Face, b: TopoDS_Face) -> bool:

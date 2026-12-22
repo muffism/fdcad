@@ -21,6 +21,7 @@ from fdcad.core.document.model import Document, Feature
 from fdcad.core.kernel import kernel_job
 from fdcad.ui import strings
 from fdcad.ui import strings_sheetmetal as text
+from fdcad.ui.background import start_job
 from fdcad.ui.body_tools.flow import new_feature
 from fdcad.ui.input.commands import BY_ID
 from fdcad.ui.sheet_metal import forms as _forms  # noqa: F401  (adds the panels)
@@ -971,7 +972,7 @@ def export_flat(
 
     job = _ExportJob(work)
     job.signals.done.connect(window.status.setText)
-    QThreadPool.globalInstance().start(job)
+    start_job(QThreadPool.globalInstance(), job)
     return job
 
 

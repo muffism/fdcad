@@ -32,6 +32,7 @@ from fdcad.core.document.model import Document, Feature, Param
 from fdcad.core.naming.plain import owners
 from fdcad.core.units import Kind
 from fdcad.ui import strings
+from fdcad.ui.layout_items import take_widgets
 from fdcad.ui.property_panel.groups import Group
 from fdcad.ui.property_panel.pick_rows import LABEL_ROLE, RowPointer, detail
 from fdcad.ui.themes.states import mix, radii
@@ -404,11 +405,8 @@ class CheckBox(QFrame):
 
     def show_result(self, text: str, fixes: list[tuple[str, Callable[[], None]]]) -> None:
         """Show ``text`` and one button per fix; an empty text hides the box."""
-        while self.buttons.count():
-            child = self.buttons.takeAt(0)
-            widget = child.widget() if child is not None else None
-            if widget is not None:
-                widget.deleteLater()
+        for widget in take_widgets(self.buttons):
+            widget.deleteLater()
         self._lead, self._text = "", _soft_breaks(text)
         self.label.setText(self._text)
         for label, action in fixes:

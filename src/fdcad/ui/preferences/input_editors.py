@@ -33,6 +33,7 @@ from fdcad.ui.input.commands import (
     key_text,
     search_words,
 )
+from fdcad.ui.layout_items import take_widgets
 from fdcad.ui.preferences.settings import Settings
 
 _CONTEXTS = {"part": strings.CONTEXT_PART, "sketch": strings.CONTEXT_SKETCH}
@@ -384,11 +385,8 @@ class GestureEditor(QWidget):
 
     def _build(self) -> None:
         self._store()
-        while self.area_layout.count():
-            item = self.area_layout.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.deleteLater()
+        for widget in take_widgets(self.area_layout):
+            widget.deleteLater()
         self.boxes = {}
         directions = DIRECTIONS_8 if self.sectors.currentData() == 8 else DIRECTIONS_4
         for context, title in _CONTEXTS.items():

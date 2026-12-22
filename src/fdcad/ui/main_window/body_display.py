@@ -23,6 +23,7 @@ from fdcad.core.body_visibility import (
 )
 from fdcad.core.kernel import kernel_job
 from fdcad.ui import strings_phase3 as text
+from fdcad.ui.background import start_job
 from fdcad.ui.commands.document import SetHiddenBodies, SetSeeThroughBodies
 
 if TYPE_CHECKING:
@@ -341,7 +342,7 @@ class BodyDisplay(QObject):
         job = HoverJob(body, hidden, ray)
         self._jobs.add(job)
         job.signals.done.connect(lambda hit, j=job, t=tab: self._hovered(t, j, hit))
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
 
     @staticmethod
     def _cursor_ray(tab: DocumentTab) -> tuple[Vec3, Vec3] | None:
@@ -379,7 +380,7 @@ class BodyDisplay(QObject):
         job.signals.done.connect(
             lambda found, j=job, t=tab: self._history_found(t, j, index, found)
         )
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
 
     def _history_found(
         self, tab: DocumentTab, job: Any, index: int, found: list[str] | None

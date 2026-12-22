@@ -61,9 +61,10 @@ from fdcad.core.io.export import ExportError
 from fdcad.core.io.fdef import PART_SUFFIX
 from fdcad.core.io.migrations import FileFormatError
 from fdcad.core.kernel import kernel_job
-from fdcad.ui import strings, strings_a11y, strings_extra
+from fdcad.ui import closing, strings, strings_a11y, strings_extra
 from fdcad.ui import strings_feedback as feedback
 from fdcad.ui import strings_phase3 as text3
+from fdcad.ui.background import start_job
 from fdcad.ui.errors.message import show_error
 from fdcad.ui.main_window import last_good, stale_links
 from fdcad.ui.main_window.actions import PART_REQUIRED, CommandActions
@@ -683,7 +684,12 @@ class MainWindow(QMainWindow):
         self.tabs.setDocumentMode(True)
         self.setCentralWidget(self.tabs)
         self.undo_group = QUndoGroup(self)
-        from fdcad.ui.main_window.status_bar import MessageLabel
+        from fdcad.ui.main_window.status_bar import (
+            MessageLabel,
+            SketchStatusLabel,
+            StillLabel,
+            UnitSelector,
+        )
 
         self.status = MessageLabel(strings.READY, self.statusBar())
         #: A status note to show instead of the next "Rebuilt in" (D708).
@@ -695,19 +701,17 @@ class MainWindow(QMainWindow):
         # the status text beside it already names the step.
         self.progress.setTextVisible(False)
         self.progress.hide()
-        from fdcad.ui.main_window.status_bar import SketchStatusLabel, UnitSelector
-
         self.unit_button = UnitSelector()
         self.unit_button.unit_chosen.connect(self.set_units)
         self.unit_button.hide()
         self.sketch_status = SketchStatusLabel()
-        self.coords = QLabel()
+        self.coords = StillLabel()
         self.coords.setObjectName("cursor_coordinates")
         self.coords.setFont(tabular(self.coords.font()))  # digits don't jump (U2.4)
         self.bodies = QLabel()
         # Left: messages. Right, in order: bodies, progress, sketch status,
         # cursor coordinates and the unit selector at the far right (L6).
-        self.statusBar().addWidget(self.status, 1)
+        self.statusBar().addWidget(self.status.place, 1)
         self.statusBar().addPermanentWidget(self.bodies)
         self.statusBar().addPermanentWidget(self.progress)
         from fdcad.ui.main_window.feedback import StatusFeedback
@@ -716,7 +720,7 @@ class MainWindow(QMainWindow):
         self.feedback = StatusFeedback(self)
         self.statusBar().addPermanentWidget(self.feedback.cancel_button)
         self.statusBar().addPermanentWidget(self.sketch_status)
-        self.statusBar().addPermanentWidget(self.coords)
+        self.statusBar().addPermanentWidget(self.coords.place)
         self.statusBar().addPermanentWidget(self.unit_button)
         self.tree: FeatureTree | None = None
         self.panel: PropertyPanel | None = None
@@ -2339,13 +2343,17 @@ class MainWindow(QMainWindow):
             if answer == QMessageBox.StandardButton.Save and not self.save():
                 return False
         tab.session.cancel_rebuild()
-        tab.session.wait(10000)
         tab.autosaver.discard()
         self.undo_group.removeStack(tab.session.undo)
         self.tabs.removeTab(index)
         # Sections are kept by id(tab); a later part could get the same id (round 10c).
         self.section_tool.states.pop(id(tab), None)
-        tab.session.close()  # free shapes and undo history (PLAN 11.4 item 6, D633)
+        if tab.session.is_rebuilding:
+            self.feedback.end("rebuild")  # its own end is not heard any more
+            self.status.setText(strings.READY)
+        # Free shapes and undo history (PLAN 11.4 item 6, D633), when its rebuild has
+        # stopped: that can take as long as the feature it is in (D2984).
+        closing.release(tab.session)
         tab.release_views()  # before Qt destroys the view's window (D2780)
         tab.deleteLater()
         return True
@@ -2662,7 +2670,7 @@ class MainWindow(QMainWindow):
         job = _Job(work)
         self.feedback.begin("export")
         job.signals.done.connect(self._export_finished)  # a QObject slot: queued to this thread
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
 
     def _step_options(self, tab: DocumentTab, ask: bool) -> Any:
         """The STEP options (TR302, D1202): asked when ``ask``, else the ones kept in the

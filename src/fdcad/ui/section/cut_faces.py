@@ -14,6 +14,7 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
 from fdcad.core.kernel import kernel_job
 from fdcad.core.section import SectionState
+from fdcad.ui.background import start_job
 
 if TYPE_CHECKING:
     from fdcad.ui.main_window.window import DocumentTab
@@ -88,7 +89,7 @@ class CutFaces(QObject):
         job = _Job(shape, state, self._generation)
         self._jobs.add(job)
         job.signals.done.connect(lambda faces, gen, j=job, t=tab: self._ready(faces, gen, j, t))
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
 
     def _ready(self, faces: list[Any], generation: int, job: _Job, tab: DocumentTab) -> None:
         self._jobs.discard(job)

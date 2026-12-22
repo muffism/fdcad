@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sys
 import time
@@ -77,6 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(
         Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
     )
+    ours = QApplication.instance() is None
     app = QApplication.instance() or QApplication(args)
     assert isinstance(app, QApplication)
     app.setApplicationName("FDCAD")
@@ -115,6 +117,10 @@ def main(argv: list[str] | None = None) -> int:
         system.enable(portable_data is None)
         parts = [Path(a) for a in args[1:] if a.lower().endswith((".fdprt", ".fdef"))]
         if parts and system.hand_off(parts):
+            if marker_dir is not None:
+                # This start went well too. The mark it left had the next start draw
+                # without the graphics hardware, as after a crash (D2985).
+                safe_graphics.clear_start(marker_dir)
             return 0  # the FDCAD already running opens them
     from fdcad.ui.themes.theme import set_colour_safe
 
@@ -226,7 +232,14 @@ def main(argv: list[str] | None = None) -> int:
             QTimer.singleShot(0, app.quit)
 
     QTimer.singleShot(0, finish)
-    return app.exec()
+    code = app.exec()
+    if ours:
+        from fdcad.ui.shut_down import shut_down
+
+        left = shut_down(app)  # while the app object exists, in order (D2982)
+        if left:
+            logging.getLogger("fdcad").warning("%d windows were left at exit", left)
+    return code
 
 
 if __name__ == "__main__":

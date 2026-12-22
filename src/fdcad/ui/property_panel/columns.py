@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fdcad.ui.layout_items import item_at, reading, widget_at, widgets_in
 from fdcad.ui.property_panel.elide import elide_when_cut
 from fdcad.ui.themes.style import unit
 
@@ -127,9 +128,7 @@ def _lead_of(row: QWidget | None) -> QWidget | None:
         QBoxLayout.Direction.RightToLeft,
     ):
         return None
-    items = [layout.itemAt(i) for i in range(layout.count())]
-    found = [item.widget() for item in items if item is not None]
-    widgets = [w for w in found if w is not None]
+    widgets = widgets_in(layout)
     if len(widgets) < 2:
         return None
     first, second = widgets[0], widgets[1]
@@ -147,9 +146,7 @@ def sole_box(field: QWidget | None) -> QComboBox | None:
     layout = field.layout() if field is not None else None
     if not isinstance(layout, QBoxLayout):
         return None
-    items = [layout.itemAt(i) for i in range(layout.count())]
-    found = [item.widget() for item in items if item is not None]
-    inside = [w for w in found if w is not None and w.objectName() != ICON_NAME]
+    inside = [w for w in widgets_in(layout) if w.objectName() != ICON_NAME]
     if len(inside) == 1 and isinstance(inside[0], QComboBox):
         return inside[0]
     return None
@@ -199,15 +196,12 @@ class _Rows:
         self.leads: list[QWidget] = []
         self.stacked: list[QWidget] = []
         for index in range(form.rowCount()):
-            label_item = form.itemAt(index, QFormLayout.ItemRole.LabelRole)
-            field_item = form.itemAt(index, QFormLayout.ItemRole.FieldRole)
-            span_item = form.itemAt(index, QFormLayout.ItemRole.SpanningRole)
-            label = label_item.widget() if label_item is not None else None
+            label = widget_at(form, index, QFormLayout.ItemRole.LabelRole)
             if isinstance(label, QLabel) and label.text():
-                field = field_item.widget() if field_item is not None else None
+                field = widget_at(form, index, QFormLayout.ItemRole.FieldRole)
                 self.words.append((label, field))
                 continue
-            row = span_item.widget() if span_item is not None else None
+            row = widget_at(form, index, QFormLayout.ItemRole.SpanningRole)
             if row is not None and row.property(_STACKED_VALUE):
                 self.stacked.append(row)
             elif row is not None and _lead_of(row) is not None:
@@ -244,15 +238,17 @@ def _pad(row: QWidget, extra: int) -> None:
     """Put ``extra`` pixels between the lead of ``row`` and what follows it."""
     layout = row.layout()
     assert isinstance(layout, QBoxLayout)
-    item = layout.itemAt(1)
-    spacer = item.spacerItem() if item is not None else None
-    if row.property(_PADDED) and spacer is not None:
-        if spacer.sizeHint().width() == extra:
-            return
-        spacer.changeSize(extra, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
-    else:
-        layout.insertSpacing(1, extra)
-        row.setProperty(_PADDED, True)
+    with reading():
+        item = item_at(layout, 1)
+        spacer = item.spacerItem() if item is not None else None
+        if row.property(_PADDED) and spacer is not None:
+            if spacer.sizeHint().width() == extra:
+                return
+            fixed, least = QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum
+            spacer.changeSize(extra, 0, fixed, least)
+        else:
+            layout.insertSpacing(1, extra)
+            row.setProperty(_PADDED, True)
     layout.invalidate()
 
 
@@ -426,8 +422,9 @@ class _Keeper(QObject):
     def run(self) -> None:
         """Line up now."""
         self._waiting = False
-        align(self.root)
-        self.watch()
+        with reading():
+            align(self.root)
+            self.watch()
 
 
 def keep_aligned(root: QWidget) -> int:
@@ -436,8 +433,9 @@ def keep_aligned(root: QWidget) -> int:
     keeper = root.findChild(_Keeper, "column_keeper")
     if keeper is None:
         keeper = _Keeper(root)
-    width = align(root)
-    keeper.watch()
+    with reading():  # one block for all the rows: half the time of one per row
+        width = align(root)
+        keeper.watch()
     return width
 
 

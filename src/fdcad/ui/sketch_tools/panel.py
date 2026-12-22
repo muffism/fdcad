@@ -27,6 +27,7 @@ from fdcad.core.sketch.model import Spline
 from fdcad.core.sketch.solver import SketchStatus
 from fdcad.ui import icons, strings
 from fdcad.ui.empty_state import EmptyOverlay, empty_label
+from fdcad.ui.layout_items import take_widgets
 from fdcad.ui.property_panel.scroll import PanelScroll
 from fdcad.ui.sketch_tools import tool_text
 from fdcad.ui.sketch_tools.canvas import SketchCanvas, relation_index
@@ -251,11 +252,8 @@ class SketchPanel(QWidget):
         self._show_sections()
 
     def _fill_relations(self) -> None:
-        while self.relation_grid.count():
-            item = self.relation_grid.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.deleteLater()
+        for widget in take_widgets(self.relation_grid):
+            widget.deleteLater()
         self.relation_buttons = {}
         sk = self.canvas.edit.sketch
         ids = [s for s in self.canvas.selection if s in sk.entities]

@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 from fdcad.core import selection_sets as core
 from fdcad.core.kernel import kernel_job
 from fdcad.ui import strings_extra as text
+from fdcad.ui.background import start_job
 from fdcad.ui.commands.document import DocumentCommand
 
 if TYPE_CHECKING:
@@ -202,7 +203,7 @@ class SelectionSets:
         job = ResolveJob(doc, named, name)
         self._jobs.add(job)
         job.signals.done.connect(lambda result, j=job, t=tab: self._resolved(j, t, named, result))
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
         return True
 
     def _resolved(self, job: ResolveJob, tab: Any, named: Any, result: object) -> None:

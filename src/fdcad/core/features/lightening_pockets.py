@@ -44,7 +44,7 @@ from fdcad.core.features.solids import (
     solids,
 )
 from fdcad.core.naming.names import NamedShape, carry, faces_of, restrict
-from fdcad.core.occ import BRepAlgoAPI_Cut, ShapeMap
+from fdcad.core.occ import BRepAlgoAPI_Cut, ShapeMap, is_valid_shape
 from fdcad.core.plane_normal import plane_normal
 from fdcad.core.units import Kind
 
@@ -256,12 +256,8 @@ class LighteningPockets(FeatureType):
                     f"{owner} failed: the pockets could not be cut. Use a larger cell."
                 )
             shape = compound(solids(maker.Shape()))
-            from OCP.BRepCheck import BRepCheck_Analyzer
-
-            if (
-                not BRepCheck_Analyzer(shape, True, True).IsValid()
-                and BRepCheck_Analyzer(body.shape, True, True).IsValid()
-            ):  # never hand on a broken solid as if it were fine (D1054)
+            if not is_valid_shape(shape) and is_valid_shape(body.shape):
+                # never hand on a broken solid as if it were fine (D1054)
                 raise FeatureError(
                     f"{owner} failed: the pockets did not leave a valid solid. Use a larger "
                     "cell, a wider web or a larger border."

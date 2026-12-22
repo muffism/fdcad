@@ -34,6 +34,7 @@ from fdcad.core.features.fillet_partial import PARTIAL_KINDS
 from fdcad.core.naming.names import NamedShape
 from fdcad.core.units import Kind, UnitSystem
 from fdcad.ui import strings
+from fdcad.ui.layout_items import widget_at
 from fdcad.ui.property_panel.columns import narrow_boxes
 from fdcad.ui.property_panel.forms.base import FeatureForm, PickList, form
 from fdcad.ui.property_panel.forms.face_sets import FaceSets
@@ -230,8 +231,7 @@ def share_columns(*layouts: QFormLayout) -> None:
                 (QFormLayout.ItemRole.LabelRole, labels),
                 (QFormLayout.ItemRole.FieldRole, fields),
             ):
-                item = layout.itemAt(row, role)
-                widget = item.widget() if item is not None else None
+                widget = widget_at(layout, row, role)
                 if widget is not None:
                     widget.setMinimumWidth(0)
                     found.append(widget)

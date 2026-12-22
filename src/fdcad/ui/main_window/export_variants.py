@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from fdcad.ui import strings
+from fdcad.ui.background import start_job
 
 if TYPE_CHECKING:
     from fdcad.ui.main_window.window import MainWindow
@@ -159,5 +160,5 @@ def batch_export(window: MainWindow) -> Any:
     job = _Job(work)
     window.feedback.begin("export")
     job.signals.done.connect(window._export_finished)
-    QThreadPool.globalInstance().start(job)
+    start_job(QThreadPool.globalInstance(), job)
     return job

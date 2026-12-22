@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QMouseEvent
-from PySide6.QtWidgets import QLabel, QMenu, QStatusBar, QToolButton, QWidget
+from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtGui import QMouseEvent, QResizeEvent
+from PySide6.QtWidgets import QLabel, QMenu, QSizePolicy, QStatusBar, QToolButton, QWidget
 
 from fdcad.core.units import UnitSystem
 from fdcad.ui import strings
@@ -20,12 +20,75 @@ def sketch_state(text: str) -> str | None:
     return None
 
 
-class MessageLabel(QLabel):
+class StillLabel(QLabel):
+    """A status bar text that changes often and moves nothing else when it does (D2987).
+
+    A new text makes a label ask its layout for room, and that request goes up to the
+    window, which then lays everything out again and asks every button of the command
+    tabs for its size. That took 5 ms for each mouse move over the view and for each
+    step of a rebuild, and up to 0.25 s while the kernel held Python's lock. ``place``
+    goes into the bar instead of the label. It has no layout, so the request ends there.
+    """
+
+    def __init__(self, text: str = "", fills: bool = False) -> None:
+        super().__init__(text)
+        #: What to add to the status bar.
+        self.place = _Place(self, fills)
+        self.place.fit()  # the first text needs its room too
+
+    def setText(self, text: str) -> None:  # noqa: N802  (Qt override)
+        """Show ``text`` in the room there is, or in more when it needs more."""
+        super().setText(text)
+        self.place.fit()
+
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802  (Qt override)
+        """Another font or style needs another height."""
+        super().changeEvent(event)
+        place = getattr(self, "place", None)  # not there yet while Qt makes the label
+        if place is not None and event.type() in (
+            QEvent.Type.FontChange,
+            QEvent.Type.StyleChange,
+        ):
+            place.fit()
+
+
+class _Place(QWidget):
+    """The room of a ``StillLabel``: all there is (``fills``), or what its text needs, not
+    changed for a few letters less."""
+
+    def __init__(self, label: StillLabel, fills: bool) -> None:
+        super().__init__()
+        self._label, self._fills = label, fills
+        self._width = self._height = -1
+        label.setParent(self)
+        width = QSizePolicy.Policy.Ignored if fills else QSizePolicy.Policy.Fixed
+        self.setSizePolicy(width, QSizePolicy.Policy.Fixed)
+
+    def fit(self) -> None:
+        """Take more room when the text needs it."""
+        need = self._label.sizeHint()
+        if need.height() != self._height:
+            self._height = need.height()
+            self.setFixedHeight(self._height)
+        if self._fills:
+            return
+        width = need.width() if self._label.text() else 0
+        spare = 8 * self._label.fontMetrics().averageCharWidth() if width else 0
+        if not width <= self._width <= width + spare:
+            self._width = width
+            self.setFixedWidth(width)
+
+    def resizeEvent(self, _event: QResizeEvent) -> None:  # noqa: N802  (Qt override)
+        """The label has all of the room."""
+        self._label.setGeometry(self.rect())
+
+
+class MessageLabel(StillLabel):
     """What the last command did or needs. A new message takes away the description of
     the button under the cursor, which covers this label (D2970)."""
 
     def __init__(self, text: str, bar: QStatusBar) -> None:
-        super().__init__(text)
+        super().__init__(text, fills=True)
         self._bar = bar
         #: The description a button or menu entry shows now, "" when it shows none.
         self.tip = ""
@@ -76,7 +139,9 @@ class SketchStatusLabel(QLabel):
             "invalid": colors.sketch_over,
             "no_solution": colors.sketch_over,
         }.get(self.state or "")
-        self.setStyleSheet(f"QLabel {{ color: {color}; font-weight: 600; }}" if color else "")
+        sheet = f"QLabel {{ color: {color}; font-weight: 600; }}" if color else ""
+        if sheet != self.styleSheet():  # Qt styles the label again even for the same sheet
+            self.setStyleSheet(sheet)
 
 
 class UnitSelector(QToolButton):

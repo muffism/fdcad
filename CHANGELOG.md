@@ -882,6 +882,14 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Closing a loop of lines with typed lengths no longer over defines the sketch, and a typed last length joins the start point (D2952).
 - The sketch editor draws the text of a sketch. A sketch with text looked empty while it was open (D2951).
 - The dimensions of sizes typed while drawing a rectangle or slot stand outside the shape. They lay across it and hid what was drawn inside.
+- Exporting a build123d script or a flat pattern no longer closes FDCAD now and then, and always says when the file is written (D2989).
+- Undo on a large part no longer stops the window for seconds: the shape cache is written later, and not again when it is there already (D2988).
+- The window reacts faster while the mouse moves over the view and while a part rebuilds: the status bar no longer lays out the whole window for each new text (D2987).
+- A little memory is no longer lost each time the breadcrumbs, the context bar or the relation buttons are filled again (D2986).
+- FDCAD no longer starts with slow software drawing after a part was opened from its folder while FDCAD was already running (D2985).
+- Closing a part no longer freezes the window for up to 10 seconds while a part rebuilds, and the note that protects against a feature that closes FDCAD is kept until the rebuild has stopped (D2984).
+- A feature with curved faces, such as raised or inlaid letters, could fail once with "produced invalid geometry" and work at the next rebuild (D2983).
+- FDCAD could close by itself when a panel removed a row, or end with a crash after its window had closed. Qt and Python both deleted the same control; now only one does (D2980, D2981, D2982).
 - The sketch panel says once that the contour is open, not once per open end, and counts picks as "Items selected: 1".
 - The slot tool names the next click after each click, and a straight slot drawn close to horizontal or vertical gets that relation, so sizes typed later do not tilt it (D2922).
 - Esc, Enter and Ctrl+Z work right after a click on a command tab button. The tab no longer takes the keys, and a panel with no value field, such as Mirror, leaves them to the view.
