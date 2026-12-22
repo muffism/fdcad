@@ -163,9 +163,8 @@ class RegionControls(QObject):
 
     def _fill(self) -> None:
         self.list.clear()
-        for i, pick in enumerate(self.picks):
+        for i in range(len(self.picks)):
             item = QListWidgetItem(strings.REGION_ITEM.format(number=i + 1))
-            item.setToolTip(str(pick.get("name", "")))
             self.list.addItem(item)
         self.clear_button.setEnabled(bool(self.picks))
         self._update_hint()

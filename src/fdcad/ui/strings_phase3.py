@@ -1103,6 +1103,8 @@ CHOICES = {
 
 DELETE_GREYED = "Delete without healing leaves an open surface body, which FDCAD does not have yet."
 NO_PLANE = "(none)"
+#: The same choice while the box below holds something picked in the view (D2943).
+PICKED_IN_VIEW = "(picked in the view)"
 #: The origin's axes in axis lists (D712).
 ORIGIN_AXES = {"x": "X Axis (origin)", "y": "Y Axis (origin)", "z": "Z Axis (origin)"}
 PICKED = "Picked: {name}"

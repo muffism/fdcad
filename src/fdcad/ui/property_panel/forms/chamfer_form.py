@@ -56,7 +56,7 @@ TAB_OF = {
 class ChamferForm(FeatureForm):
     """Edits a chamfer."""
 
-    remembered_keys = ("chamfer_type", "method", "distance", "distance2", "angle", "equal")
+    remembered_keys = ("distance", "distance2", "angle")  # sizes, not the kind (D2944)
     first_param = "distance"
     preview_mode = "full"
 
@@ -317,6 +317,10 @@ class ChamferForm(FeatureForm):
     def for_preview(self, feature: Feature) -> Feature | None:
         """None for no preview; the partial preview draws only the outline (D585)."""
         return preview_for_mode(feature, ChamferForm.preview_mode)
+
+    def next_pick(self) -> str | None:
+        """Right click in the view: the next face set takes the picks (D2940)."""
+        return self.face_sets.next_pick() if self.kind.currentData() == "face_face" else None
 
     def take_shapes(self, body: NamedShape, shapes: list[Any]) -> str | None:
         """Edges and faces, or vertices for the vertex type, become items."""

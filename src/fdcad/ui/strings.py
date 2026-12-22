@@ -302,6 +302,16 @@ OPEN_FAILED = "Could not open {name}: {reason}"
 OPEN_FAILED_SYSTEM = (
     "Could not open {name}: {reason}. Check that the file exists and that you can read it."
 )
+#: A sketch whose copies of part edges are out of date (D2945).
+STALE_LINKS_ONE = (
+    "{name} no longer follows the part. The part edges it was placed from have moved, and "
+    "the part is still built with the old places."
+)
+STALE_LINKS_MANY = (
+    "{name} no longer follow the part. The part edges they were placed from have moved, and "
+    "the part is still built with the old places."
+)
+STALE_LINKS_UPDATE = "Update Copies"
 #: What opening a part left out or changed (audit D3 item 21, D2678); {notes} are the
 #: reader's sentences.
 LOAD_WARNINGS_BAR = (
@@ -569,6 +579,10 @@ PICK_LABELS = {
     "vertex": "Vertex of {feature}",
     "loop": "Edge loop of {feature}",  # TR138 (D1908)
 }
+#: Rows that read the same get a number, and the tooltip tells the size (D2943).
+PICK_NUMBERED = "{item} ({number})"
+PICK_RADIUS = "{item}, radius {size}"
+PICK_LENGTH = "{item}, {size} long"
 PICK_REMOVE = "Remove"
 PICK_REMOVE_TIP = "Remove the selected items from the list."
 PICK_UP = "Move Up"
@@ -657,6 +671,7 @@ CHAMFER_METHODS.update({"width": "Width"})
 GROUP_FACE_SETS = "Face Sets"
 FACE_SET_1 = "Face Set 1"
 FACE_SET_2 = "Face Set 2"
+FACE_IN_OTHER_SET = "That face is already in {set}. Remove it there first to put it in this set."
 SIDE_SET_1 = "Side Face Set 1"
 CENTRE_SET = "Centre Face Set"
 SIDE_SET_2 = "Side Face Set 2"
@@ -683,7 +698,9 @@ AUTO_EDGE_LABELS = {
 }
 PANEL_TIPS.update(
     {
-        "face_sets": "Face sets: click faces in the view. They go to the set chosen above.",
+        "face_sets": "Face sets: click faces in the view. They go to the set chosen above until "
+        "you choose another one, there or with a click in its list. A right click in the view "
+        "goes on to the next set.",
         "face_set_target": "Pick into: the face set that takes the next faces you click.",
         "assistant": (
             "Fillet assistant: add every convex or concave edge of the whole part or of one "
@@ -1046,7 +1063,7 @@ VALUE_STEP_TIP = (
 )
 SELECT_PLANE = "Select a plane or flat face, or a plane in the tree. Press Escape to cancel."
 SKETCH_STATUS = {
-    "under": "Under defined: {dof} degrees of freedom left",
+    "under": "Under defined, degrees of freedom left: {dof}",
     "full": "Fully defined",
     #: Nothing is drawn yet (D2917).
     "empty": "Empty sketch: pick a tool and draw",
@@ -2788,7 +2805,7 @@ SHELL_CHECK_WORKING = "Checking the faces."
 SHELL_CHECK_NEEDS = "Enter a wall thickness above zero, then check again."
 SHELL_CHECK_FAILED = "The check could not run ({reason}). Rebuild the part and check again."
 SHELL_CHECK_TIGHT = (
-    "{count} faces bend tighter than the {wall} wall (smallest radius {radius}): {names}. "
+    "{count} tighter than the {wall} wall (smallest radius {radius}): {names}. "
     "Use a thinner wall, or remove or round those faces."
 )
 SHELL_CHECK_FITS = "Every face fits the {wall} wall. The tightest bend has a {radius} radius."

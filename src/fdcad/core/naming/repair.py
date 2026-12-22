@@ -21,6 +21,7 @@ from fdcad.core.document.model import Document, Feature
 from fdcad.core.features.base import FeatureError, FeatureResult
 from fdcad.core.naming import weak
 from fdcad.core.naming.names import NamedShape
+from fdcad.core.naming.plain import plain_text
 
 #: A step from ``feature.refs`` down to one reference: a key or a list index.
 Path = tuple[str | int, ...]
@@ -233,7 +234,7 @@ def describe(lost: LostRef, doc: Document) -> str:
     """One line for a lost reference, for lists and messages."""
     if lost.kind == "feature":
         return f"{lost.feature_name}: the picked feature {lost.name} was deleted."
-    return f"{lost.feature_name}: {lost.kind} {lost.name} is missing."
+    return plain_text(f"{lost.feature_name}: {lost.kind} {lost.name} is missing.", doc)
 
 
 def total_distance(a: Mapping[str, Any], b: Mapping[str, Any]) -> float:

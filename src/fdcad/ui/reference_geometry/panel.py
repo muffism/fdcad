@@ -30,6 +30,8 @@ from PySide6.QtWidgets import (
 from fdcad.core.document.model import Feature, Param
 from fdcad.core.features.datum import REFERENCE_TYPES, Vec3, pick_kind
 from fdcad.core.features.ref_plane import SCREEN_KEYS, screen_normal
+from fdcad.core.naming.plain import owners
+from fdcad.core.sketch.explain import item_number
 from fdcad.core.units import Kind, UnitSystem
 from fdcad.ui import strings
 from fdcad.ui.property_panel.header import PanelHeader
@@ -43,14 +45,15 @@ _DEFAULTS = {"distance": "10", "angle": "45", "percent": "50", "crossing": "1"}
 
 
 def describe(ref: dict[str, Any], names: dict[str, str]) -> str:
-    """Short text for a picked reference."""
+    """Short text for a picked reference. ``names`` holds the feature names by id."""
     if "feature" in ref:
         name = names.get(str(ref["feature"]), str(ref["feature"]))
         if "sketch_entity" in ref:
-            return f"{name}: {ref['sketch_entity']}"
+            return f"{name}: item {item_number(str(ref['sketch_entity']))}"
         return name
-    kind = str(ref.get("kind", "")).capitalize()
-    return f"{kind} {ref.get('name', '')}".strip()
+    makers = [names[i] for i in owners(str(ref.get("name", ""))) if i in names]
+    label = strings.PICK_LABELS.get(str(ref.get("kind")), "{feature}")
+    return label.format(feature=" and ".join(makers) or strings.THE_PART)
 
 
 class ReferencePanel(QWidget):
@@ -195,7 +198,7 @@ class ReferencePanel(QWidget):
             label = labels.get(type(ent))
             if label is None:
                 continue
-            action = menu.addAction(label.format(id=eid))
+            action = menu.addAction(label.format(id=item_number(eid)))
             ref = {"feature": sketch.id, "sketch_entity": eid}
             action.triggered.connect(lambda _c=False, r=ref, i=index: self.set_pick(i, r))
         menu.setEnabled(not menu.isEmpty())

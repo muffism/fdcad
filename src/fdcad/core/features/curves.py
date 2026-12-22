@@ -18,6 +18,7 @@ from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS, TopoDS_Compound, TopoDS_Edge, TopoDS_Shape, TopoDS_Wire
 
 from fdcad.core.features.base import BuildContext, FeatureError, FeatureResult, SketchOutput
+from fdcad.core.sketch.explain import item_number
 from fdcad.core.sketch.model import Point
 from fdcad.core.sketch.profiles import ProfileError, _EdgeMaker
 
@@ -103,7 +104,9 @@ def sketch_curve_edges(out: SketchOutput, owner: str = "The sketch") -> list[Top
         try:
             edges.append(maker.edge(ent.id))
         except (ProfileError, KeyError, ValueError) as exc:
-            raise FeatureError(f"{owner}: curve {ent.id} could not be used. {exc}") from exc
+            raise FeatureError(
+                f"{owner}: curve {item_number(ent.id)} could not be used. {exc}"
+            ) from exc
     return edges
 
 

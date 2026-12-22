@@ -64,6 +64,7 @@ from fdcad.ui import strings, strings_a11y, strings_extra
 from fdcad.ui import strings_feedback as feedback
 from fdcad.ui import strings_phase3 as text3
 from fdcad.ui.errors.message import show_error
+from fdcad.ui.main_window import stale_links
 from fdcad.ui.main_window.actions import PART_REQUIRED, CommandActions
 from fdcad.ui.main_window.phase4_features import PHASE4_INSERTS
 from fdcad.ui.main_window.view_bar import DISPLAY_STYLES
@@ -802,6 +803,9 @@ class MainWindow(QMainWindow):
         self.panel.started.connect(self.update_corner)
         self.panel.started.connect(self._undo_for_editing)
         self.panel.finished.connect(self._undo_for_editing)
+        from fdcad.ui.main_window.shown_picks import ShownPicks
+
+        self.shown_picks = ShownPicks(self)  # D2943
         from fdcad.ui.viewport.preview import FeaturePreview
 
         self.preview = FeaturePreview(self)
@@ -1706,6 +1710,7 @@ class MainWindow(QMainWindow):
         previous_index = tab.rebuilt_index
         if not preview:
             tab.rebuilt_index = tab.session.undo.index()
+            stale_links.show(self, tab)  # D2945
         if tab is not self.current:
             return
         count = report.body_count
@@ -1715,6 +1720,7 @@ class MainWindow(QMainWindow):
             else ""
         )
         self.model_dims.refresh()
+        self.shown_picks.follow()
         held = getattr(self, "note_after_rebuild", "")
         if not preview:
             self.note_after_rebuild = ""
@@ -1936,7 +1942,9 @@ class MainWindow(QMainWindow):
         if tab is None or not self._finish_sketch(tab):
             return False
         default = self._default_name(tab, PART_SUFFIX)
-        path, _ = QFileDialog.getSaveFileName(self, strings.SAVE_AS, default, strings.FILTER_FDEF)
+        path, _ = QFileDialog.getSaveFileName(
+            self, strings.SAVE_AS_TITLE, default, strings.FILTER_FDEF
+        )
         if not path:
             return False
         target = self._named(Path(path), PART_SUFFIX)
@@ -2100,7 +2108,9 @@ class MainWindow(QMainWindow):
             strings.FILTER_OBJ: "obj",  # TR336 (D995)
             strings.FILTER_DXF3D: "dxf3d",  # TR369 (D1010)
         }
-        path, chosen = QFileDialog.getSaveFileName(self, strings.SAVE_AS, default, ";;".join(kinds))
+        path, chosen = QFileDialog.getSaveFileName(
+            self, strings.SAVE_AS_TITLE, default, ";;".join(kinds)
+        )
         if not path:
             return False
         target = Path(path)
@@ -2808,6 +2818,11 @@ class MainWindow(QMainWindow):
         session.rebuilt.connect(rename)  # the row exists once the tree is filled again
 
     def _feature_finished(self) -> None:
+        shown = self.current
+        if self.panel is not None and not self.panel.accepted and shown is not None:
+            clear = getattr(shown.viewport, "clear_selection", None)
+            if clear is not None:
+                clear()  # the picks of a cancelled command are not for the next one (D2944)
         for i in range(self.tabs.count()):
             tab = self.tabs.widget(i)
             if isinstance(tab, DocumentTab) and tab.editing_sketch is not None:

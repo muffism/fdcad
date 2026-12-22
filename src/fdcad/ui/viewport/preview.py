@@ -29,6 +29,7 @@ from fdcad.core.document.model import Document, Feature
 from fdcad.core.features.base import FeatureResult, PreviewHandle
 from fdcad.core.features.preview import PREVIEW_NEXT, PreviewGeometry, build_preview
 from fdcad.core.kernel import kernel_job
+from fdcad.core.naming.plain import plain_text
 from fdcad.core.rebuild.engine import document_variables
 from fdcad.core.units import ExpressionError, Kind
 from fdcad.ui.background import start_job
@@ -297,6 +298,8 @@ def make_preview(
     with contextlib.suppress(ExpressionError):
         variables = document_variables(doc)
     geometry = build_preview(doc, feature, results, variables, cancelled)
+    if geometry.error:
+        geometry.error = plain_text(geometry.error, doc)  # D2941
     data = PreviewData(geometry)
     if geometry.shape is None or cancelled():
         return data

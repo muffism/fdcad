@@ -279,7 +279,7 @@ def resolve_edges(
         else:
             out.extend((f"{name}#{k}", e) for k, e in enumerate(edges, start=1))
     if lost:
-        raise FeatureError(lost_message(feature, ctx, lost, "item(s)"), highlight=lost)
+        raise FeatureError(lost_message(feature, ctx, lost, "item"), highlight=lost)
     return out, issues
 
 
@@ -381,7 +381,7 @@ def resolve_faces(
         issues.extend(found)
         out.append((name, face))
     if lost:
-        raise FeatureError(lost_message(feature, ctx, lost, "face(s)"), highlight=lost)
+        raise FeatureError(lost_message(feature, ctx, lost, "face"), highlight=lost)
     return out, issues
 
 
@@ -392,7 +392,8 @@ def lost_message(feature: Feature, ctx: BuildContext, lost: list[str], what: str
     because that feature made nothing, not because the pick is wrong. The
     message then names that feature, so the user fixes it instead of picking again.
     """
-    head = f"{feature.name}: {len(lost)} picked {what} were lost: {', '.join(lost)}."
+    lead = f"1 picked {what} was" if len(lost) == 1 else f"{len(lost)} picked {what}s were"
+    head = f"{feature.name}: {lead} lost: {', '.join(lost)}."
     cause = lost_cause(ctx, lost)
     return f"{head} {cause or 'Pick them again or remove them from the list.'}"
 

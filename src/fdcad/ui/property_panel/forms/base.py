@@ -29,9 +29,11 @@ from PySide6.QtWidgets import (
 
 from fdcad.core.document.dependencies import referenced_ids
 from fdcad.core.document.model import Document, Feature, Param
+from fdcad.core.naming.plain import owners
 from fdcad.core.units import Kind
 from fdcad.ui import strings
 from fdcad.ui.property_panel.groups import Group
+from fdcad.ui.property_panel.pick_rows import LABEL_ROLE, RowPointer, detail
 from fdcad.ui.themes.states import mix, radii
 from fdcad.ui.themes.style import unit
 from fdcad.ui.themes.theme import chrome, palette
@@ -58,8 +60,8 @@ def remembered(ftype: str) -> dict[str, Any]:
 
 def ref_label(doc: Document, ref: dict[str, Any]) -> str:
     """Short text for a picked item: its kind and the feature that made it."""
-    owners = [f.name for f in doc.features if f.id in referenced_ids(ref)]
-    owner = ", ".join(owners) or strings.THE_PART
+    ids = set(owners(str(ref.get("name", "")))) or referenced_ids(ref)
+    owner = " and ".join(f.name for f in doc.features if f.id in ids) or strings.THE_PART
     if "rule" in ref:  # TR320 (D1408)
         label = strings.RULE_LABELS.get(str(ref["rule"]), "{feature}").format(
             feature=owner, axis=str(ref.get("axis", "z")).upper()
@@ -127,6 +129,7 @@ class PickList(QWidget):
         from fdcad.ui.body_tools.form_widget import pick_menu
 
         pick_menu(self.list, self.remove_selected, self.clear_all)  # TR206
+        self.pointer = RowPointer(self.list)  # row numbers and marks in the view (D2943)
         buttons.addStretch(1)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -169,11 +172,11 @@ class PickList(QWidget):
 
         While a lost item is selected, ``ref`` takes its place instead (Pick Again).
         """
-        if any(_same_pick(ref, listed) for listed in self.refs()):
+        if any(same_pick(ref, listed) for listed in self.refs()):
             return False
         item = QListWidgetItem(label or ref_label(self.doc, ref))
         item.setData(Qt.ItemDataRole.UserRole, copy.deepcopy(ref))
-        item.setToolTip(_key(ref))
+        item.setToolTip(detail(item.text(), ref, self.doc.units))
         current = self.list.currentItem()
         if current is not None and _item_key(current) in self.lost:
             row = self.list.row(current)
@@ -278,6 +281,7 @@ class PickList(QWidget):
         for item in first + rest:
             data = item.data(Qt.ItemDataRole.UserRole)
             label = ref_label(self.doc, data) if isinstance(data, dict) else item.text()
+            item.setData(LABEL_ROLE, None)
             if item in first:
                 item.setText(strings.PICK_LOST.format(item=label))
                 item.setForeground(QBrush(QColor(chrome().danger)))
@@ -311,7 +315,7 @@ def _place(ref: dict[str, Any]) -> list[float] | None:
     return None
 
 
-def _same_pick(a: dict[str, Any], b: dict[str, Any]) -> bool:
+def same_pick(a: dict[str, Any], b: dict[str, Any]) -> bool:
     """True when two references are the same pick: the same name and, when both say
     where they are, the same place (D1051). An edge is named by the two faces it lies
     between, and two faces can meet in more than one edge: a tube through a plate, a

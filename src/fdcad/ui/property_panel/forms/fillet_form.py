@@ -260,7 +260,7 @@ def _row_shown(widget: QWidget) -> bool:
 class FilletForm(FeatureForm):
     """Edits a fillet."""
 
-    remembered_keys = ("fillet_type", "radius", "multiple_radius", "transition")
+    remembered_keys = ("radius", "transition")  # sizes, not the kind of fillet (D2944)
     first_param = "radius"
     preview_mode = "full"  # remembered for the session, like the other settings
     _row_edges: list[str] | None = None  # edge names the radius rows were made for
@@ -834,6 +834,11 @@ class FilletForm(FeatureForm):
     def for_preview(self, feature: Feature) -> Feature | None:
         """None for no preview; the partial preview draws only the outline (D585)."""
         return preview_for_mode(feature, FilletForm.preview_mode)
+
+    def next_pick(self) -> str | None:
+        """Right click in the view: the next face set takes the picks (D2940)."""
+        sets = self.kind.currentData() in ("face", "full_round")
+        return self.face_sets.next_pick() if sets else None
 
     def take_shapes(self, body: NamedShape, shapes: list[Any]) -> str | None:
         """Picked edges and faces become items; faces go to the face sets for the face

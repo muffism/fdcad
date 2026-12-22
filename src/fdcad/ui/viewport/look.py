@@ -393,30 +393,38 @@ def style_highlights(context: object, palette: Palette, scale: float = 1.0) -> N
     lift_highlight_layer(context)
     for kind, (hex_colour, selected) in kinds.items():
         drawer = context.HighlightStyle(kind)  # type: ignore[attr-defined]
+        style_highlight(drawer, hex_colour, selected, scale)
         # In the part's own layer a selected face lay at the very depth of the face under
         # it, and the two fought over each pixel (D1094). Hover was in a layer with a
         # depth of its own, and a see-through face writes no depth, so the far side of a
         # tube showed through its near side in patches (D1095). In the Top layer both
         # keep the part's depth, a little nearer the camera.
         drawer.SetZLayer(Graphic3d_ZLayerId_Top)
-        c = colour(hex_colour)
-        width = (SELECTED_WIDTH if selected else PRESELECTED_WIDTH) * line_scale(scale)
-        drawer.SetColor(c)
-        drawer.SetDisplayMode(1)  # shaded faces, not a wire outline only
-        drawer.SetTransparency(HIGHLIGHT_TRANSPARENCY)
-        drawer.SetupOwnShadingAspect()
-        shading = drawer.ShadingAspect()
-        shading.SetColor(c)
-        shading.SetTransparency(HIGHLIGHT_TRANSPARENCY)
-        shading.Aspect().SetShadingModel(Graphic3d_TOSM_UNLIT)
-        for setter in ("SetWireAspect", "SetLineAspect", "SetFreeBoundaryAspect"):
-            getattr(drawer, setter)(Prs3d_LineAspect(c, Aspect_TOL_SOLID, width))
-        drawer.SetUnFreeBoundaryAspect(Prs3d_LineAspect(c, Aspect_TOL_SOLID, width))
-        drawer.SetFaceBoundaryAspect(Prs3d_LineAspect(c, Aspect_TOL_SOLID, width))
-        drawer.SetFaceBoundaryDraw(True)
-        drawer.SetupOwnPointAspect()
-        drawer.PointAspect().SetColor(c)
-        drawer.PointAspect().SetScale(2.0 * max(1.0, scale))
+
+
+def style_highlight(
+    drawer: Prs3d_Drawer, hex_colour: str, selected: bool, scale: float = 1.0
+) -> None:
+    """One highlight's look: a flat tint, an outline and a point in ``hex_colour``. The
+    marks on a panel's picks have the same look (D2943)."""
+    c = colour(hex_colour)
+    width = (SELECTED_WIDTH if selected else PRESELECTED_WIDTH) * line_scale(scale)
+    drawer.SetColor(c)
+    drawer.SetDisplayMode(1)  # shaded faces, not a wire outline only
+    drawer.SetTransparency(HIGHLIGHT_TRANSPARENCY)
+    drawer.SetupOwnShadingAspect()
+    shading = drawer.ShadingAspect()
+    shading.SetColor(c)
+    shading.SetTransparency(HIGHLIGHT_TRANSPARENCY)
+    shading.Aspect().SetShadingModel(Graphic3d_TOSM_UNLIT)
+    for setter in ("SetWireAspect", "SetLineAspect", "SetFreeBoundaryAspect"):
+        getattr(drawer, setter)(Prs3d_LineAspect(c, Aspect_TOL_SOLID, width))
+    drawer.SetUnFreeBoundaryAspect(Prs3d_LineAspect(c, Aspect_TOL_SOLID, width))
+    drawer.SetFaceBoundaryAspect(Prs3d_LineAspect(c, Aspect_TOL_SOLID, width))
+    drawer.SetFaceBoundaryDraw(True)
+    drawer.SetupOwnPointAspect()
+    drawer.PointAspect().SetColor(c)
+    drawer.PointAspect().SetScale(2.0 * max(1.0, scale))
 
 
 # The rim: a second outline for highlights --------------------------------------------------

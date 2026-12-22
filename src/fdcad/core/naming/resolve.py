@@ -26,6 +26,7 @@ from OCP.TopoDS import TopoDS, TopoDS_Edge, TopoDS_Face, TopoDS_Shape
 from fdcad.core.features.base import FeatureError, FeatureState, Issue
 from fdcad.core.naming import weak
 from fdcad.core.naming.names import NamedShape, faces_of
+from fdcad.core.naming.plain import name_parts
 from fdcad.core.plane_normal import plane_normal
 
 _SURFACES: dict[GeomAbs_SurfaceType, str] = {
@@ -319,7 +320,34 @@ def _weak_edge(
     found, how = _judge(snapshot, family, snaps, 0, _edge_matches, everywhere)
     if found is None:
         raise _lost_weak(owner, "edge", name)
+    if how == _MOVED and _moved_with_wall(body, name, snapshot, snaps[0]):
+        how = _KEEP
     return found, [] if how == _KEEP else _weak_issue(owner, "edge", name, how)
+
+
+def _moved_with_wall(
+    body: NamedShape, name: str, stored: dict[str, Any], current: dict[str, Any]
+) -> bool:
+    """True when the edge is where it was picked, but for the way one of its own faces
+    moved (D2942). That face must be flat, still face the same way and have a name that
+    is not a position number, so it is surely the same face. The edge lies in it, so
+    when the face moves along its normal the edge goes with it, however far. A piece
+    that took over the number of another one lies elsewhere in the face."""
+    shift = [b - a for a, b in zip(stored["midpoint"], current["midpoint"], strict=True)]
+    for part in name_parts(name):
+        face = None if weak.is_weak(part) else body.face(part)
+        normal = face_snapshot(face).get("normal") if face is not None else None
+        if normal is None:
+            continue
+        kept = any(
+            sum(x * y for x, y in zip(normal, old, strict=True)) > 1 - 1e-6
+            for old in stored.get("face_normals", [])
+        )
+        along = sum(s * n for s, n in zip(shift, normal, strict=True))
+        rest = [s - along * n for s, n in zip(shift, normal, strict=True)]
+        if kept and math.hypot(*rest) <= max(_POINT_TOL, weak.SIZE_SHARE * weak.size(stored)):
+            return True
+    return False
 
 
 def _one_piece(

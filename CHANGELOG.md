@@ -842,6 +842,13 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Leaving a sketch with OK gives back the view you had before it, as Cancel does. A new boss or cut keeps that view too, unless it looks straight at the sketch and would hide the depth (D2932).
 - The preview lines of a fillet or chamfer stop at the edge of its faces. At a Blend corner they shot out of the view (D2931).
 - Turntable turning keeps the model upright. It turned about the wrong axis and could leave the part upside down (D2930).
+- Pick lists can be told apart: rows that read the same are numbered and their tooltip gives the size. Every pick in the open panel is marked in the view, pointing at a row or selecting it marks that item in another colour, and a pick you remove loses its mark. The plane list above a picked face no longer says "(none)" (D2943).
+- Small texts: "1 degrees of freedom left", "1 item(s) selected" and "1 picked item(s) were lost" read well for one, and the title of the Save As window has no stray "&".
+- When a sketch no longer follows the part edges it was placed from, a bar above the view says so, with an Update Copies button. Before, only the errors panel said it (D2945).
+- Picks of a cancelled command no longer go into the next one, and Fillet and Chamfer always open with their usual type. The last sizes are still remembered (D2944).
+- Messages, pick lists and tooltips no longer show the names FDCAD stores inside a file, such as `f6/side/e13`. They say what is meant, for example "a face of Extrude 1" or "line 4". The answer of Check Walls is also scrolled into sight (D2941).
+- A fillet or chamfer on an edge no longer warns that the edge is far from where it was picked when only a size changed and the edge moved along with its own wall (D2942).
+- Picks stay in the chosen face set of a face fillet, a full round and a face to face chamfer until you choose another set, in the list, with a click in the other set or with a right click in the view. A face can no longer be put in two sets (D2940).
 - On a Mac, the left panel tabs fit the panel when the Errors badge has two digits.
 - A new sketch says that it is empty and what to do next, not that it is fully defined (D2917).
 - Value labels keep clear of the edges you may want to click (D2916).

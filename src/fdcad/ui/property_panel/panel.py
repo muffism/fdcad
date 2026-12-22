@@ -49,6 +49,7 @@ from fdcad.core.features.extrude_end import END_CONDITIONS
 from fdcad.core.features.preview import body_before
 from fdcad.core.features.revolve_end import ENDS1, ENDS2, revolve_ends
 from fdcad.core.rebuild.engine import document_variables
+from fdcad.core.sketch.explain import item_number
 from fdcad.core.sketch.model import Line, sketch_from_data
 from fdcad.core.units import ExpressionError, Kind, UnitSystem, evaluate
 from fdcad.ui import strings
@@ -1074,7 +1075,7 @@ class PropertyPanel(QWidget):
             lines.sort(key=lambda e: not e.construction)
             for ent in lines:
                 text = strings.SKETCH_CENTERLINE if ent.construction else strings.SKETCH_LINE
-                self.axis_box.addItem(text.format(id=ent.id), ent.id)
+                self.axis_box.addItem(text.format(id=item_number(ent.id)), ent.id)
             centerlines = [e.id for e in lines if e.construction]
             self._add_axis_features()
             stored = self.feature.refs.get("axis", {})

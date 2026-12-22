@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QWidget
 
 from fdcad.core.document.dependencies import referenced_ids
 from fdcad.core.document.model import Document, Feature
+from fdcad.core.sketch.explain import item_number
 from fdcad.core.sketch.model import sketch_from_data
 from fdcad.core.units import Kind, UnitSystem
 from fdcad.ui import strings
@@ -112,7 +113,7 @@ class StartControls(QObject):
 
                 # Construction points too when the sketch shows them (TR339, D1703).
                 for eid in reference_points(sketch_from_data(f.data), f.data):
-                    text = strings.START_SKETCH_POINT.format(id=eid, sketch=f.name)
+                    text = strings.START_SKETCH_POINT.format(id=item_number(eid), sketch=f.name)
                     self.pick.addItem(text, {"feature": f.id, "sketch_entity": eid})
         if isinstance(stored, dict) and self._fits(stored):
             index = self._find(stored)

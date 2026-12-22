@@ -15,6 +15,7 @@ each test reads what it found.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -323,7 +324,13 @@ def _named_choice(box: QComboBox, name: str) -> QLabel:
 def _aligned(window: MainWindow, *fields: QWidget) -> None:
     pump(30)
     assert window.panel is not None
-    assert window.panel.groups_scroll.horizontalScrollBar().maximum() == 0
+    # New rows find their width in a few turns of the event loop, which can take longer
+    # than that on a busy computer.
+    bar = window.panel.groups_scroll.horizontalScrollBar()
+    end = time.monotonic() + 2
+    while bar.maximum() > 0 and time.monotonic() < end:
+        pump(5)
+    assert bar.maximum() == 0
     assert window.left_dock.width() == window.default_left_width()
     assert not _cut_short(window)
     assert all(field.isVisible() for field in fields)
