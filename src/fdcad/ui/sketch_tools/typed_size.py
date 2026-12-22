@@ -237,10 +237,12 @@ def label_place(tool: Any, dtype: str, ids: list[str]) -> Vec | None:
     rectangle's side, below a slot, or for the next line of a chain on the side away
     from the line before it. None leaves it to the automatic place."""
     sk = tool.edit.sketch
-    across = rounded_sides(tool)
-    line = sk.entities.get(tool.drawn[across.index(ids)] if ids in across else ids[0])
+    line = sk.entities.get(ids[0])
     if dtype != "distance" or not isinstance(line, Line):
         return None
+    across = rounded_sides(tool)
+    if ids in across:  # the text stands beside the side it measures
+        line = tool.edit.line(tool.drawn[across.index(ids)])
     a, b = sk.xy(line.p1), sk.xy(line.p2)
     if tool.name in LINES:
         corners = _line_before(tool, line)
@@ -291,7 +293,7 @@ def add_dimensions(tool: Any) -> list[str]:
     failed = made_reference = 0
     # A typed size takes the place of the one Add dimensions gave the slot (D2956).
     own: dict[str, str] = getattr(tool, "own_dimensions", {})
-    spare = {own[size] for size in tool.locks if size in own}
+    spare = {did for size, did in own.items() if size in tool.locks}
     sketch = tool.edit.sketch
     sketch.dimensions = [d for d in sketch.dimensions if d.id not in spare]
     tool.edit.refresh(full=False)
