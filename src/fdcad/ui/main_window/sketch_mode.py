@@ -696,6 +696,7 @@ class SketchMode:
         self._asked = set()
         canvas.gesture.connect(lambda dx, dy: w.commands.gesture("sketch", dx, dy))
         canvas.menu_handler = lambda pos: w.context_menus.sketch_menu(canvas, pos)
+        w.context_bar.hide()
         canvas.selection_changed.connect(lambda: w.context_bar.for_sketch(canvas))
         canvas.tool_changed.connect(w._filter_sketch)  # keep the filter cursor (T14.3.2)
         w._filter_sketch()

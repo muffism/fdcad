@@ -110,6 +110,19 @@ def test_a_pattern_takes_the_tree_row_and_the_face_selected_before(
     assert tree.selected_features() == [tab.session.document.features[-1].id]
 
 
+def test_the_quick_bar_goes_when_a_panel_opens(qtbot: QtBot, window: MainWindow) -> None:
+    """It covered a field of the panel until the cursor moved away."""
+    _tab, ids = _open(qtbot, window)
+    assert window.tree is not None and window.panel is not None
+    window.show()
+    window.tree.select(ids["hole"])
+    window.context_bar.for_tree()
+    assert window.context_bar.isVisible()
+    window.commands.actions["feature.shell"].trigger()
+    assert window.panel.is_editing and not window.context_bar.isVisible()
+    window.panel.reject()
+
+
 # Sketches (D2963) ---------------------------------------------------------------------
 
 

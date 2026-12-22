@@ -2922,6 +2922,7 @@ class MainWindow(QMainWindow):
         section = getattr(self, "section_tool", None)
         if section is not None and section.panel is not None:
             section.accept()
+        self.context_bar.hide()  # it hung over the panel until the cursor moved away
         reference = getattr(self, "reference_tool", None)
         if reference is not None and reference.panel is not None:
             reference.close()
