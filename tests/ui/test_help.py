@@ -449,9 +449,15 @@ def test_a_page_opened_in_a_shown_guide_has_its_text(qtbot: QtBot) -> None:
     assert guide.show_topic(page, "Relations")
     document = guide.browser.document()
     layout = document.documentLayout()
-    block = document.begin()
-    while block.isValid():
-        if block.text().strip():
-            assert layout.blockBoundingRect(block).height() > 5, block.text()
-            assert block.layout().lineCount() > 0, block.text()
-        block = block.next()
+
+    def missing() -> list[str]:
+        out, block = [], document.begin()
+        while block.isValid():
+            drawn = layout.blockBoundingRect(block).height() > 5 and block.layout().lineCount() > 0
+            if block.text().strip() and not drawn:
+                out.append(block.text())
+            block = block.next()
+        return out
+
+    # Qt lays out a long page in steps, so the last lines can come a moment later.
+    qtbot.waitUntil(lambda: missing() == [], timeout=5000)
