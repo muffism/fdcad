@@ -63,3 +63,61 @@ def test_sort_filter_disable_and_replace(
     assert len(dialog.items()) <= before - 2
     assert tab.session.document.variables  # the part is untouched until OK
     dialog.reject()
+
+
+def test_two_variables_are_typed_one_after_the_other(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """After the value of the first one the next name was typed into nothing, and Enter
+    then closed the dialog."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication, QLineEdit
+
+    _open(qtbot, window)
+    dialog = window.equations_tool.open()  # type: ignore[attr-defined]
+    tree = dialog.tree
+    head = dialog.sections["variable"]
+    tree.setCurrentItem(head.child(head.childCount() - 1), NAME)
+    dialog.raise_()
+    dialog.activateWindow()
+    qtbot.waitUntil(dialog.isActiveWindow)
+    tree.setFocus()
+
+    def editor() -> QLineEdit | None:
+        now = QApplication.focusWidget()
+        return now if isinstance(now, QLineEdit) and tree.isAncestorOf(now) else None
+
+    def typed(words: str) -> None:
+        was = editor()
+        qtbot.keyClick(was or tree, words[0])
+        qtbot.waitUntil(lambda: editor() is not None)
+        now = editor()
+        assert now is not None
+        for char in words[1:]:
+            qtbot.keyClick(now, char)
+        qtbot.keyClick(now, Qt.Key.Key_Return)
+
+    typed("depth_a")
+    qtbot.waitUntil(lambda: editor() is not None and editor().text() == "=")  # type: ignore[union-attr]
+    typed("12")
+    qtbot.waitUntil(lambda: editor() is None and tree.currentItem().text(NAME) != '"depth_a"')
+    typed("depth_b")
+    qtbot.waitUntil(lambda: editor() is not None and editor().text() == "=")  # type: ignore[union-attr]
+    typed("7")
+    qtbot.waitUntil(lambda: editor() is None)
+    assert dialog.isVisible()
+    rows = {r.name: r.expr for r in dialog.rows()}
+    assert rows["depth_a"] == "=12" and rows["depth_b"] == "=7"
+    dialog.reject()
+
+
+def test_the_add_rows_show_their_whole_text(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    _open(qtbot, window)
+    dialog = window.equations_tool.open()  # type: ignore[attr-defined]
+    for head in dialog.sections.values():
+        assert head.child(head.childCount() - 1).isFirstColumnSpanned()
+    dialog.reject()
