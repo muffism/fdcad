@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.GeomAbs import GeomAbs_Line
+from PySide6.QtCore import Qt
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.document.model import Feature
@@ -273,6 +274,19 @@ def test_the_typed_field_stays_in_place_when_the_failure_shows(
     after = edit.mapTo(panel, edit.rect().topLeft()).y()
     room = panel.groups_scroll.geometry()
     assert after == before or after == room.bottom() - edit.height() + 1 or after == room.top()
+    panel.reject()
+
+
+def test_no_sideways_bar_while_the_rows_are_fitted(qtbot: QtBot, window: MainWindow) -> None:
+    """The rows of a panel that opens are too wide for a moment, and the bar flashed."""
+    _tab, ids = _open(qtbot, window)
+    panel = window.panel
+    assert panel is not None
+    window.edit_feature(ids["plate"])
+    policy = panel.groups_scroll.horizontalScrollBarPolicy
+    assert panel._held_since and policy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+    qtbot.waitUntil(lambda: not panel._held_since, timeout=20000)
+    assert policy() == Qt.ScrollBarPolicy.ScrollBarAsNeeded  # still a last resort (D2791)
     panel.reject()
 
 

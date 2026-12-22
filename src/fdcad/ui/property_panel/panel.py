@@ -690,12 +690,14 @@ class PropertyPanel(QWidget):
 
     def _hold_frames(self) -> None:
         """Keep the last whole frame of the groups on screen while new rows find their
-        height, which takes a few turns of the event loop (D2913)."""
+        height, which takes a few turns of the event loop (D2913). Rows not yet fitted to
+        the panel are too wide for it, and the sideways bar flashed under them."""
         self._settled_turns = 0
         if not self._held_since:
             self._held_turns = 0
             self._held_since = time.monotonic()
             self.groups_box.setUpdatesEnabled(False)
+            self.groups_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             QTimer.singleShot(0, self._release_frames)
 
     def _release_frames(self) -> None:
@@ -710,6 +712,7 @@ class PropertyPanel(QWidget):
             return
         self._held_since = 0.0
         self.groups_box.setUpdatesEnabled(True)
+        self.groups_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
     def _add_group(self, key: str, group: Group) -> Group:
         self.groups[key] = group
