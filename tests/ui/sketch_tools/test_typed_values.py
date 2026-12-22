@@ -593,3 +593,42 @@ def test_the_panel_sets_the_outside_of_a_rounded_rectangle(qtbot: QtBot) -> None
     values.fields["width"].setText("4")
     assert not values.apply("width")
     assert "rounded corners do not fit" in values.fields["width"].toolTip()
+
+
+@pytest.mark.parametrize("mode", ["centre", "overall"])
+@pytest.mark.parametrize("kind", ["straight", "centre_straight"])
+def test_a_typed_slot_with_add_dimensions_has_each_size_once(
+    qtbot: QtBot, kind: str, mode: str
+) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("slot")
+    for key, value in (("kind", kind), ("add_dimensions", True), ("length_mode", mode)):
+        canvas.set_tool_option(key, value)
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _move(qtbot, canvas, (10.0, 0.0))
+    _type(qtbot, canvas, "=10+10")
+    _enter(qtbot, canvas)
+    _move(qtbot, canvas, (5.0, 4.0))
+    _type(qtbot, canvas, "0.25in")
+    _enter(qtbot, canvas)
+    dims = canvas.edit.sketch.dimensions
+    assert sorted(d.param.expr for d in dims) == ["0.25in", "=10+10"]
+    assert all(d.driving for d in dims)
+    result = canvas.edit.result
+    assert result is not None and not result.redundant
+
+
+def test_add_dimensions_still_gives_the_slot_size_that_was_not_typed(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("slot")
+    canvas.set_tool_option("add_dimensions", True)
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _move(qtbot, canvas, (10.0, 0.0))
+    _type(qtbot, canvas, "20")
+    _enter(qtbot, canvas)
+    ui_click(qtbot, canvas, (5.0, 4.0))
+    dims = canvas.edit.sketch.dimensions
+    assert len(dims) == 2 and all(d.driving for d in dims)
+    assert [d.param.value for d in dims if d.param.expr != "20"] == [pytest.approx(8.0, abs=0.3)]

@@ -286,6 +286,11 @@ def add_dimensions(tool: Any) -> list[str]:
     """
     added: list[str] = []
     failed = made_reference = 0
+    # A typed size takes the place of the one Add dimensions gave the slot (D2956).
+    own: dict[str, str] = getattr(tool, "own_dimensions", {})
+    spare = {own[size] for size in tool.locks if size in own}
+    sketch = tool.edit.sketch
+    sketch.dimensions = [d for d in sketch.dimensions if d.id not in spare]
     tool.edit.refresh(full=False)
     tool.edit.drop_spare_directions()  # so a size gives way only to what is needed
     for dtype, ids, param in dimensions(tool):

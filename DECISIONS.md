@@ -4470,3 +4470,7 @@ Reason: The selected curves stayed highlighted while the tool asked for curves. 
 D2955: The typed width and height of a rounded rectangle are its outside sizes (2026-12-22, adds to D444 and D1313). With a Corner radius the sides stop at the rounds, so the dimensions go between opposite sides instead of on one side. The Width and Height fields of the panel show and set the outside too. Only new shapes change: a saved sketch keeps its dimensions and solves as before. A size too small for the rounds is refused with a message.
 Status: Default
 Reason: A 40 by 20 rectangle with 3 mm rounds came out 46 by 26, and still said fully defined. Tests: `tests/ui/sketch_tools/test_typed_values.py`.
+
+D2956: A typed slot size takes the place of the automatic one (2026-12-22, adds to D277 and D444). With Add dimensions on, a typed length or width gives the slot its only dimension for that size, with the typed text. A size that was not typed still gets the automatic dimension. A typed length is always between the centres, as the preview shows it, also when Length is set to overall.
+Status: Default
+Reason: The slot got four dimensions. The automatic numbers drove it, and the typed formula was left on a reference dimension. Tests: `tests/ui/sketch_tools/test_typed_values.py`.
