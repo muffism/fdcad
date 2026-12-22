@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Help for This Tool (F1) shows the text of the page again. In a guide window that was already open, only the headings showed.
 - The sketch panel says once that the contour is open, not once per open end, and counts picks as "Items selected: 1".
 - The slot tool names the next click after each click, and a straight slot drawn close to horizontal or vertical gets that relation, so sizes typed later do not tilt it (D2922).
 - Esc, Enter and Ctrl+Z work right after a click on a command tab button. The tab no longer takes the keys, and a panel with no value field, such as Mirror, leaves them to the view.

@@ -437,3 +437,21 @@ def test_panel_help_tip_names_the_current_help_keys(window: MainWindow) -> None:
     window.commands.reload()
     window._show_panel_help_keys()
     assert panel.help_button.toolTip() == strings_help.PANEL_HELP_TIP
+
+
+def test_a_page_opened_in_a_shown_guide_has_its_text(qtbot: QtBot) -> None:
+    """F1 on a tool showed the headings of the page with nothing under them."""
+    guide = GuideWindow()
+    qtbot.addWidget(guide)
+    guide.show()
+    qtbot.waitExposed(guide)
+    page = guide.folder / "sketching.md"
+    assert guide.show_topic(page, "Relations")
+    document = guide.browser.document()
+    layout = document.documentLayout()
+    block = document.begin()
+    while block.isValid():
+        if block.text().strip():
+            assert layout.blockBoundingRect(block).height() > 5, block.text()
+            assert block.layout().lineCount() > 0, block.text()
+        block = block.next()

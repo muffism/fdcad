@@ -201,7 +201,12 @@ class GuideBrowser(QTextBrowser):
         Qt's Markdown reader names no headings, so such links opened the top of the
         page. The name is the heading text in lower case, with punctuation left out
         and spaces as hyphens, as the guide's links are written.
+
+        All names go in as one edit. One edit per heading made Qt lay out the headings
+        alone, and the text under them was missing in a window that was already open.
         """
+        whole = QTextCursor(self.document())
+        whole.beginEditBlock()
         block = self.document().begin()
         while block.isValid():
             if block.blockFormat().headingLevel() > 0:
@@ -215,6 +220,7 @@ class GuideBrowser(QTextBrowser):
                 mark.setAnchorNames([words.replace(" ", "-")])
                 cursor.mergeCharFormat(mark)
             block = block.next()
+        whole.endEditBlock()
 
 
 class GuideWindow(QDialog):
