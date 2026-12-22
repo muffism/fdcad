@@ -830,6 +830,9 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Panel rows no longer flash over each other when a pick or a message is added (D2913).
+- A new feature opens at the top of its panel, with the picks and the first value in view. Pick lists are only as tall as their picks (D2912).
+- When a preview fails, the error and its fix buttons show in a red card under OK and Cancel, the title turns red and the old preview goes away. Extrude and the other panels that said nothing now say what is wrong, such as an empty sketch (D2910).
 - A fillet on an edge the kernel cannot round at any size, such as a tube mitre, now says that a smaller radius will not help and suggests a chamfer (D2906).
 - A fillet of many edges that fails now answers in well under a minute: it stops trying the edges together after 15 s and names the ones it did not check. Failure messages name at most 10 edges and say how many more (D2905).
 - A fillet or chamfer on an edge where two faces join smoothly now says there is no corner to round at any size, instead of asking for a smaller size. Picked beside sharp edges, such an edge gives a warning instead of being left out with no word (D2901).

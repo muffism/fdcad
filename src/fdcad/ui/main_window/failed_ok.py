@@ -4,8 +4,8 @@ The owner asked that a feature such as a fillet that cannot be built must not cl
 its command as if it worked. OK still applies the feature as one undoable command, so
 the rebuild works it out off the UI thread as always. When that rebuild reports the
 feature as an error, the command is undone and the panel opens again with the values
-as they were at OK and the error above them. The user can change a value and press OK
-again, or press Cancel.
+as they were at OK and the error under OK and Cancel (D2910). The user can change a
+value and press OK again, or press Cancel.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ import contextlib
 from typing import Any
 
 from fdcad.core.features.base import FeatureState
-from fdcad.ui import strings
 
 
 def failure(report: Any, fid: str) -> str | None:
@@ -61,4 +60,4 @@ def reopen(window: Any, applied: Any, message: str) -> None:
         panel.reject()  # a command started since (the pin): the failed one comes first
     panel.begin(applied.session, applied.feature, is_new=applied.is_new)
     window._left_tab(1)
-    panel.message.setText(strings.OK_NOT_APPLIED.format(name=applied.feature.name, error=message))
+    panel.show_not_applied(message)

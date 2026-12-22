@@ -421,8 +421,7 @@ FEATURE_UNDONE = (
 )
 #: OK on a feature that then failed to build (D2876).
 OK_NOT_APPLIED = (
-    "{name} was not applied because it failed: {error} Change a value and press OK again, "
-    "or press Cancel."
+    "{name} was not applied because it failed. Change a value and press OK again, or press Cancel."
 )
 CHOOSE_SKETCH = "Choose a sketch."
 CHOOSE_AXIS = (
@@ -588,7 +587,6 @@ SET_ALL = "Set All"
 GROUP_FILLET_TYPE = "Fillet Type"
 FILLET_TYPES = {"constant": "Constant Size", "variable": "Variable Size"}
 GROUP_ITEMS_FILLET = "Items to Fillet"
-FILLET_PICK_HINT = "Click edges or faces in the view. A face adds all its edges."
 GROUP_FILLET_PARAMS = "Fillet Parameters"
 FIELD_MULTIPLE_RADIUS = "Multiple radius"
 GROUP_VARIABLE = "Variable Radii"
@@ -601,7 +599,10 @@ FILLET_NEEDS_ITEMS = "Pick edges, faces or features to fillet."
 PANEL_TIPS.update(
     {
         "fillet_type": "Fillet type: one radius, or a radius that changes along each edge.",
-        "fillet_items": "Items to fillet: click edges or faces in the view. Remove takes them out.",
+        "fillet_items": (
+            "Items to fillet: click edges or faces in the view. A face adds all its edges. "
+            "Remove takes them out."
+        ),
         "item_feature": "Add every edge of an earlier feature.",
         "preview_mode": (
             "Preview: Full shows the finished part. Partial draws only the outline "
@@ -626,7 +627,6 @@ CHAMFER_TYPES = {
 CHAMFER_METHODS = {"symmetric": "Symmetric", "asymmetric": "Asymmetric"}
 GROUP_ITEMS_CHAMFER = "Items to Chamfer"
 GROUP_CHAMFER_PARAMS = "Chamfer Parameters"
-CHAMFER_PICK_HINT = "Click edges or faces in the view. A face adds all its edges."
 CHAMFER_VERTEX_HINT = "Click a corner where three straight edges meet."
 CHAMFER_NEEDS_ITEMS = "Pick edges or faces to chamfer."
 CHAMFER_NEEDS_VERTEX = "Pick a vertex to chamfer."
@@ -636,7 +636,10 @@ FIELD_EQUAL_DISTANCE = "Equal distance"
 PANEL_TIPS.update(
     {
         "chamfer_type": "Chamfer type: an angle and a distance, two distances, or a corner.",
-        "chamfer_items": "Items to chamfer: click edges, faces or a vertex in the view.",
+        "chamfer_items": (
+            "Items to chamfer: click edges, faces or a vertex in the view. "
+            "A face adds all its edges."
+        ),
         "chamfer_method": "Symmetric: one distance on both faces. Asymmetric: two distances.",
         "flip": "Flip direction: measure the first distance on the other face of each edge.",
         "distance": "Distance: size of the chamfer. Type a value, a unit or a formula.",
@@ -2972,7 +2975,7 @@ LIMIT_NOT_FLAT = "The limiting face must be flat. Pick a flat face or a plane."
 RESET_SKIPPED = "Reset Skipped Faces"
 # TR346 (D1405)
 SPLIT_FILLET_UNDO = "Split {name}"
-SPLIT_FILLET_IN_PANEL = "To split the fillet, click OK, then click the fix in the errors panel."
+SPLIT_FILLET_IN_PANEL = "Give the edges you leave out a fillet of their own."
 # TR132 (D1404)
 CHANGE_FILLET_EDGE = "Change Fillet Edge"
 CHANGE_FILLET_EDGE_INTRO = "Give this edge of {name} its own radius, or remove it from the fillet."

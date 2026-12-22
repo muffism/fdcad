@@ -191,8 +191,8 @@ def test_ok_on_a_fillet_that_fails_keeps_the_panel_open(qtbot: QtBot, window: Ma
     assert len(session.document.features) == count  # not applied
     assert panel.is_new and panel.feature is not None and panel.feature.type == "fillet"
     assert panel.form is not None and panel.form.fields["radius"].edit.text() == "60"
-    assert "was not applied because it failed" in panel.message.text()
-    assert not panel.message.isHidden()
+    assert "was not applied because it failed" in panel.failure.label.text()
+    assert not panel.failure.isHidden() and panel.message.isHidden()
     panel.reject()
     assert not panel.is_editing and len(session.document.features) == count
 

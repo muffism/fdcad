@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import copy
 import math
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -63,6 +65,7 @@ from fdcad.ui.themes.style import unit
 from fdcad.ui.themes.typography import Role, tabular, type_font
 
 if TYPE_CHECKING:
+    from fdcad.core.features.base import Fix
     from fdcad.ui.body_tools.form_widget import FeatureForm as BodyForm
     from fdcad.ui.property_panel.tabs import PanelTabs
 
@@ -271,6 +274,14 @@ def _default_help_keys() -> list[str]:
     return [k for k in (QKeySequence(key).toString(native) for key in keys) if k]
 
 
+#: The groups are drawn again once their rows have fitted for this many turns of the
+#: event loop, and in any case after this many seconds and turns (D2913): on a busy
+#: computer a few slow turns can use up the time.
+_SETTLE_TURNS = 3
+_HOLD_S = 0.2
+_HOLD_TURNS = 40
+
+
 @dataclass
 class OkApplied:
     """What OK applied: the part, the feature as applied, whether it was new, and the
@@ -386,6 +397,20 @@ class PropertyPanel(QWidget):
         self.hint.hide()
         #: Where the seen tools and the hint switch are kept (the window sets it).
         self.hint_store: Any = None
+        from fdcad.ui.property_panel.forms.base import CheckBox
+
+        #: What fails and its fixes, for every feature, above the scrolling groups so it
+        #: is always in view (D2910).
+        self.failure = CheckBox()
+        #: True after OK on a feature that failed, until a value changes (D2876).
+        self._not_applied = False
+        failure_box = QWidget()
+        failure_layout = QVBoxLayout(failure_box)
+        failure_layout.setContentsMargins(3 * u, 0, 3 * u, 0)
+        failure_layout.addWidget(self.failure)
+        self.failure_box = failure_box
+        self.failure.shown.connect(failure_box.setVisible)
+        failure_box.hide()
         self.message = _Message()
         self.message.setWordWrap(True)
         self.message.setObjectName("panel_message")
@@ -407,6 +432,7 @@ class PropertyPanel(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(3 * u)
         layout.addWidget(header_box)
+        layout.addWidget(self.failure_box)
         layout.addWidget(self.hint)
         layout.addWidget(self.message)
         #: The tab bar of a panel with tabs sits here, above the scrolling groups (D2790).
@@ -438,6 +464,11 @@ class PropertyPanel(QWidget):
         self.body_form: BodyForm | None = None  # Phase 3 types (ui/body_tools)
         self.bodies_box: Any = None  # the Bodies box (TR33)
         self.value_names: dict[str, str] = {}  # value names set here (TR32)
+        #: When the groups stopped being drawn (0 when they are), and for how many turns
+        #: of the event loop their rows have fitted since.
+        self._held_since = 0.0
+        self._held_turns = 0
+        self._settled_turns = 0
         self.setEnabled(False)
 
     @staticmethod
@@ -461,6 +492,9 @@ class PropertyPanel(QWidget):
         self.help_button.setIcon(icon("help.tool"))
         pinned = icon("ui.pin_on")
         self.pin_button.setIcon(pinned if self.pin_button.isChecked() else icon("ui.pin"))
+        if hasattr(self, "failure"):
+            self.failure.restyle()
+            self.set_incomplete(self.incomplete)
 
     @property
     def is_editing(self) -> bool:
@@ -517,11 +551,14 @@ class PropertyPanel(QWidget):
         return field
 
     def _show_initial_field(self) -> None:
-        """Start at the first group, scrolling only as far as the active field needs."""
+        """Start at the first group. A feature opened for editing scrolls only as far as
+        its active field needs (D2880); a new one stays at the top, where its picks are
+        (D2912)."""
         scroll = self.groups_scroll
         scroll.verticalScrollBar().setValue(0)
         scroll.horizontalScrollBar().setValue(0)
-        self._reveal_active_field()
+        if not self.is_new:
+            self._reveal_active_field()
 
     def _reveal_active_field(self) -> None:
         field = self._active_field()
@@ -588,12 +625,6 @@ class PropertyPanel(QWidget):
         self.ends = {}
         self.thin = None
         if self.form is not None:
-            # The pre check box lives in the panel, not in the form, so deleting the
-            # form left it: a cancelled feature's note showed in every later panel (D1042).
-            check = self.form.check
-            self.groups_layout.removeWidget(check)
-            check.hide()
-            check.deleteLater()
             self.form.deleteLater()
         self.form = None
         if self.body_form is not None:
@@ -603,6 +634,9 @@ class PropertyPanel(QWidget):
         #: Value names set in this panel (TR32), stored on OK.
         self.value_names = {}
         self.message.clear()
+        # A closed feature's note never shows in the next panel (D1042).
+        self._not_applied = False
+        self.failure.show_result("", [])
 
     def _show_hint(self, kind: str) -> None:
         """The tool's one line hint, once per tool, unless hints are turned off."""
@@ -628,8 +662,32 @@ class PropertyPanel(QWidget):
             turn_off(self.hint_store)
             self.hint.hide()
 
+    def _hold_frames(self) -> None:
+        """Keep the last whole frame of the groups on screen while new rows find their
+        height, which takes a few turns of the event loop (D2913)."""
+        self._settled_turns = 0
+        if not self._held_since:
+            self._held_turns = 0
+            self._held_since = time.monotonic()
+            self.groups_box.setUpdatesEnabled(False)
+            QTimer.singleShot(0, self._release_frames)
+
+    def _release_frames(self) -> None:
+        if any(g.isVisible() and g.is_squeezed() for g in self.groups.values()):
+            self._settled_turns = 0
+        else:
+            self._settled_turns += 1
+        self._held_turns += 1
+        late = self._held_turns >= _HOLD_TURNS and time.monotonic() - self._held_since >= _HOLD_S
+        if self._settled_turns < _SETTLE_TURNS and not late:
+            QTimer.singleShot(0, self._release_frames)
+            return
+        self._held_since = 0.0
+        self.groups_box.setUpdatesEnabled(True)
+
     def _add_group(self, key: str, group: Group) -> Group:
         self.groups[key] = group
+        group.squeezed.connect(self._hold_frames)
         if not self._on_tab(key, group):
             self.groups_layout.insertWidget(self.groups_layout.count() - 1, group)
         return group
@@ -655,8 +713,6 @@ class PropertyPanel(QWidget):
         self._tab_of, self._other_tab = dict(where), other
         self.use_tab_bar(self.page_tabs.bar)
         index = self.groups_layout.count() - 1
-        if self.form is not None:
-            index = max(0, self.groups_layout.indexOf(self.form.check))
         for page in self.page_tabs.pages.values():
             self.groups_layout.insertWidget(index, page)
             index += 1
@@ -701,8 +757,6 @@ class PropertyPanel(QWidget):
         if form_class is not None:
             self._variables = variables
             self.form = form_class(self, feature)
-            self.form.check.setParent(self.groups_box)
-            self.groups_layout.insertWidget(self.groups_layout.count() - 1, self.form.check)
             self.form.build()
             self.form.changed.connect(self._changed)
             return
@@ -871,14 +925,12 @@ class PropertyPanel(QWidget):
         self._update_visibility()
 
     def add_form_group(self, key: str, group: Group) -> Group:
-        """Add a group for a feature form (``forms``), above the pre check box."""
+        """Add a group for a feature form (``forms``)."""
         self.groups[key] = group
+        group.squeezed.connect(self._hold_frames)
         if self._on_tab(key, group):
             return group
-        index = self.groups_layout.count() - 1
-        if self.form is not None:
-            index = max(0, self.groups_layout.indexOf(self.form.check))
-        self.groups_layout.insertWidget(index, group)
+        self.groups_layout.insertWidget(self.groups_layout.count() - 1, group)
         return group
 
     def make_field(self, kind: Kind, param: Param | None) -> ValueField:
@@ -887,13 +939,45 @@ class PropertyPanel(QWidget):
         return ValueField(kind, units, getattr(self, "_variables", {}), param)
 
     def preview_checked(self, geometry: Any) -> None:
-        """A preview finished: let the form show its pre check (PLAN 5A items 4 and 5).
-        The title is red while the feature cannot be built yet (TR314)."""
-        self.set_incomplete(getattr(geometry, "shape", None) is None)
+        """A preview finished: show what fails under OK and Cancel, with its fixes
+        (PLAN 5A items 4 and 5, D2910). The title is red while the feature cannot be
+        built yet (TR314), also when some of its picks could be built."""
+        error = getattr(geometry, "error", None)
+        self.set_incomplete(bool(error) or getattr(geometry, "shape", None) is None)
         if self.form is not None:
             self.form.preview_checked(geometry)
+        else:
+            self._show_failure(error, list(getattr(geometry, "fixes", None) or []))
         if self.body_form is not None:
             self.body_form.preview_checked(geometry)
+        if error and self._not_applied:
+            self.failure.add_lead(self._not_applied_lead())
+
+    def _show_failure(self, error: str | None, fixes: list[Fix]) -> None:
+        """The failure of a feature without a form of its own, with the fixes that fill in
+        one of its value fields."""
+        from functools import partial
+
+        buttons: list[tuple[str, Callable[[], None]]] = [
+            (fix.label, partial(self._apply_value_fix, fix))
+            for fix in fixes
+            if fix.action == "set_param" and fix.data.get("param") in self.values
+        ]
+        self.failure.show_result(error or "", buttons)
+
+    def _apply_value_fix(self, fix: Fix) -> None:
+        self.set_value(str(fix.data["param"]), float(fix.data["value"]))
+
+    def show_not_applied(self, error: str) -> None:
+        """OK was pressed and the feature failed to build (D2876): say so in the failure
+        box, until a value changes."""
+        self._not_applied = True
+        self.set_incomplete(True)
+        self.failure.show_result(error, [])
+        self.failure.add_lead(self._not_applied_lead())
+
+    def _not_applied_lead(self) -> str:
+        return strings.OK_NOT_APPLIED.format(name=self.title.text())
 
     def _extrude_ends(self, stored: str, first: bool) -> list[str]:
         """Extrude end conditions in list order (T16 item 1). The ones that need a
@@ -1247,9 +1331,18 @@ class PropertyPanel(QWidget):
     def _changed(self) -> None:
         if self._loading or self.feature is None:
             return
+        self._hold_frames()
+        if self._not_applied:
+            self._not_applied = False
+            self.failure.add_lead("")
         feature = self.current_feature()
+        if feature is None:
+            self.failure.show_result("", [])  # the message says what is missing or wrong
         if feature is not None and self.form is not None:
             feature = self.form.for_preview(feature)
+            if feature is None:  # no preview was asked for, so nothing is checked
+                self.failure.show_result("", [])
+                self.set_incomplete(False)
         elif feature is not None and feature.type == "extrude" and PropertyPanel.detailed_preview:
             import copy
 

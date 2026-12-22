@@ -550,7 +550,9 @@ class FeaturePreview(QObject):
         self._cancel = None
         self.checked.emit(data.geometry)
         self._geometry = data.geometry
-        if data.geometry.shape is None:
+        if data.geometry.shape is None or data.geometry.error:
+            # Also when some of the picks could be built: a half result in the preview
+            # colour reads as what OK would make (D2910).
             self._drop_shown()
             self._send_labels(data.geometry)  # a failed preview keeps its labels to retype
             return

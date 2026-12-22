@@ -83,7 +83,7 @@ class ChamferForm(FeatureForm):
 
         self.pick_through = pick_through_box(self, "chamfer_pick_through")  # TR64 (D1800)
         items_group.form.addRow(self.pick_through)
-        self.hint = QLabel()
+        self.hint = QLabel(strings.CHAMFER_VERTEX_HINT)
         self.hint.setWordWrap(True)
         self.hint.setObjectName("field_info")
         items_group.form.addRow(self.hint)
@@ -250,7 +250,7 @@ class ChamferForm(FeatureForm):
         for pair in PARTIAL_FIELDS.values():
             for name in pair:
                 self._show(name, name in chosen)
-        self.hint.setText(strings.CHAMFER_VERTEX_HINT if vertex else strings.CHAMFER_PICK_HINT)
+        self.hint.setVisible(vertex)  # the message says what to pick otherwise (D2912)
 
     # Writing ----------------------------------------------------------------------
 
