@@ -458,3 +458,35 @@ def test_a_typed_slot_length_stands_clear_of_the_slot(qtbot: QtBot) -> None:
     length = next(d for d in canvas.edit.sketch.dimensions if d.type == "distance")
     x, y = canvas.to_sketch(canvas.label_at(length.id))
     assert x == pytest.approx(20.0, abs=0.1) and y == pytest.approx(-16.0, abs=0.1)
+
+
+@pytest.mark.parametrize("typed_close", [False, True])
+def test_closing_a_loop_of_typed_lengths_does_not_over_define(
+    qtbot: QtBot, typed_close: bool
+) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool("line")
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    steps = [((9, 0), "60"), ((60, 9), "12"), ((30, 12), "48"), ((12, 30), "28"), ((5, 40), "12")]
+    for at, size in steps:
+        _move(qtbot, canvas, at)
+        _type(qtbot, canvas, size)
+        _enter(qtbot, canvas)
+    if typed_close:
+        _move(qtbot, canvas, (0.0, 20.0))
+        _type(qtbot, canvas, "40")
+        _enter(qtbot, canvas)
+    else:
+        ui_click(qtbot, canvas, (0.0, 0.0))
+    result = canvas.edit.result
+    assert result is not None and not result.redundant and not result.conflicting
+    assert canvas.edit.status().display == "full"
+    sk = canvas.edit.sketch
+    last = [e for e in sk.entities.values() if isinstance(e, Line)][-1]
+    assert sk.xy(last.p2) == pytest.approx((0.0, 0.0), abs=1e-6)
+    assert sk.xy(last.p1) == pytest.approx((0.0, 40.0), abs=1e-6)  # still upright
+    assert not canvas.open_ends() and not canvas.tool.busy  # joined, and the chain is done
+    canvas.undo()  # one step
+    lines = [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Line)]
+    assert len(lines) == 5

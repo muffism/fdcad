@@ -18,7 +18,7 @@ import math
 from typing import Any
 
 from fdcad.core.document.model import Param
-from fdcad.core.sketch.model import Arc, Line, entity_points
+from fdcad.core.sketch.model import Arc, Line, Point, entity_points
 from fdcad.ui.sketch_tools.geometry import Vec, dist
 from fdcad.ui.sketch_tools.inference import Snap
 
@@ -102,6 +102,17 @@ def _along(start: Vec, snap: Snap, length: float) -> Snap:
     return Snap("free", at[0], at[1])
 
 
+def _land(tool: Any, snap: Snap) -> Snap:
+    """A typed length that ends exactly on a sketch point joins it, as a click there
+    does: the last line of a loop closes it (D2952)."""
+    if snap.kind == "point":
+        return snap
+    for p in tool.edit.sketch.entities.values():
+        if isinstance(p, Point) and dist((p.x, p.y), snap.xy) < 1e-4:
+            return Snap("point", p.x, p.y, [("coincident", [p.id])], target=p.id)
+    return snap
+
+
 def _slot_ends(tool: Any) -> tuple[Vec, Vec]:
     first, second = tool.clicks[0].xy, tool.clicks[1].xy
     if tool.kind == "centre_straight":
@@ -134,7 +145,7 @@ def constrain(tool: Any, snap: Snap) -> Snap:
     if name in LINES and count == 1 and "length" in locks and not getattr(tool, "arc_mode", False):
         # A midpoint line starts at its middle, so its end is half the length away.
         share = 0.5 if name == "midpoint_line" else 1.0
-        return _along(start, snap, locks["length"].value * share)
+        return _land(tool, _along(start, snap, locks["length"].value * share))
     if name in ROUND and count == 1 and "radius" in locks:
         return _along(start, snap, locks["radius"].value)
     if name in RECTANGLES and count == 1:
@@ -208,7 +219,7 @@ def label_place(tool: Any, dtype: str, ids: list[str]) -> Vec | None:
     rectangle's side, or below a slot. None leaves it to the automatic place."""
     sk = tool.edit.sketch
     line = sk.entities.get(ids[0])
-    if dtype != "distance" or tool.name in LINES or not isinstance(line, Line):
+    if dtype != "distance" or not isinstance(line, Line) or tool.name in LINES:
         return None
     others = [sk.entities[i] for i in tool.drawn if i != line.id]
     corners = [sk.xy(p) for other in others for p in entity_points(other)]
@@ -238,6 +249,8 @@ def add_dimensions(tool: Any) -> list[str]:
     """
     added: list[str] = []
     failed = made_reference = 0
+    tool.edit.refresh(full=False)
+    tool.edit.drop_spare_directions()  # so a size gives way only to what is needed
     for dtype, ids, param in dimensions(tool):
         try:
             place = label_place(tool, dtype, ids)

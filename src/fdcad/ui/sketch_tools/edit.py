@@ -134,6 +134,8 @@ class SketchEdit:
         #: Dimensions whose value was changed since the sketch opened, and whether a
         #: drag holds their geometry still (TR238, D1706).
         self.changed_dimensions: set[str] = set()
+        #: Automatic directions added since the last solve (D2952).
+        self._new_directions: list[Relation] = []
         self.lock_changed = False
         #: TR112 (D1716): drags move points with no solve (item 1), and drags give the
         #: dragged geometry's driving dimensions their new sizes (item 2, a preference).
@@ -506,10 +508,31 @@ class SketchEdit:
             self.relate(rtype, ids)
             for rel in self.sketch.relations[before:]:
                 rel.weak = True  # TR362 (D1310)
+                self._new_directions.append(rel)
+
+    def drop_spare_directions(self) -> None:
+        """Take back the automatic direction of the line just drawn when the rest already
+        gives it (D2952), such as Vertical on the line that closes a dimensioned loop:
+        it would over define the sketch. The sketch must be solved."""
+        fresh, self._new_directions = self._new_directions, []
+        result = self.result
+        if result is None or result.conflicting or not result.redundant:
+            return
+        relations = self.sketch.relations
+        for rel in reversed(fresh):
+            at = next((i for i, r in enumerate(relations) if r is rel), None)
+            if at is None:
+                continue
+            relations.pop(at)
+            if not self._over():
+                return
+            relations.insert(at, rel)
+            self.refresh(full=False)
 
     def replace_weak(self) -> str:
         """Remove automatic (weak) relations that conflict with the others and solve
         again (TR362, D1310). Returns a note naming what was removed, or ""."""
+        self.drop_spare_directions()
         result = self.result
         if result is None or not result.conflicting:
             return ""
