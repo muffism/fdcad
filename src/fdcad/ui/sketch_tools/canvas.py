@@ -273,6 +273,8 @@ class SketchCanvas(QWidget):
         self._labels: dict[str, QRectF] = {}
         self.editor: QLineEdit | None = None
         self.value_box: ValueBox | None = None
+        #: The tool's prompt as last shown in the status bar.
+        self._prompt_said = ""
         #: Tool values typed in the canvas (T15.5, T15.6).
         self.values = CanvasValues(self)
         self._editing_dim: str | None = None
@@ -411,6 +413,7 @@ class SketchCanvas(QWidget):
         if hasattr(self.tool, "model_curves"):
             self.tool.model_curves = dict(curves)  # type: ignore[union-attr]
             self.tool_values_changed.emit()  # the prompt changes
+            self._tool_note()
         self.update()
 
     def set_curve_sources(self, curves: list[ProjectedCurve]) -> None:
@@ -523,7 +526,14 @@ class SketchCanvas(QWidget):
 
     def _say_ready(self) -> None:
         """Show what the active tool waits for in the status bar."""
-        if self.tool is not None:
+        prompt = self._prompt_said = str(getattr(self.tool, "prompt", ""))
+        if self.tool is not None and prompt:  # a tool that picks says what to pick
+            self.status_message.emit(
+                strings.SKETCH_PICK_HINT.format(
+                    tool=self.tool.label, prompt=prompt[0].lower() + prompt[1:]
+                )
+            )
+        elif self.tool is not None:
             self.status_message.emit(strings.SKETCH_TOOL_HINT.format(tool=self.tool.label))
         elif self.dimension_mode:
             self.status_message.emit(strings.DIMENSION_HINT)
@@ -1719,6 +1729,8 @@ class SketchCanvas(QWidget):
         note = (take() if take is not None else "") or self.edit.take_note()
         if note:
             self.status_message.emit(note)
+        elif str(getattr(self.tool, "prompt", "")) != self._prompt_said:
+            self._say_ready()  # the tool waits for something else now
 
     def _release_tool(self, event: QMouseEvent) -> None:
         """Press, drag, release places the next point like a second click does."""

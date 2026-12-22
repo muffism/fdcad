@@ -443,7 +443,7 @@ class CanvasValues(QObject):
             canvas.changed()
             canvas.edit.skip_next = False  # Tab skips one shape's relations (TR231)
         # The size note is done with; say what the tool waits for now.
-        canvas.status_message.emit(strings.SKETCH_TOOL_HINT.format(tool=tool.label))
+        canvas._say_ready()
         canvas._tool_note()
         canvas.tool_values_changed.emit()  # the panel's prompt names the next click
         canvas.snap = tool.cursor

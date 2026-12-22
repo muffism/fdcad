@@ -720,6 +720,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Changed
 
+- The status bar says what a sketch tool waits for, such as the curves to mirror. It used to say "click to place" for tools that pick curves. The small bar beside the cursor hides when a sketch tool starts.
 - Typing a word in a size box now says that it is not a number and how to use a variable. The message used to say only that it needs a formula.
 - Typing sizes while you draw in a sketch needs one key less: Enter after the last size places the shape at once, in the direction the preview shows. A line goes on with its next segment. A click while the size in the box is wrong no longer draws the shape without it (D2950).
 - Welcome puts the first sketch steps together, whether a part is open or not. Close Welcome dismisses the tour without creating a part (D2904).

@@ -969,6 +969,7 @@ EXIT_SKETCH_TIP = "Exit the sketch and keep the changes"
 DISCARD_MARK = "✕"
 DISCARD_TIP = "Exit the sketch and discard the changes"
 SKETCH_TOOL_HINT = "{tool}: click to place. Right click or Escape to stop."
+SKETCH_PICK_HINT = "{tool}: {prompt} Right click or Escape to stop."
 DIMENSION_HINT = "Smart Dimension: click one or two items, then click where the dimension goes."
 DIMENSION_MADE_REFERENCE = (
     "The dimension would over define the sketch, so it was added as a reference dimension."

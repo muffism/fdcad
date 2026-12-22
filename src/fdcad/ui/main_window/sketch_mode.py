@@ -700,6 +700,8 @@ class SketchMode:
         canvas.gesture.connect(lambda dx, dy: w.commands.gesture("sketch", dx, dy))
         canvas.menu_handler = lambda pos: w.context_menus.sketch_menu(canvas, pos)
         canvas.selection_changed.connect(lambda: w.context_bar.for_sketch(canvas))
+        # The bar offers actions on the selection, which a tool has taken over now.
+        canvas.tool_changed.connect(lambda name: w.context_bar.hide() if name else None)
         canvas.tool_changed.connect(w._filter_sketch)  # keep the filter cursor (T14.3.2)
         w._filter_sketch()
         canvas.gesture_tracker.source = lambda: w.commands.gesture_labels("sketch")

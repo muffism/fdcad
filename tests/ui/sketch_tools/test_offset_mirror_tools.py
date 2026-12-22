@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QCheckBox, QLineEdit
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.sketch.model import Line, Sketch
+from fdcad.ui import strings
 from fdcad.ui.input.commands import BY_ID
 from fdcad.ui.sketch_tools.tools import make_tool
 from tests.ui.sketch_tools.p2_helpers import canvas_of, click, edit_of, free, ui_click
@@ -180,3 +181,21 @@ def test_select_chain_says_when_it_stops_at_a_spline() -> None:
     click(edit, tool, 10, 0)
     assert sid not in tool.picks  # type: ignore[attr-defined]
     assert "Offset cannot use" in tool.take_message()  # type: ignore[attr-defined]
+
+
+def test_the_status_bar_says_what_a_pick_tool_waits_for(qtbot: QtBot) -> None:
+    """It said "Mirror: click to place" while the panel asked for curves."""
+    sk = Sketch()
+    sk.add_line(0, 0, 0, 20, construction=True)
+    sk.add_line(10, 0, 10, 20)
+    canvas, _panel = canvas_of(qtbot, sk)
+    shown: list[str] = []
+    canvas.status_message.connect(shown.append)
+    canvas.set_tool("mirror")
+    assert shown[-1].startswith("Mirror: click the curves to mirror.")
+    first = shown[-1]
+    canvas.set_tool("offset")
+    ui_click(qtbot, canvas, (10, 5))
+    assert shown[-1].startswith("Offset: move to the side") and shown[-1] != first
+    canvas.set_tool("circle")
+    assert shown[-1] == strings.SKETCH_TOOL_HINT.format(tool="Circle")
