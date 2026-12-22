@@ -322,7 +322,7 @@ print("grown", grown)
 
 
 def test_emptying_a_layout_again_and_again_keeps_no_memory(tmp_path: Path) -> None:
-    """The items ``takeAt`` gives were never deleted: 450,000 of them took 40 MB."""
+    """The items ``takeAt`` gives were never deleted: 450,000 of them took 43 MB."""
     run = _run(_TAKES)
     assert run.returncode == 0, run.stderr[-2000:]
     assert int(run.stdout.split("grown")[1]) < 8 * 2**20
