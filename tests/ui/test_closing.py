@@ -12,9 +12,14 @@ from pathlib import Path
 import pytest
 from pytestqt.qtbot import QtBot
 
+from fdcad.core.cache import disk
+from fdcad.core.document.model import Param
+from fdcad.core.io import fdef
 from fdcad.core.rebuild.engine import RebuildEngine, RebuildReport
 from fdcad.ui import closing, strings
-from fdcad.ui.main_window.window import MainWindow
+from fdcad.ui.commands.document import SetParam
+from fdcad.ui.main_window.window import DocumentTab, MainWindow
+from fdcad.ui.session import DocumentSession
 from tests.ui.sweep_support import close_window, idle, install_dialogs, make_window, open_part
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,6 +32,7 @@ class _Long:
 
     def __init__(self, patch: pytest.MonkeyPatch) -> None:
         self.began, self.let_end = threading.Event(), threading.Event()
+        self.real = RebuildEngine.rebuild
 
         def rebuild(engine: RebuildEngine, doc: object, **_how: object) -> RebuildReport:
             if engine.on_build is not None:
@@ -74,6 +80,74 @@ def test_a_part_closed_in_a_long_rebuild_keeps_what_the_rebuild_uses(
         long.let_end.set()
     qtbot.waitUntil(lambda: closing.left() == 0, timeout=20000)
     assert not note.exists() and len(session.engine.cache) == 0
+
+
+def test_a_part_opened_again_keeps_its_own_files(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch, qtbot: QtBot, tmp_path: Path
+) -> None:
+    """The same file is opened, changed and saved while the closed part still waits for
+    its rebuild. When the old part is freed, the new one keeps its crash note, its
+    autosave and what is in the shape cache."""
+    path = tmp_path / "part.fdprt"
+    path.write_bytes(SAMPLE.read_bytes())
+
+    def opened() -> DocumentTab:
+        window.open_path(path)
+        tab = window.current
+        assert tab is not None and tab.session.path == path
+        return tab
+
+    old = opened()
+    assert idle(old)
+    old.session.wait_cache(30.0)
+    long = _Long(monkeypatch)
+    try:
+        old.session.request_rebuild()
+        assert long.began.wait(20)
+        old_note = old.session.journal.path
+        assert window.close_tab(window.tabs.indexOf(old), ask=False)
+        assert closing.left() == 1
+        monkeypatch.setattr(RebuildEngine, "rebuild", long.real)  # the new part's is real
+        new = opened()
+        assert new is not old
+        # The kernel does one job at a time, so its rebuild waits; the window does not.
+        extrude = next(f for f in new.session.document.features if f.type == "extrude")
+        value = extrude.params["depth"].value + 1  # type: ignore[union-attr]
+        change = SetParam(new.session, extrude.id, "depth", Param(f"{value}", value))
+        start = time.monotonic()
+        new.session.undo.push(change)
+        new.session.save(tmp_path / "other.fdprt")
+        new.session.save(path)  # over the file the closed part came from
+        assert time.monotonic() - start < 5.0
+        assert fdef.load(path).feature(extrude.id).params["depth"].value == value  # type: ignore[union-attr]
+        new.session.undo.undo()
+        window.autosave()
+        new.autosaver.join()
+        assert closing.left() == 1 and new.session.is_rebuilding
+    finally:
+        long.let_end.set()
+    qtbot.waitUntil(lambda: closing.left() == 0, timeout=20000)
+    assert idle(new)
+    assert old_note is not None and not old_note.exists()
+    note = new.session.journal.path
+    assert note is not None and note.exists() and note != old_note
+    assert new.autosaver.fdef_path.exists() and new.autosaver.lock.isLocked()
+    assert new.session.report is not None and new.session.report.body is not None
+    assert new.session.report.failed_at is None
+    new.session.undo.redo()  # as the file has it: this is what gets stored
+    assert idle(new)
+    new.session.wait_cache(30.0)
+    assert disk.load(disk.document_key(new.session.document)) is not None
+
+
+def test_a_closed_part_never_rebuilds_again(qtbot: QtBot) -> None:
+    """A helper that was lost asked for a held rebuild, also of a part that was closed."""
+    session = DocumentSession.open(SAMPLE)
+    session.close()
+    session._lost("f5", "Base", session._generation)
+    session._finished(RebuildReport(results={}, cancelled=True), session._generation)
+    session.request_rebuild(force=True)
+    assert not session.is_rebuilding and not session.is_working
 
 
 def test_closing_a_part_does_not_wait_for_another_part(

@@ -407,6 +407,7 @@ class DocumentSession(QObject):
         #: Warnings the user chose to keep this session: (feature id, issue code).
         self.dismissed: set[tuple[str, str]] = set()
         self._jobs: set[_RebuildJob] = set()  # kept alive until their signal arrives
+        self._left = False  # True once the part was closed
         #: What the last write to the shape cache was of: its key and the part's shape.
         self._stored: tuple[str, Any] = ("", None)
         self._cache_hurry: list[threading.Event] = []  # set to write without the delay
@@ -659,6 +660,8 @@ class DocumentSession(QObject):
     def request_rebuild(self, force: bool = False) -> None:
         """Start a rebuild, or restart the running one with the latest document. While
         rebuilds are paused, only mark the part out of date, unless ``force``."""
+        if self._left:
+            return  # a lost helper asked for it, after the part was closed (D2984)
         if self.paused and not force:
             if not self.out_of_date:
                 self.out_of_date = True
@@ -842,7 +845,9 @@ class DocumentSession(QObject):
         return not self.is_working
 
     def go_quiet(self) -> None:
-        """Tell nobody anything any more: the part has left its window."""
+        """Tell nobody anything any more, and never rebuild again: the part has left
+        its window."""
+        self._left = True
         signals = (
             self.rebuild_started,
             self.rebuild_progress,
