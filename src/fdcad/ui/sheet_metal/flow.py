@@ -22,6 +22,7 @@ from fdcad.core.kernel import kernel_job
 from fdcad.ui import strings
 from fdcad.ui import strings_sheetmetal as text
 from fdcad.ui.body_tools.flow import new_feature
+from fdcad.ui.input.commands import BY_ID
 from fdcad.ui.sheet_metal import forms as _forms  # noqa: F401  (adds the panels)
 from fdcad.ui.strings import clause
 
@@ -698,7 +699,7 @@ def edit_parameters(window: MainWindow) -> bool:
         return False
     folder = folder_of(tab.session.document)
     if folder is None:
-        window.status.setText(text.NEEDS_SHEET.format(tool=text.TYPE_NAMES["sheet_metal"]))
+        window.status.setText(text.NEEDS_SHEET.format(tool=BY_ID["feature.sheet_metal"].label))
         return False
     folder = _ready_folder(window, text.TYPE_NAMES["sheet_metal"])
     return folder is not None and edit(window, folder.id)
@@ -734,7 +735,7 @@ def toggle_flatten(window: MainWindow) -> bool:
     session = tab.session
     doc = session.document
     if not has_sheet(doc):
-        window.status.setText(text.NEEDS_SHEET.format(tool=text.TYPE_NAMES["flatten"]))
+        window.status.setText(text.NEEDS_SHEET.format(tool=BY_ID["feature.flatten"].label))
         return False
     flat = flat_of(doc)
     if flat is None:
@@ -776,7 +777,7 @@ def load_bend_table(window: MainWindow, path: str | None = None) -> bool:
     session = tab.session
     folder = folder_of(session.document)
     if folder is None:
-        window.status.setText(text.NEEDS_SHEET.format(tool=text.TYPE_NAMES["sheet_metal"]))
+        window.status.setText(text.NEEDS_SHEET.format(tool=BY_ID["feature.bend_table"].label))
         return False
     if path is None:
         path, _ = QFileDialog.getOpenFileName(
@@ -821,7 +822,7 @@ def load_gauge_table(window: MainWindow, path: str | None = None, gauge: str | N
     session = tab.session
     folder = folder_of(session.document)
     if folder is None:
-        window.status.setText(text.NEEDS_SHEET.format(tool=text.TYPE_NAMES["sheet_metal"]))
+        window.status.setText(text.NEEDS_SHEET.format(tool=BY_ID["feature.gauge_table"].label))
         return False
     if path is None:
         path, _ = QFileDialog.getOpenFileName(

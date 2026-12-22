@@ -18,6 +18,12 @@ def clause(reason: object) -> str:
     return text or type(reason).__name__
 
 
+def with_notes(done: str, *notes: str) -> str:
+    """``done``, and as sentences of their own the notes that say something."""
+    said = [n for n in notes if n]
+    return " ".join([done.rstrip(".") + ".", *said]) if said else done
+
+
 # Menus
 MENU_FILE = "&File"
 MENU_EDIT = "&Edit"
@@ -32,10 +38,11 @@ WINDOW_ZOOM = "Zoom"
 WINDOW_FRONT = "Bring All to Front"
 MENU_RECENT = "Open &Recent"
 MENU_EXPORT = "&Export"
+EXPORT_TITLE = "Export"
 
 # Commands
 NEW = "&New Part..."
-OPEN = "&Open..."
+OPEN = "Open"  # the title of the file dialog
 SAVE = "&Save"
 SAVE_AS = "Save &As..."
 CLOSE = "&Close"
@@ -358,9 +365,16 @@ EXPORT_MESH_ONLY = (
 )
 RECOVERY_TITLE = "Recover Parts"
 RECOVERY = (
-    "FDCAD closed unexpectedly. {count} part(s) with unsaved changes can be recovered. "
+    "FDCAD closed unexpectedly. {parts} with unsaved changes can be recovered. "
     "Yes opens them, Discard deletes the copies, Cancel keeps them for the next start."
 )
+
+
+def recovery(count: int) -> str:
+    """The question about ``count`` parts from before a crash."""
+    return RECOVERY.format(parts="1 part" if count == 1 else f"{count} parts")
+
+
 RECOVERY_NEWER = (
     "A recovered part's file was saved again after the autosave, so the copy opened "
     "without a name. Use Save As to keep it beside the newer file."

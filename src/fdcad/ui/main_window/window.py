@@ -1681,6 +1681,16 @@ class MainWindow(QMainWindow):
         if stats is not None:
             stats.set_session(session)
         self._update_unit_button()
+        self._show_body_count(session.report if session is not None else None)
+
+    def _show_body_count(self, report: RebuildReport | None) -> None:
+        """The number of bodies of the part in front, nothing for none."""
+        count = report.body_count if report is not None else 0
+        self.bodies.setText(
+            strings.BODY_COUNT.get(count, strings.BODY_COUNT_MANY.format(count=count))
+            if count
+            else ""
+        )
 
     def _update_unit_button(self) -> None:
         tab = self.current
@@ -1728,12 +1738,7 @@ class MainWindow(QMainWindow):
             last_good.show(tab, report)  # D2975
         if tab is not self.current:
             return
-        count = report.body_count
-        self.bodies.setText(
-            strings.BODY_COUNT.get(count, strings.BODY_COUNT_MANY.format(count=count))
-            if count
-            else ""
-        )
+        self._show_body_count(report)
         self.model_dims.refresh()
         self.shown_picks.follow()
         held = getattr(self, "note_after_rebuild", "")
@@ -2307,10 +2312,11 @@ class MainWindow(QMainWindow):
         tab = self.tabs.widget(index)
         assert isinstance(tab, DocumentTab)
         self.tabs.setCurrentIndex(index)
+        text = feedback.UNSAVED if tab.session.path is not None else feedback.UNSAVED_NEW
         return QMessageBox.question(
             self,
             strings.UNSAVED_TITLE,
-            feedback.UNSAVED.format(name=tab.session.title.rstrip("*")),
+            text.format(name=tab.session.title.rstrip("*")),
             QMessageBox.StandardButton.Save
             | QMessageBox.StandardButton.Discard
             | QMessageBox.StandardButton.Cancel,
@@ -2435,7 +2441,7 @@ class MainWindow(QMainWindow):
         answer = QMessageBox.question(
             self,
             strings.RECOVERY_TITLE,
-            strings.RECOVERY.format(count=len(found)),
+            strings.recovery(len(found)),
             buttons,
             QMessageBox.StandardButton.Yes,
         )
@@ -2489,7 +2495,7 @@ class MainWindow(QMainWindow):
             ending = ".dxf" if kind == "dxf3d" else "." + kind
             default = self._default_name(tab, ending)
             chosen, _ = QFileDialog.getSaveFileName(
-                self, strings.MENU_EXPORT, default, filters[kind]
+                self, strings.EXPORT_TITLE, default, filters[kind]
             )
             if not chosen:
                 return
@@ -2502,7 +2508,7 @@ class MainWindow(QMainWindow):
                 # added (audit D3 item 17, D744).
                 answer = QMessageBox.question(
                     self,
-                    strings.MENU_EXPORT,
+                    strings.EXPORT_TITLE,
                     strings.EXPORT_REPLACE.format(name=typed.name),
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                     QMessageBox.StandardButton.No,
@@ -2615,13 +2621,13 @@ class MainWindow(QMainWindow):
                     more_formats.export_dxf3d(shape, path)
                 else:
                     more_formats.export_glb(shape, path, settings)
-                return f"{strings.EXPORT_DONE.format(name=Path(path).name)} {warn}".strip()
+                return strings.with_notes(strings.EXPORT_DONE.format(name=Path(path).name), warn)
             if kind == "step":
                 assert step_options is not None
                 done = _write_step_files(
                     shape, Path(path), step_options, step_bodies, color, faces, notes
                 )
-                return f"{done} {warn}".strip()
+                return strings.with_notes(done, warn)
             if kind == "stl":
                 mesh_shape, note = printed()  # STL and 3MF follow the print orientation
                 mesh_shape, overlap_note = overlap_rule(_only(mesh_shape, keep))
@@ -2651,7 +2657,7 @@ class MainWindow(QMainWindow):
                 )
                 note = " ".join(t for t in (note, status_line(settings.slicer, roles)) if t)
             done = strings.EXPORT_DONE.format(name=Path(path).name)
-            return " ".join(t for t in (done, note, warn) if t)
+            return strings.with_notes(done, note, warn)
 
         job = _Job(work)
         self.feedback.begin("export")

@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Small texts read better: the Open and Export dialogs are named without an ampersand, a note after an export starts a new sentence, closing a part that was never saved says so, sheet metal messages name the button that was clicked, showing a body again says so, the body count goes away with the last part, and counts of none and one read as words. Show Configuration is no longer cut in its panel.
 - M opens Measure, as the list of default shortcuts says. If you gave M to another command, it stays there.
 - The feature tree keeps the rows you opened open, and a selected body selected, after a change or a rebuild. Hiding a body used to close the Solid Bodies folder.
 - Flatten zooms out when the flat pattern does not fit in the view. When it fits, the view is left alone.
