@@ -11,8 +11,8 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QSize, Qt
-from PySide6.QtGui import QAction, QKeyEvent, QKeySequence, QShortcut
-from PySide6.QtWidgets import QLineEdit, QListWidget, QListWidgetItem, QMenuBar, QWidget
+from PySide6.QtGui import QAction, QIcon, QKeyEvent, QKeySequence, QPixmap, QShortcut
+from PySide6.QtWidgets import QLineEdit, QListWidget, QListWidgetItem, QMenuBar, QStyle, QWidget
 
 from fdcad.ui import strings
 from fdcad.ui.main_window.shortcut_bar import match_actions, shown_name
@@ -89,10 +89,16 @@ class CommandSearch(QLineEdit):
         """List the commands matching the box's text."""
         self.matches = match_actions(self.text(), self._actions(), self._words(), MAX_LISTED)
         self.popup.clear()
+        empty_space = QPixmap(
+            self.popup.style().pixelMetric(QStyle.PixelMetric.PM_SmallIconSize), 1
+        )
+        empty_space.fill(Qt.GlobalColor.transparent)
+        blank = QIcon(empty_space)  # names without an icon stand in line with the others
         for action in self.matches:
             label = shown_name(action)
             shortcut = action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
-            item = QListWidgetItem(action.icon(), f"{label}    {shortcut}" if shortcut else label)
+            icon = blank if action.icon().isNull() else action.icon()
+            item = QListWidgetItem(icon, f"{label}    {shortcut}" if shortcut else label)
             if not action.isEnabled():
                 item.setFlags(Qt.ItemFlag.NoItemFlags)
             tip = action.toolTip()

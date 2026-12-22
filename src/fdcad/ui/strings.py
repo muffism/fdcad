@@ -23,6 +23,7 @@ MENU_FILE = "&File"
 MENU_EDIT = "&Edit"
 MENU_VIEW = "&View"
 MENU_INSERT = "&Insert"
+MENU_HOLES = "Holes and Grooves"
 MENU_TOOLS = "&Tools"
 MENU_HELP = "&Help"
 MENU_WINDOW = "&Window"  # Mac only (TR376)

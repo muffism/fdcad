@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMenu
 
-from fdcad.ui import strings, strings_phase3, strings_sheetmetal
+from fdcad.ui import strings, strings_import, strings_phase3, strings_sheetmetal
 from fdcad.ui.command_tabs.tabs import BODIES_GROUPS, PRINT_GROUPS, Group
 
 DIRECT = (
@@ -21,6 +21,13 @@ DIRECT = (
     "feature.delete_face",
     "feature.merge_faces",
     "feature.face_relation",
+)
+HOLES = (
+    "feature.hole",
+    "feature.modeled_thread",
+    "feature.cosmetic_thread",
+    "feature.ring_groove",
+    "feature.oring_groove",
 )
 PATTERNS = (
     "feature.linear_pattern",
@@ -47,6 +54,7 @@ def submenus() -> list[tuple[str, list[str]]]:
 
     bodies, deform, imports = BODIES_GROUPS
     return [
+        (strings.MENU_HOLES, list(HOLES)),
         (strings_phase3.GROUP_PATTERN, list(PATTERNS)),
         (strings_phase3.GROUP_DIRECT, list(DIRECT)),
         (strings.TAB_BODIES, list(_flat(bodies))),
@@ -61,6 +69,13 @@ def arrange(menu: QMenu, actions: dict[str, QAction]) -> None:
     """Move the commands of the filled Insert ``menu`` into their submenus. A command
     with no group stays in the menu, so a new one is never lost."""
     in_menu = {id(action) for action in menu.actions()}
+    curves = next(
+        (a.menu() for a in menu.actions() if a.text() == strings_import.MENU_CURVES), None
+    )
+    spiral = actions.get("feature.transition_spiral")
+    if isinstance(curves, QMenu) and spiral is not None:
+        menu.removeAction(spiral)
+        curves.addAction(spiral)
     menu.addSeparator()
     for title, commands in submenus():
         chosen = [actions[c] for c in commands if c in actions and id(actions[c]) in in_menu]

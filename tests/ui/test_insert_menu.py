@@ -24,7 +24,7 @@ def test_the_menu_is_short_and_holds_every_command_once(
     """It was one list of 115 commands in two columns, 1046 px tall."""
     menu = _insert(window)
     listed = list(menu.actions())
-    assert len(listed) <= 45
+    assert len(listed) <= 34  # with 28 px a row it fits on a 1050 line screen
     for action in menu.actions():
         sub = action.menu()
         if sub is not None:

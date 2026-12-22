@@ -4463,6 +4463,6 @@ D2973: Where the tool windows open and how they close (2026-12-22). The floating
 Status: Default
 Reason: A user could not see the part while measuring, and after the close button the next click on the command only lifted the button. Test: `tests/ui/test_tool_windows.py`.
 
-D2974: Submenus in the Insert menu (2026-12-22, adds to D236 item 5 and D341). The menu listed about 115 commands in two columns, 1022 by 1046 px. The basic features, holes, threads and the rest without a group stay in the menu itself. The others are in Pattern, Direct Editing, Bodies, Deform, 3D Print, Sheet Metal and Import, next to Reference Geometry and Curves as before. The names and contents come from the groups of the command tabs, and a command that is in no group stays in the menu, so none is lost.
+D2974: Submenus in the Insert menu (2026-12-22, adds to D236 item 5 and D341). The menu listed about 115 commands in two columns, 1022 by 1046 px. The basic features and the rest without a group stay in the menu itself, about 30 rows, so it fits on a 1050 line screen. The others are in Holes and Grooves, Pattern, Direct Editing, Bodies, Deform, 3D Print, Sheet Metal and Import, next to Reference Geometry and Curves as before (Curves also has Transition Spiral). Most names and contents come from the groups of the command tabs, and a command that is in no group stays in the menu, so none is lost.
 Status: Default
 Reason: Nobody finds a name in a wall of 115, and on a 1080 line screen it covered the whole height. Test: `tests/ui/test_insert_menu.py`.
