@@ -1721,6 +1721,7 @@ class MainWindow(QMainWindow):
         )
         self.model_dims.refresh()
         self.shown_picks.follow()
+        self._offer_axes(tab)
         held = getattr(self, "note_after_rebuild", "")
         if not preview:
             self.note_after_rebuild = ""
@@ -2763,12 +2764,35 @@ class MainWindow(QMainWindow):
         tab, panel = self.current, self.panel
         if tab is None or panel is None or panel.feature is None:
             return
-        sid = sketch_of(panel.feature)
-        tab.editing_sketch = sid
+        tab.editing_sketch = sketch_of(panel.feature)
         tab.refresh_sketches()
+        self._offer_axes(tab)
+        if panel.feature.type in ("extrude", "revolve"):
+            panel.sketch_box.currentIndexChanged.connect(lambda _i: self._other_sketch(tab))
+
+    def _offer_axes(self, tab: DocumentTab) -> None:
+        """Offer the lines of the open revolve's sketch as its axis. A sketch closed by
+        Revolved Boss itself has its lines only after the rebuild, so this runs again then
+        (D2961)."""
+        panel = self.panel
         offer = getattr(tab.viewport, "show_axis_choices", None)
-        if offer is not None and panel.feature.type == "revolve" and sid is not None:
+        if offer is None or panel is None or panel.session is not tab.session:
+            return
+        if panel.feature is None or panel.feature.type != "revolve":
+            return
+        sid = panel.sketch_box.currentData()
+        if isinstance(sid, str):
             offer(tab.axis_lines(sid))
+
+    def _other_sketch(self, tab: DocumentTab) -> None:
+        """Another sketch was chosen in the panel: show that one, and its lines."""
+        if self.panel is None or self.panel.feature is None:
+            return
+        sid = self.panel.sketch_box.currentData()
+        if isinstance(sid, str):
+            tab.editing_sketch = sid
+            tab.refresh_sketches()
+            self._offer_axes(tab)
 
     def show_prompt(self, text: str) -> None:
         """Say in the status bar what a command waits for. The description of the button

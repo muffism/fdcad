@@ -779,6 +779,8 @@ class PropertyPanel(QWidget):
             if revolve
             else with_label(strings.FIELD_SKETCH, self.sketch_box)
         )
+        if revolve:  # first: the preview reads the axis of the new sketch (D2961)
+            self.sketch_box.currentIndexChanged.connect(self._fill_axes)
         self.sketch_box.currentIndexChanged.connect(self._changed)
         if not revolve:
             self.start = StartControls(
@@ -794,7 +796,6 @@ class PropertyPanel(QWidget):
             self.axis_box.setToolTip(_TIP["axis"])
             self.axis_box.setPlaceholderText(strings.CHOOSE_AXIS)
             axis.form.addRow(with_icon("field.axis", _TIP["axis"], self.axis_box))
-            self.sketch_box.currentIndexChanged.connect(self._fill_axes)
             self._fill_axes()
             self.axis_box.currentIndexChanged.connect(self._changed)
 
@@ -1087,7 +1088,9 @@ class PropertyPanel(QWidget):
                     if self.axis_box.itemData(i) == stored:
                         self.axis_box.setCurrentIndex(i)
             else:
-                current = stored.get("sketch_entity")
+                own = self.feature.refs.get("sketch", {}).get("feature") == sketch_id
+                # Another sketch's line can have the same id: do not take that one.
+                current = stored.get("sketch_entity") if own else None
                 if current is None and len(centerlines) == 1:
                     current = centerlines[0]
                 self.axis_box.setCurrentIndex(self.axis_box.findData(current))

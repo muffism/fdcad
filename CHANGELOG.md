@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Revolved Boss on a sketch that was still open now offers the lines of that sketch as the axis in the view. Before, no line lit up, because the lines were asked for before the sketch was rebuilt. Another sketch chosen in the panel offers its own lines (D2961).
 - Moving the mouse over the tree no longer paints the part red. The faces of the feature under the cursor show in the hover colour, see through, with their edges (D2960). The faces a Move Face helper button would add look the same.
 - The sketch panel says once that the contour is open, not once per open end, and counts picks as "Items selected: 1".
 - The slot tool names the next click after each click, and a straight slot drawn close to horizontal or vertical gets that relation, so sizes typed later do not tilt it (D2922).
