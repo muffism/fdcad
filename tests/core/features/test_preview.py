@@ -121,3 +121,32 @@ def test_opening_a_sample_keeps_its_stored_names() -> None:
     stored = [f["name"] for f in __import__("json").loads(path.read_text())["features"]]
     doc = fdef.load(path)
     assert [f.name for f in doc.features] == stored
+
+
+def test_a_pattern_preview_shows_the_copies_not_the_part() -> None:
+    """The whole part in the preview colour hid the copies (D2964)."""
+    from tests.core.features.phase3_parts import block_with_hole_and_boss
+
+    doc, ids = block_with_hole_and_boss()
+    report = rebuild(doc)
+    assert report.body is not None
+    wall = next(n for n, _f in report.body.faces if n.startswith(f"{ids['hole']}/side"))
+    pattern = Feature(
+        "new",
+        "circular_pattern",
+        "Circular Pattern 1",
+        params={
+            "count1": Param("2", 2.0),
+            "angle1": Param("20", 0.349066),
+            "equal_spacing": False,
+        },
+        refs={
+            "axis": {"kind": "face", "name": wall},
+            "features": [{"feature": ids["boss"]}],
+        },
+    )
+    geo = build_preview(doc, pattern, report.results)
+    assert geo.error is None and geo.shape is not None
+    assert geo.replaces_part and len(geo.accent) == 5
+    box = bounds(geo.shape)
+    assert box[5] - box[2] == pytest.approx(6.0)  # the boss is 6 high, the block 10 more

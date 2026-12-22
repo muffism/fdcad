@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- The preview of a pattern or mirror colours only the copies. Before, the whole part got the preview colour and the copies were hard to see (D2964).
 - Commands start from what is selected. The new feature is selected after OK, a pattern or mirror takes the features selected in the tree and the face or edge selected in the view, and a rib, sweep or loft takes the sketches that are not used yet, not the first sketch of the part. The path and profiles of a sweep or loft count as used, so they hide and nest under it (D2963).
 - A new Mirror, Pattern, Rib or other feature that only waits for a pick says what to pick in the message line. It no longer opens with a red error card. A feature that is edited, or that failed, still gets the card (D2962).
 - Revolved Boss on a sketch that was still open now offers the lines of that sketch as the axis in the view. Before, no line lit up, because the lines were asked for before the sketch was rebuilt. Another sketch chosen in the panel offers its own lines (D2961).

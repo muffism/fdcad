@@ -26,6 +26,7 @@ from fdcad.core.features.base import (
 from fdcad.core.features.preview_lines import LINE_FEATURES, lines_of
 from fdcad.core.features.solids import compound
 from fdcad.core.naming.names import NamedShape
+from fdcad.core.occ import ShapeMap
 from fdcad.core.units import Kind
 
 #: What to do when a preview fails (CLAUDE.md 8.4, bug hunt B5).
@@ -106,6 +107,39 @@ def _result_view(tool: NamedShape | None) -> tuple[TopoDS_Shape | None, bool, li
     return (tool.shape if tool is not None else None), False, []
 
 
+#: Features that give back the whole part with copies in it. The preview shows the copies.
+COPY_FEATURES = {
+    "linear_pattern",
+    "circular_pattern",
+    "pattern_chain",
+    "sketch_pattern",
+    "table_pattern",
+    "point_pattern",
+    "fill_pattern",
+    "follow_pattern",
+    "mirror",
+}
+
+
+def copies_view(feature: Feature, result: NamedShape | None) -> NamedShape | None:
+    """Only the faces a pattern or mirror makes, laid over the part as a fillet's are
+    (D1032, D2964). With the whole part in the preview colour the copies were hard to
+    see. The result itself when it has no faces of its own (copied planes and axes)."""
+    from fdcad.core.features.modify import ResultPreview
+
+    if result is None or feature.type not in COPY_FEATURES:
+        return result
+    seen = ShapeMap()
+    made = []
+    for name, face in result.faces:
+        if name.split("/", 1)[0] == feature.id and not seen.Contains(face):
+            seen.Add(face)
+            made.append(face)
+    if not made:
+        return result
+    return ResultPreview(result.shape, [], full=result.shape, accent=made)
+
+
 def detailed_view(before: NamedShape, after: NamedShape | None, fid: str) -> NamedShape | None:
     """The detailed preview (TR164, D1417): the result with the faces the feature adds
     tinted (accent) and the faces it changes in the second colour (stretched); when the
@@ -175,7 +209,7 @@ def build_preview(
     ctx = BuildContext(doc, before, dict(results), variables or {}, cancelled)
     try:
         ftype.validate(feature)
-        tool = ftype.tool(feature, ctx)
+        tool = copies_view(feature, ftype.tool(feature, ctx))
         if feature.data.get("preview_detailed") and before is not None:  # TR164 (D1417)
             tool = detailed_view(before, ftype.execute(feature, ctx).body, feature.id) or tool
         handles = ftype.preview_handles(feature, ctx)

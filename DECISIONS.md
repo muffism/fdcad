@@ -4462,3 +4462,7 @@ Reason: Red on a panel that has just opened says that the user did something wro
 D2963: Commands start from what is selected (2026-12-22, adds to D110). Sketches selected in the tree come first, else those that no feature uses. A sweep takes the one closed sketch as its profile and the one open sketch as its path, a loft takes the closed ones when there are at least two. When it is not clear which one is meant nothing is chosen and the list says Choose a sketch. A pattern or mirror takes the features selected in the tree, and a selected face or edge as its axis, direction or plane. The path, profiles, guides and centre line of a sweep or loft count as used sketches.
 Status: Default
 Reason: A rib started on Sketch 1, which was already the base of the part, and opened red. Test: `tests/ui/test_solid_feel.py`.
+
+D2964: A pattern preview shows only the copies (2026-12-22, extends D1032). Only the faces that the pattern or mirror makes are laid over the part, as the faces of a fillet are. Copied planes and axes are shown as before.
+Status: Default
+Reason: With the whole part in the preview colour one could not see what is new. Test: `tests/core/features/test_preview.py`.
