@@ -679,7 +679,9 @@ class MainWindow(QMainWindow):
         self.tabs.setDocumentMode(True)
         self.setCentralWidget(self.tabs)
         self.undo_group = QUndoGroup(self)
-        self.status = QLabel(strings.READY)
+        from fdcad.ui.main_window.status_bar import SketchStatusLabel, StillLabel, UnitSelector
+
+        self.status = StillLabel(strings.READY, fills=True)
         #: A status note to show instead of the next "Rebuilt in" (D708).
         self.note_after_rebuild = ""
         self.progress = QProgressBar()
@@ -689,19 +691,17 @@ class MainWindow(QMainWindow):
         # the status text beside it already names the step.
         self.progress.setTextVisible(False)
         self.progress.hide()
-        from fdcad.ui.main_window.status_bar import SketchStatusLabel, UnitSelector
-
         self.unit_button = UnitSelector()
         self.unit_button.unit_chosen.connect(self.set_units)
         self.unit_button.hide()
         self.sketch_status = SketchStatusLabel()
-        self.coords = QLabel()
+        self.coords = StillLabel()
         self.coords.setObjectName("cursor_coordinates")
         self.coords.setFont(tabular(self.coords.font()))  # digits don't jump (U2.4)
         self.bodies = QLabel()
         # Left: messages. Right, in order: bodies, progress, sketch status,
         # cursor coordinates and the unit selector at the far right (L6).
-        self.statusBar().addWidget(self.status, 1)
+        self.statusBar().addWidget(self.status.place, 1)
         self.statusBar().addPermanentWidget(self.bodies)
         self.statusBar().addPermanentWidget(self.progress)
         from fdcad.ui.main_window.feedback import StatusFeedback
@@ -710,7 +710,7 @@ class MainWindow(QMainWindow):
         self.feedback = StatusFeedback(self)
         self.statusBar().addPermanentWidget(self.feedback.cancel_button)
         self.statusBar().addPermanentWidget(self.sketch_status)
-        self.statusBar().addPermanentWidget(self.coords)
+        self.statusBar().addPermanentWidget(self.coords.place)
         self.statusBar().addPermanentWidget(self.unit_button)
         self.tree: FeatureTree | None = None
         self.panel: PropertyPanel | None = None

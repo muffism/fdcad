@@ -311,7 +311,8 @@ def test_status_bar_order_units_and_sketch_status(qtbot: QtBot, window: MainWind
     tab, _ = _open_plate(qtbot, window)
     bar = window.statusBar()
     widgets = [window.bodies, window.progress, window.sketch_status, window.coords]
-    xs = [w.x() for w in [*widgets, window.unit_button] if w.isVisible()]
+    shown = [w for w in [*widgets, window.unit_button] if w.isVisible()]
+    xs = [w.mapTo(bar, w.rect().topLeft()).x() for w in shown]
     assert xs == sorted(xs)  # unit selector at the far right
     assert window.unit_button.parent() is not None and bar.isAncestorOf(window.unit_button)
     with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
