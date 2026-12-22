@@ -738,12 +738,31 @@ class SketchCanvas(QWidget):
     def undo(self) -> None:
         """Undo inside the sketch."""
         self.edit.undo()
-        self.changed()
+        self._after_undo()
 
     def redo(self) -> None:
         """Redo inside the sketch."""
         self.edit.redo()
+        self._after_undo()
+
+    def _after_undo(self) -> None:
+        """Bring the tool in line with the undone or redone sketch: it must not hold items
+        that are gone, since a new item can get the same id."""
+        found = self.edit.sketch.entities
+        if any(i not in found for i in self.dim_picks):
+            self.dim_picks, self.dim_clicks, self.dim_preview = [], {}, None
+        self.dim_copies = {i: depth for i, depth in self.dim_copies.items() if i in found}
+        tool = self.tool
+        if tool is not None:
+            self.values.close()
+            tool.after_undo()
         self.changed()
+        if tool is not None:
+            if self.mouse is not None:
+                self.snap = tool.track(self._snap_at(self.mouse))
+            self._tool_note()
+            self.tool_values_changed.emit()
+            self.values.auto_open()
 
     def _on_locked_layer(self, eid: str) -> bool:
         """True when the item (or the curve a point belongs to) is on a locked layer."""

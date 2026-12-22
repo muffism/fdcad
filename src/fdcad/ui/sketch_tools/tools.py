@@ -49,6 +49,18 @@ class Preview:
     arrows: list[tuple[Vec, Vec]] = field(default_factory=list)
 
 
+def _still_there(edit: SketchEdit, snap: Snap) -> bool:
+    """True when the sketch still has what a click snapped to, at the same place."""
+    entities = edit.sketch.entities
+    ids = [i for _type, others in snap.relations for i in others]
+    if snap.target is not None:
+        ids.append(snap.target)
+    if any(i not in entities for i in ids):
+        return False
+    points = [e for e in map(entities.get, ids) if isinstance(e, Point)]
+    return snap.kind != "point" or all(dist((p.x, p.y), snap.xy) < _SAME for p in points)
+
+
 def _point_snap(pid: str, xy: Vec) -> Snap:
     return Snap("point", xy[0], xy[1], [("coincident", [pid])], target=pid)
 
@@ -143,6 +155,15 @@ class Tool:
             return False
         return True
 
+    def after_undo(self) -> None:
+        """The sketch was undone or redone under the tool. A shape in progress starts
+        over when what one of its clicks was on is gone or moved."""
+        entities = self.edit.sketch.entities
+        self.drawn = [i for i in self.drawn if i in entities]
+        self.locks.clear()
+        if not all(_still_there(self.edit, snap) for snap in self.clicks):
+            self.clicks.clear()
+
     def preview(self) -> Preview:
         """What to draw for the shape in progress."""
         return Preview()
@@ -199,6 +220,9 @@ class LineTool(Tool):
         self._left_end = False
         #: The cursor is back on the chain's end point.
         self._on_end = False
+        #: Where the chain stood at each undo depth: the next segment's start, the
+        #: chain's end point and its first point. Undo and redo go back to it.
+        self._trail: dict[int, tuple[Snap | None, Snap | None, str | None]] = {}
 
     @property
     def axis(self) -> str | None:
@@ -278,7 +302,29 @@ class LineTool(Tool):
             at = self.track(snap)
             if dist(at.xy, self.clicks[0].xy) <= self.tolerance:
                 return False
-        return super().click(snap)
+        before, stood = self.edit.undo_depth, self._stands()
+        changed = super().click(snap)
+        if changed:
+            self._trail = {k: v for k, v in self._trail.items() if k < before}
+            self._trail[before] = stood
+            self._trail[self.edit.undo_depth] = self._stands()
+        return changed
+
+    def _stands(self) -> tuple[Snap | None, Snap | None, str | None]:
+        return self.clicks[0] if self.clicks else None, self.chain, self.chain_start
+
+    def after_undo(self) -> None:
+        """The chain goes on from where it stood then, so undo takes back a segment."""
+        super().after_undo()
+        self.arc_mode = self._left_end = self._on_end = False
+        stood = self._trail.get(self.edit.undo_depth)
+        if stood is None:
+            return
+        start, self.chain, self.chain_start = stood
+        self.clicks = [start] if start is not None else []
+        if self.chained and start is not None and start.target in self.edit.sketch.entities:
+            self.chain = _point_snap(start.target, self.edit.sketch.xy(start.target))
+            self.clicks = [self.chain]
 
     def commit(self) -> bool:
         """Add the line (or the tangent arc) and its relations."""
@@ -347,6 +393,7 @@ class LineTool(Tool):
     def cancel(self) -> bool:
         """Escape ends the chain first, then the tool."""
         self.arc_mode = False
+        self._trail.clear()  # undo does not bring an ended chain back
         return super().cancel()
 
     def preview(self) -> Preview:

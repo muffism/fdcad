@@ -834,6 +834,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Undo while a line chain is being drawn steps back to the end of the line before. The next line could get no length and make the sketch invalid. Other tools no longer keep a point that undo took away.
 - Rounding a corner on the origin keeps the relation that is on when another one there is switched off.
 - A line between two fixed points no longer over defines the sketch when it runs along lines that are already Parallel to each other. The group stays as it was.
 - Enter after a typed length keeps the direction the preview shows when the cursor is on a point. It could turn the line horizontal.
