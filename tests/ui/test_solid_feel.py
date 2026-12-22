@@ -17,6 +17,7 @@ from fdcad.core.features.modify import edges_of
 from fdcad.core.features.preview import pick_request
 from fdcad.core.sketch.model import Line, Sketch
 from fdcad.ui.body_tools.form_widget import PickBox
+from fdcad.ui.main_window.feature_dims import model_dimensions
 from fdcad.ui.main_window.new_feature import seed_sketches
 from fdcad.ui.main_window.visibility import sketch_users, unused_sketches
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
@@ -270,3 +271,35 @@ def test_escape_drops_the_selection(qtbot: QtBot, window: MainWindow) -> None:
     tab.selection = [_hole_wall(tab)]
     window._escape()
     assert cleared == [True]
+
+
+# Size labels of the clicked feature --------------------------------------------------------
+
+
+def test_the_old_sizes_go_while_the_panel_is_open(qtbot: QtBot, window: MainWindow) -> None:
+    """A double click on a feature left its old size beside the one being typed."""
+    _tab, ids = _open(qtbot, window)
+    assert window.tree is not None and window.panel is not None
+    window.tree.select(ids["plate"])
+    window.model_dims.clicked_in_tree()
+    assert window.model_dims.items
+    window.edit_feature(ids["plate"])
+    assert window.panel.is_editing and not window.model_dims.items
+    window.panel.reject()
+    assert window.model_dims.items
+
+
+def test_the_size_label_of_a_mid_plane_extrude_is_at_its_end(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    tab, ids = _open(qtbot, window)
+    plate = tab.session.document.feature(ids["plate"])
+    before = _depth_label(tab, ids["plate"])
+    plate.params["end_condition"] = "mid_plane"
+    half = _depth_label(tab, ids["plate"])
+    assert max(abs(a - b) for a, b in zip(before, half, strict=True)) == pytest.approx(5.0)
+
+
+def _depth_label(tab: DocumentTab, fid: str) -> tuple[float, float, float]:
+    labels = model_dimensions(tab.session, fid)
+    return next(d.anchor for d in labels if d.param == "depth")

@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- The old size labels of a feature are hidden while its panel is open, and the depth label of a mid plane extrude is at the end of the solid.
 - Hole, Rib, Dome, Wrap, thread and many other features have the icon of their command in the tree, not a plain cube.
 - A double click with the Hole Tool makes one hole, not two at the same place.
 - A new sweep starts with Mitre corners, so a path of straight lines gives a whole body. Smooth, the old start value, could give a body with missing or inside out parts at a sharp corner without a word. A saved sweep keeps its shape and gets a warning that says what to set (D2969).

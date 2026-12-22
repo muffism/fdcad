@@ -801,6 +801,8 @@ class MainWindow(QMainWindow):
         self.panel.finished.connect(lambda: self._left_tab(0))
         self.panel.finished.connect(self.update_corner)
         self.panel.started.connect(self.update_corner)
+        self.panel.started.connect(self.model_dims.refresh)
+        self.panel.finished.connect(self.model_dims.refresh)
         self.panel.started.connect(self._undo_for_editing)
         self.panel.finished.connect(self._undo_for_editing)
         from fdcad.ui.main_window.shown_picks import ShownPicks

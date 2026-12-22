@@ -166,6 +166,8 @@ def model_dimensions(session: DocumentSession, fid: str) -> list[ModelDimension]
         reach = param.value if kind is Kind.LENGTH else 0.0
         if name == "depth2" or bool(feature.params.get("reverse")):
             reach = -reach
+        if name == "depth" and feature.params.get("end_condition") == "mid_plane":
+            reach /= 2  # half goes each way, so the label sits at the end of the solid
         anchor = (centre[0] + n[0] * reach, centre[1] + n[1] * reach, centre[2] + n[2] * reach)
         out.append(
             ModelDimension(
@@ -259,8 +261,10 @@ class ModelDimensions:
             return
         if self.show_all:
             dims = all_dimensions(tab.session)
+        elif fid is None or (w.panel is not None and w.panel.is_editing):
+            dims = []  # an open panel shows its own values, these are the ones before it
         else:
-            dims = model_dimensions(tab.session, fid) if fid is not None else []
+            dims = model_dimensions(tab.session, fid)
         self.items = {d.key: d for d in dims}
         show = getattr(tab.viewport, "show_labels", None)
         if show is not None:
