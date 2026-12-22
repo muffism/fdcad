@@ -4459,7 +4459,7 @@ D2962: A missing pick is a prompt, not an error (2026-12-22, changes D954 and D2
 Status: Default
 Reason: Red on a panel that has just opened says that the user did something wrong. Test: `tests/ui/test_solid_feel.py`.
 
-D2963: Commands start from what is selected (2026-12-22, adds to D110). Sketches selected in the tree come first, else those that no feature uses. A sweep takes the one closed sketch as its profile and the one open sketch as its path, a loft takes the closed ones when there are at least two. When it is not clear which one is meant nothing is chosen and the list says Choose a sketch. A pattern or mirror takes the features selected in the tree, and a selected face or edge as its axis, direction or plane. The path, profiles, guides and centre line of a sweep or loft count as used sketches.
+D2963: Commands start from what is selected (2026-12-22, adds to D110). Sketches selected in the tree come first, else those that no feature uses. The sketch just drawn is still selected, so for a sweep or loft the free ones make up what the selection lacks. A sweep takes the one closed sketch as its profile and the one open sketch as its path, a loft takes the closed ones when there are at least two. When it is not clear which one is meant nothing is chosen and the list says Choose a sketch. A pattern or mirror takes the features selected in the tree, and a selected face or edge as its axis, direction or plane. The path, profiles, guides and centre line of a sweep or loft count as used sketches.
 Status: Default
 Reason: A rib started on Sketch 1, which was already the base of the part, and opened red. Test: `tests/ui/test_solid_feel.py`.
 

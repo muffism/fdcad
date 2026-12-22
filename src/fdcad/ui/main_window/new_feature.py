@@ -139,20 +139,23 @@ def seed_sketches(doc: Document, feature: Feature, selected: list[str]) -> None:
     from fdcad.ui.property_panel.forms.base import FORMS
 
     wanted = [f.id for f in doc.features if f.type == "sketch" and f.id in selected]
-    ids = wanted or unused_sketches(doc)
+    free = unused_sketches(doc)
     if feature.type in ("sweep", "loft"):
+        # The sketch just drawn is still selected, so the free ones make up what it lacks.
+        ids = [f.id for f in doc.features if f.id in wanted or f.id in free]
         kinds = {sid: _is_outline(doc.feature(sid)) for sid in ids}
-        closed = [sid for sid in ids if kinds[sid] is True]
-        open_ = [sid for sid in ids if kinds[sid] is False]
-        if feature.type == "loft":
-            if len(closed) > 1:
-                feature.refs["profiles"] = [{"feature": sid} for sid in closed]
-            return
-        if len(closed) == 1:
-            feature.refs["profile"] = {"feature": closed[0]}
-        if len(open_) == 1:
-            feature.refs["path"] = {"feature": open_[0]}
+        for name, closed in (("profile", True), ("path", False)):
+            meant = [sid for sid in ids if kinds[sid] is closed]
+            chosen = [sid for sid in meant if sid in wanted]
+            if feature.type == "sweep":
+                one = chosen or meant
+                if len(one) == 1:
+                    feature.refs[name] = {"feature": one[0]}
+            elif closed and len(meant) > 1:
+                several = chosen if len(chosen) > 1 else meant
+                feature.refs["profiles"] = [{"feature": sid} for sid in several]
         return
+    ids = wanted or free
     layout = getattr(FORMS.get(feature.type), "layout", ())
     needs = any(
         f.name == "sketch" and f.kind == "sketch" and not f.optional

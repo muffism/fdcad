@@ -188,6 +188,12 @@ def test_a_sweep_and_a_loft_start_with_the_free_sketches() -> None:
     second = add_sketch(doc, outline, {"feature": "f3"})
     seed_sketches(doc, loft, [])
     assert loft.refs["profiles"] == [{"feature": first}, {"feature": second}]
+    drawn_last = Feature("new", "loft", "Loft 1")
+    seed_sketches(doc, drawn_last, [second])  # still selected, it does not stand alone
+    assert drawn_last.refs["profiles"] == [{"feature": first}, {"feature": second}]
+    path_last = Feature("new", "sweep", "Sweep 1")
+    seed_sketches(doc, path_last, [first])
+    assert path_last.refs == {"profile": {"feature": first}, "path": {"feature": path}}
     other = Feature("new", "sweep", "Sweep 1")
     seed_sketches(doc, other, [])
     assert "profile" not in other.refs  # two could be meant, so nothing is guessed
