@@ -820,3 +820,25 @@ def test_escape_in_the_canvas_closes_an_open_box_first(qtbot: QtBot) -> None:
     assert canvas.tool is not None and canvas.tool.busy
     qtbot.keyClick(canvas, Qt.Key.Key_Escape)
     assert not canvas.tool.busy
+
+
+@pytest.mark.parametrize("key", [Qt.Key.Key_Tab, Qt.Key.Key_Backtab])
+@pytest.mark.parametrize("name", ["corner_rectangle", "center_rectangle"])
+def test_an_empty_box_reached_with_tab_gives_way_to_a_click(
+    qtbot: QtBot, name: str, key: Qt.Key
+) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    canvas.set_tool(name)
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    _move(qtbot, canvas, (20.0, 12.0))
+    _type(qtbot, canvas, "1in")
+    box = canvas.values.box
+    assert box is not None
+    qtbot.keyClick(box.edit, key)
+    assert canvas.values.key == "size:height"
+    ui_click(qtbot, canvas, (20.0, 12.0))
+    assert canvas.values.box is None and canvas.tool is not None and not canvas.tool.busy
+    lines = [e for e in canvas.edit.sketch.entities.values() if isinstance(e, Line)]
+    assert len([ln for ln in lines if not ln.construction]) == 4
+    assert [e for _t, e, _v in _dims(canvas)] == ["1in"]

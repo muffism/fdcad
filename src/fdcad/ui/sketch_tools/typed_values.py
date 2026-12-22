@@ -427,7 +427,12 @@ class CanvasValues(QObject):
         if key.startswith("size:"):
             current = key[len("size:") :]
             if sides and current in ("width", "height"):
-                return self.open_size("height" if current == "width" else "width")
+                other = "height" if current == "width" else "width"
+                box = self.open_size(other)
+                self.auto = (
+                    tool is not None and other not in tool.locks
+                )  # empty, it gives way to a click
+                return box
             return self.box
         keys = [k for k, _r, _t in self.labels()]
         if key not in keys or len(keys) < 2:
