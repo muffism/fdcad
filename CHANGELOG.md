@@ -829,6 +829,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Esc, Enter and Ctrl+Z work right after a click on a command tab button. The tab no longer takes the keys, and a panel with no value field, such as Mirror, leaves them to the view.
 - A chain of lines goes on when a click lands on the origin or another point. Only a click on the chain's own start closes it (D2921).
 - Sketch Fillet and Sketch Chamfer keep the length dimensions of the two lines. They now measure to the sharp corner (D2920).
 - Enter in the size box of a sketch tool sets the typed size again, and Enter once more places the shape. Before, it ran the last command again, which switched the tool off and lost the shape.

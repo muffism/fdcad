@@ -2859,6 +2859,11 @@ class MainWindow(QMainWindow):
         if self.properties.currentWidget() is not self.panel:
             self.properties.setCurrentWidget(self.panel)
         self._left_tab(1)
+        # A panel with no value field takes no focus, and the field of the panel before it
+        # is gone: without this Esc and Enter reach nothing until a click in the view.
+        tab = self.current
+        if tab is not None and isinstance(tab.viewport, QWidget):
+            tab.viewport.setFocus()
 
     def _fill_view_bar(self, tab: DocumentTab) -> None:
         """The view toolbar at the top centre of the view, and the confirmation corner (L5)."""

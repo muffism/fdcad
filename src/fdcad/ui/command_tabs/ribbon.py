@@ -672,6 +672,8 @@ class RibbonPanel(QWidget):
         self.scroll_area = QScrollArea(self)
         self.scroll_area.setObjectName("ribbon_scroll")
         self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        # A click on a command must not take the keys (Esc, Ctrl+Z) from the view.
+        self.scroll_area.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.scroll_area.setWidgetResizable(True)
         self.scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
