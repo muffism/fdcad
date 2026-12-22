@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from PySide6.QtCore import QPointF, QSettings
@@ -531,3 +532,64 @@ def test_search_rows_show_title_and_category_as_two_columns(
     title, category = row.data(TITLE_ROLE), row.data(CATEGORY_ROLE)
     assert title and category and title in row.text() and category in row.text()
     assert search.list.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+
+
+def test_a_new_slider_gives_the_value_it_shows(qtbot: QtBot, window: MainWindow) -> None:
+    """It showed 5 and gave 0, so what was wired to it was built from the wrong number."""
+    part(qtbot, window)
+    panel = editor(window)
+    nid = panel.add_node("slider")
+    assert nid and panel.wait()
+    panel.scene.select([nid])
+    assert panel.form.fields["value"].text() == "5"  # type: ignore[attr-defined]
+    assert panel.result is not None and panel.result.nodes[nid].outputs["out"] == 5.0
+    # One saved without a value keeps giving its minimum, and says so.
+    assert panel.edit(lambda g: g.node(nid).params.clear(), "Old slider")
+    assert panel.wait()
+    assert panel.result.nodes[nid].outputs["out"] == 0.0
+    assert panel.form.fields["value"].text() == "0"  # type: ignore[attr-defined]
+
+
+def test_the_slider_follows_its_range_and_its_value_field(qtbot: QtBot, window: MainWindow) -> None:
+    """After a new maximum the slider still ran to the old one, and the field stood still."""
+    part(qtbot, window)
+    panel = editor(window)
+    nid = panel.add_node("slider")
+    assert nid
+    panel.scene.select([nid])
+    fields: dict[str, Any] = panel.form.fields
+    fields["max"].setText("100")
+    fields["max"].editingFinished.emit()
+    assert fields["slider"].value() == 50  # 5 of 100
+    fields["slider"].setValue(880)
+    assert panel.graph.node(nid).params["value"].value == 88.0  # type: ignore[union-attr]
+    assert fields["value"].text() == "88"
+    fields["value"].setText("20")
+    fields["value"].editingFinished.emit()
+    assert fields["slider"].value() == 200
+    fields["min"].setText("-10")
+    fields["min"].editingFinished.emit()
+    fields["max"].setText("0")
+    fields["max"].editingFinished.emit()
+    fields["slider"].setValue(0)
+    fields["slider"].setValue(1000)
+    assert panel.graph.node(nid).params["value"].value == 0.0  # type: ignore[union-attr]
+
+
+def test_the_result_line_is_part_of_what_a_node_draws_but_not_of_its_card() -> None:
+    from fdcad.core.graph.model import Node
+    from fdcad.ui.node_editor.scene import NodeItem, node_height
+
+    item = NodeItem(Node("n1", "slider", {}, 0, 0))
+    under = QPointF(20, node_height(item.ntype) + 10)
+    assert item.boundingRect().contains(under) and not item.shape().contains(under)
+
+
+def test_search_lists_titles_that_start_with_the_text_first(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    """ "set" with Enter added a Shift List node."""
+    part(qtbot, window)
+    search = editor(window).search
+    search.field.setText("set")
+    assert search.visible_types()[0].startswith("set_")

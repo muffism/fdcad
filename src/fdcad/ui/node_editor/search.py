@@ -121,9 +121,11 @@ class NodeSearch(QWidget):
     def filter(self, text: str) -> None:
         """Show the node types matching ``text``, grouped by category."""
         self.list.clear()
-        for ntype in ordered():
-            if not matches(ntype, text):
-                continue
+        found = [ntype for ntype in ordered() if matches(ntype, text)]
+        typed = text.strip().lower()
+        if typed:  # a title that starts with the text first: "set" means Set Variable
+            found.sort(key=lambda t: not t.title.lower().startswith(typed))
+        for ntype in found:
             item = QListWidgetItem(f"{ntype.title}    {ntype.category}")
             item.setData(TYPE_ROLE, ntype.type_name)
             item.setData(TITLE_ROLE, ntype.title)
