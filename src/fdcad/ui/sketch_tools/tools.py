@@ -21,6 +21,8 @@ from fdcad.ui.sketch_tools.typed_size import add_dimensions, constrain
 
 #: Shorter than this (mm) counts as no movement.
 _MIN = 1e-6
+#: Points this close (mm) are the same place, with room for the solver's rounding.
+_SAME = 1e-4
 #: Leaving the end point closer than this to the end direction (cosine) gives a
 #: tangent arc; further to the side gives a normal arc (T2.5.2).
 _ALONG = math.cos(math.radians(45.0))
@@ -181,6 +183,8 @@ class LineTool(Tool):
         self.direction: tuple[str, list[str]] | None = None
         #: The start snap of the next segment of a chain (a shape join, T1.3.3).
         self.chain: Snap | None = None
+        #: The point the chain began at: a click there closes the loop (T2.1.2).
+        self.chain_start: str | None = None
         #: Panel option (T2.1.4): one of ORIENTATIONS, and the angle for "angle".
         self.orientation = "as_drawn"
         self.angle = 0.0
@@ -309,6 +313,8 @@ class LineTool(Tool):
         """Start the next segment at the end of this one; arcs go back to lines."""
         ent = self.edit.sketch.entities.get(self.drawn[-1]) if self.drawn else None
         end = self.clicks[-1]
+        if isinstance(ent, Line) and self.clicks[0] is not self.chain:
+            self.chain_start = ent.p1  # the first segment of a chain
         self.clicks.clear()
         self.arc_mode = False
         self._left_end = False
@@ -318,10 +324,20 @@ class LineTool(Tool):
             pid = ent.p2
         elif isinstance(ent, Arc):
             pid = _point_near(self.edit, [ent.start, ent.end], end.xy)
-        # Ending on an existing point stops the chain, like closing a loop.
-        if pid is not None and end.kind not in ("point", "center"):
+        # Only the chain's own start ends it (T2.1.2); at any other point it goes on.
+        if pid is not None and not self._closes(end):
             self.chain = _point_snap(pid, self.edit.sketch.xy(pid))
             self.clicks.append(self.chain)
+
+    def _closes(self, end: Snap) -> bool:
+        """True when ``end`` snapped to the point the chain began at. A start placed on
+        another point (the origin) has a point of its own there, so the place counts."""
+        start = self.chain_start
+        if start is None or start not in self.edit.sketch.entities:
+            return False
+        if end.kind not in ("point", "center"):
+            return False
+        return end.target == start or dist(end.xy, self.edit.sketch.xy(start)) < _SAME
 
     def cancel(self) -> bool:
         """Escape ends the chain first, then the tool."""
