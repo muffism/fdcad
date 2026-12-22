@@ -4284,6 +4284,13 @@ def change_text(report: RebuildReport, tab: DocumentTab) -> str:
         return ""
     if getattr(change, "failed", False):  # D1041: not "built; the solid did not change"
         return strings.CHANGE_ERROR.format(name=change.name)
+    flat = report.results.get(change.fid) if change.fid else None
+    from fdcad.core.features.sheetmetal.flat_pattern import FlatResult
+
+    if isinstance(flat, FlatResult) and flat.size is not None:  # its size is the news
+        from fdcad.ui.sheet_metal.flow import flat_size_text
+
+        return strings.CHANGE_FLAT.format(name=change.name, size=flat_size_text(flat))
     inch = tab.session.document.units is UnitSystem.IN
     scale, unit = (1 / 16387.064, "in3") if inch else (1 / 1000.0, "cm3")
     parts = []
@@ -4291,12 +4298,22 @@ def change_text(report: RebuildReport, tab: DocumentTab) -> str:
         parts.append(strings.CHANGE_ADDED.format(v=change.added * scale, unit=unit))
     if change.removed > 1e-6:
         parts.append(strings.CHANGE_REMOVED.format(v=change.removed * scale, unit=unit))
+    volume = bool(parts)
     if change.faces:
-        key = "CHANGE_FACES_MORE" if change.faces > 0 else "CHANGE_FACES_LESS"
-        parts.append(getattr(strings, key).format(n=abs(change.faces)))
+        line = strings.CHANGE_FACES_MORE if change.faces > 0 else strings.CHANGE_FACES_LESS
+        n = abs(change.faces)
+        parts.append(line.format(n=n, faces="face" if n == 1 else "faces"))
+    if change.bodies:
+        count = strings.BODY_COUNT.get(
+            change.bodies, strings.BODY_COUNT_MANY.format(count=change.bodies)
+        )
+        parts.append(strings.CHANGE_BODIES.format(count=count))
     if not parts:
         return strings.CHANGE_NONE.format(name=change.name)
-    return strings.CHANGE_LINE.format(name=change.name, what=strings.CHANGE_AND.join(parts))
+    what = strings.CHANGE_AND.join(parts)
+    if not volume:
+        what = strings.CHANGE_PART.format(what=what)
+    return strings.CHANGE_LINE.format(name=change.name, what=what)
 
 
 def announce(label: object) -> None:

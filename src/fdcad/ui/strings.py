@@ -2739,8 +2739,12 @@ RELATION_NAMES.update(
 CHANGE_LINE = "{name} {what}."
 CHANGE_ADDED = "added {v:.3g} {unit}"
 CHANGE_REMOVED = "removed {v:.3g} {unit}"
-CHANGE_FACES_MORE = "{n} more faces"
-CHANGE_FACES_LESS = "{n} fewer faces"
+CHANGE_FACES_MORE = "{n} more {faces}"
+CHANGE_FACES_LESS = "{n} fewer {faces}"
+#: When only the faces or bodies changed: "Split 1 changed the part: 9 more faces, ...".
+CHANGE_PART = "changed the part: {what}"
+CHANGE_BODIES = "now {count}"
+CHANGE_FLAT = "{name}: the flat size is {size}."
 CHANGE_AND = ", "
 CHANGE_NONE = "{name} built; the solid did not change."
 # The feature can fail even though the new inputs are in the document (D2883).
