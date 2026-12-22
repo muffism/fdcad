@@ -77,6 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(
         Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
     )
+    ours = QApplication.instance() is None
     app = QApplication.instance() or QApplication(args)
     assert isinstance(app, QApplication)
     app.setApplicationName("FDCAD")
@@ -226,7 +227,12 @@ def main(argv: list[str] | None = None) -> int:
             QTimer.singleShot(0, app.quit)
 
     QTimer.singleShot(0, finish)
-    return app.exec()
+    code = app.exec()
+    if ours:
+        from fdcad.ui.shut_down import shut_down
+
+        shut_down(app)  # while the app object exists, in order (D2982)
+    return code
 
 
 if __name__ == "__main__":

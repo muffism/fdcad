@@ -45,6 +45,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fdcad.ui.layout_items import item_at, let_go, reading
 from fdcad.ui.property_panel.columns import (
     NARROW_LETTERS,
     UNDER_WORD,
@@ -79,7 +80,7 @@ def _least(item: QLayoutItem) -> int:
 
 
 def _items(layout: QLayout) -> list[QLayoutItem]:
-    found = [layout.itemAt(i) for i in range(layout.count())]
+    found = [item_at(layout, i) for i in range(layout.count())]
     return [item for item in found if item is not None]
 
 
@@ -295,12 +296,12 @@ def _fit_form(layout: QFormLayout, inner: int, room: int) -> None:
     """Rows of a word and a field: the field goes under its word when both do not fit."""
     wrap = False
     for row in range(layout.rowCount()):
-        span = layout.itemAt(row, QFormLayout.ItemRole.SpanningRole)
+        span = item_at(layout, row, QFormLayout.ItemRole.SpanningRole)
         if span is not None:
             _fit_item(span, inner)
             continue
-        label = layout.itemAt(row, QFormLayout.ItemRole.LabelRole)
-        field = layout.itemAt(row, QFormLayout.ItemRole.FieldRole)
+        label = item_at(layout, row, QFormLayout.ItemRole.LabelRole)
+        field = item_at(layout, row, QFormLayout.ItemRole.FieldRole)
         if field is not None:
             _fit_item(field, inner)
         if label is not None:
@@ -317,7 +318,7 @@ def _fit_form(layout: QFormLayout, inner: int, room: int) -> None:
         if over <= 0:
             return
         rows = range(layout.rowCount())
-        fields = [layout.itemAt(row, QFormLayout.ItemRole.FieldRole) for row in rows]
+        fields = [item_at(layout, row, QFormLayout.ItemRole.FieldRole) for row in rows]
         widest = max((_least(field) for field in fields if field is not None), default=0)
         for field in fields:
             if field is not None and _least(field) > widest - over:
@@ -328,7 +329,7 @@ def _fit_grid(layout: QGridLayout, inner: int, room: int) -> None:
     """A grid: first let each cell give way; if that is not enough, make it one column."""
     cells: list[tuple[int, int, int, QLayoutItem]] = []
     for index in range(layout.count()):
-        item = layout.itemAt(index)
+        item = item_at(layout, index)
         if item is None:
             continue
         place: tuple[int, int, int, int] = layout.getItemPosition(index)  # type: ignore[assignment]
@@ -352,6 +353,7 @@ def _fit_grid(layout: QGridLayout, inner: int, room: int) -> None:
     ]
     if any(widget is None and inside is None for widget, inside, _align in held):
         return  # a grid with spacers in its cells is laid out with care: leave it
+    let_go([item for _r, _c, _n, item in cells])  # Qt deletes them with the cells
     for widget, inside, _align in held:
         if widget is not None:
             layout.removeWidget(widget)
@@ -409,7 +411,8 @@ def fit(root: QWidget, limit: int) -> bool:
         layout = root.layout()
         if layout is None:
             return False
-        _fit_layout(layout, limit, root)
+        with reading():
+            _fit_layout(layout, limit, root)
         layout.activate()
     return bool(root.minimumSizeHint().width() <= limit)
 

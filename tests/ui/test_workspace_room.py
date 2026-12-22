@@ -10,6 +10,7 @@ from pytestqt.qtbot import QtBot
 
 from fdcad.core.units import UnitSystem
 from fdcad.ui.command_tabs.ribbon import COLUMN_ROWS, LargeButton, RibbonGroup
+from fdcad.ui.layout_items import item_at, reading, widgets_in
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.session import DocumentSession
 from tests.ui.test_revolve_edge_axis import _folders, window
@@ -48,9 +49,10 @@ def test_no_tab_is_taller_than_its_main_tools(window: MainWindow) -> None:
     for group in tabs.findChildren(RibbonGroup):
         rows: dict[int, int] = {}
         for i in range(group.row.count()):
-            column = group.row.itemAt(i).layout()
-            if column is not None:
-                rows[i] = sum(1 for j in range(column.count()) if column.itemAt(j).widget())
+            with reading():
+                column = item_at(group.row, i).layout()
+                if column is not None:
+                    rows[i] = len(widgets_in(column))
         assert all(n <= COLUMN_ROWS for n in rows.values()), group.caption.text()
     assert limit > 0
 

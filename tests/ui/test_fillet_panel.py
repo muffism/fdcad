@@ -8,6 +8,7 @@ from fdcad.core.document.model import Param
 from fdcad.core.features.base import Fix
 from fdcad.core.features.modify import edges_of
 from fdcad.core.features.preview import PreviewGeometry
+from fdcad.ui.layout_items import widget_at
 from fdcad.ui.main_window.new_feature import phase2_feature
 from fdcad.ui.property_panel.forms.base import REMEMBERED
 from fdcad.ui.property_panel.forms.fillet_form import FilletForm
@@ -163,9 +164,9 @@ def test_pre_check_shows_failed_edges_and_fix_buttons(qtbot: QtBot, panel: Prope
     check = panel.form.check
     assert not check.isHidden()
     assert check.buttons.count() == 2
-    check.buttons.itemAt(1).widget().click()
+    widget_at(check.buttons, 1).click()
     assert panel.form.fields["radius"].edit.text() == "4.5"
-    check.buttons.itemAt(0).widget().click()
+    widget_at(check.buttons, 0).click()
     assert panel.form.items.names() == [names[1]]
     panel.preview_checked(PreviewGeometry(None))
     assert check.isHidden()
@@ -209,7 +210,7 @@ def test_check_box_wraps_long_text_and_keeps_panel_width(qtbot: QtBot) -> None:
     )
     box.show()
     assert "​" in box.label.text()
-    button = box.buttons.itemAt(0).widget()
+    button = widget_at(box.buttons, 0)
     assert box.minimumSizeHint().width() < 240
     assert button.toolTip().startswith("Fillet the rest and skip four")
     assert button.fontMetrics().horizontalAdvance(button.text()) <= button.width()

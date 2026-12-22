@@ -28,6 +28,21 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             item.add_marker(skip)
 
 
+def pytest_unconfigure() -> None:
+    """Take down what the tests left the way the app does when it closes (D2982).
+
+    A test may drop a window without closing it. PySide would delete those at exit in
+    the order of their addresses, which could end a run that passed with a crash."""
+    import sys
+
+    widgets = sys.modules.get("PySide6.QtWidgets")
+    app = widgets.QApplication.instance() if widgets is not None else None
+    if app is not None:
+        from fdcad.ui.shut_down import shut_down
+
+        shut_down(app)
+
+
 #: The ``app_version`` the sample parts and test fixtures were saved with (D556).
 FIXTURE_APP_VERSION = "0.1.0"
 

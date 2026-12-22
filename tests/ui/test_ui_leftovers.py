@@ -20,6 +20,7 @@ from fdcad.core.features.modify import edges_of
 from fdcad.ui import strings_phase3 as text
 from fdcad.ui.body_tools import flow
 from fdcad.ui.body_tools.forms import FORMS
+from fdcad.ui.layout_items import widget_at
 from fdcad.ui.main_window.window import MainWindow
 from fdcad.ui.property_panel.groups import Group, Note, show_if_filled
 from tests.ui.panel_checks import blank_rows, is_raw, raw_labels
@@ -207,9 +208,9 @@ def _word_widths(*forms: QFormLayout) -> set[int]:
     found = set()
     for layout in forms:
         for row in range(layout.rowCount()):
-            item = layout.itemAt(row, QFormLayout.ItemRole.LabelRole)
-            assert item is not None
-            found.add(item.widget().width())
+            word = widget_at(layout, row, QFormLayout.ItemRole.LabelRole)
+            assert word is not None
+            found.add(word.width())
     return found
 
 

@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QLabel
 
 from fdcad.samples.make import SAMPLE_DIR
 from fdcad.ui import accessibility
+from fdcad.ui.layout_items import widget_at
 from fdcad.ui.main_window.window import MainWindow
 from tests.ui.sweep_support import open_part, pump
 from tests.ui.test_panel_widths import _folders, _too_wide, window  # noqa: F401
@@ -61,7 +62,7 @@ def test_named_values(window: MainWindow, sample: str, kind: str, names: dict[st
             for key, name in names.items():
                 field = fields[key]
                 row = field.parentWidget()
-                lead = row.layout().itemAt(0).widget()
+                lead = widget_at(row.layout(), 0)
                 assert isinstance(lead, QLabel) and lead.text() == name
                 assert lead.isVisible() and lead.buddy() is field.edit
                 assert row.findChild(QLabel, "field_icon") is None

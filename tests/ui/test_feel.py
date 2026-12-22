@@ -16,6 +16,7 @@ from fdcad.core.document.model import Document
 from fdcad.core.features.base import Fix
 from fdcad.core.features.preview import PreviewGeometry
 from fdcad.ui import strings
+from fdcad.ui.layout_items import widget_at
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.property_panel.groups import Group
 from fdcad.ui.property_panel.panel import PropertyPanel
@@ -73,7 +74,7 @@ def test_a_failed_fillet_says_so_under_ok(qtbot: QtBot, window: MainWindow) -> N
     assert _in_view(panel, panel.failure)
     assert panel.failure.y() < panel.groups_scroll.y()
     for i in range(panel.failure.buttons.count()):
-        button = panel.failure.buttons.itemAt(i).widget()
+        button = widget_at(panel.failure.buttons, i)
         assert button is not None and _in_view(panel, button)
     assert window.preview is not None and window.preview.data is None
     panel.reject()
@@ -130,7 +131,7 @@ def test_a_fix_fills_in_the_value_of_a_panel_without_a_form(
     fixes = [fix, Fix("Other", "add_refs")]
     panel.preview_checked(PreviewGeometry(None, error="It failed.", fixes=fixes))
     assert panel.failure.buttons.count() == 1
-    panel.failure.buttons.itemAt(0).widget().click()
+    widget_at(panel.failure.buttons, 0).click()
     assert panel.values["depth"].edit.text() == "4"
     panel.reject()
     _settled(qtbot, tab)

@@ -13,6 +13,7 @@ from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QComboBox, QFormLayout, QGridLayout, QTabBar, QWidget
 
 from fdcad.samples.make import SAMPLE_DIR
+from fdcad.ui.layout_items import widget_at
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.property_panel import columns
 from fdcad.ui.property_panel.elide import is_cut
@@ -207,7 +208,7 @@ def test_drop_downs_under_long_words_fill_their_group(window: MainWindow) -> Non
             form = window.panel.form
             values = [form.fields[key] for key in ("scale_start", "scale_end", "show_section")]
             for field in (form.profile_type, form.profile, *values):
-                label = field.parentWidget().layout().itemAt(0).widget()
+                label = widget_at(field.parentWidget().layout(), 0)
                 if field.isVisible() and _left(window, field) > _left(window, label):
                     widths.append(label.width())
             assert columns.column_width(root) == max(widths)
