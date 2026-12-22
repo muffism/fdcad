@@ -82,6 +82,12 @@ class LabelView(QWidget):
         return QPoint(10, 20 + 30 * names.index(param)) if param in names else None
 
 
+@pytest.fixture(autouse=True)
+def _nothing_remembered(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without the fillet settings another test file accepted in this process."""
+    monkeypatch.setattr("fdcad.ui.property_panel.forms.base.REMEMBERED", {})
+
+
 def _new(doc: Any, ftype: str) -> Feature:
     if ftype in BODY_FORMS:
         return new_feature(doc, ftype, {})
