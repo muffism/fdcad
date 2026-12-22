@@ -237,6 +237,14 @@ def plane_of_feature(tab: DocumentTab, feature: Feature) -> SketchPlane | None:
     return None
 
 
+def upside_down(plane: SketchPlane) -> bool:
+    """True when the sketch Y axis points down the part, as on its back and left faces
+    (D74): the editor then shows the sketch half turned, so the part stays the right way
+    up (D2934). Planes near level keep their Top and Bottom look."""
+    (nx, _ny, nz), (xx, _xy, xz) = plane.normal, plane.x_dir
+    return nz * xx - nx * xz < -0.5  # the model Y part of normal x X
+
+
 class SketchMode:
     """Owns the Sketch command tab and the open sketch of the active document."""
 
@@ -692,6 +700,7 @@ class SketchMode:
         w.command_tabs.setCurrentWidget(self.toolbar)
         w.undo_group.setActiveStack(None)  # type: ignore[arg-type]  # Qt allows no stack
         plane = self.plane = plane or plane_of_feature(tab, feature)
+        canvas.turned = plane is not None and upside_down(plane)
         # The 3D view turns to face the sketch (animated, W1.3), then the sketch
         # editor takes its place (D72).
         turn = getattr(tab.viewport, "animate_normal_to", None)
