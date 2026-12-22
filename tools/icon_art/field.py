@@ -24,19 +24,15 @@ def draw(pen: Commands, name: str) -> None:
         if name == "depth":
             pen.rect(MINT, 3, 37, 42, 6)
     elif name == "point":
-        pen.line(INDIGO, "M24 5V42 M5 23H43", 5)
-        pen.dot(MINT, 24, 23, 11)
+        pen.stroke(INDIGO, "M24 4V13M24 33V42M5 23H14M34 23H43", 4)
+        pen.rect(MINT, 19, 18, 10, 10, 1)
     elif name == "segment":
-        pen.line(BLUE, "M8 38L39 8", 7)
-        pen.dot(INDIGO, 8, 38, 7)
-        pen.dot(MINT, 39, 8, 7)
+        pen.stroke(BLUE, "M8 38L39 8", 5)
+        pen.rect(INDIGO, 3, 33, 10, 10, 1)
+        pen.rect(MINT, 34, 3, 10, 10, 1)
     elif name == "regions":
-        pen.rect(BLUE, 3, 8, 29, 30, 5)
-        pen.dot(VIOLET, 32, 19, 13)
-        pen.i.path(
-            "M32 8V32A13 13 0 0 1 25 8Z",
-            pen.i.grad(pen.style.M[MINT][1:4], (19, 8), (32, 30)),
-        )
+        pen.stroke(VIOLET, "M4 7H31V30H4ZM17 17H44V40H17Z", 3)
+        pen.face(MINT, "M17 17H31V30H17Z", "14")
     elif name in ("expression", "value"):
         pen.line(INDIGO, "M4 18H16 M4 29H16", 5)
         pen.line(

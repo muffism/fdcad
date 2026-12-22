@@ -383,32 +383,6 @@ def pattern() -> Icon:
     return i
 
 
-def sweep() -> Icon:
-    """Draw a swept profile."""
-    i = Icon()
-    i.shadow(24, 43, 18, 3.8)
-    g = C["gold"]
-    d = "M9.5 37 C9.5 15 34 34 36.5 12"
-    for c, w, dx, o in (
-        (g[5], 16, 0, 1),
-        (g[4], 14, 0, 1),
-        (g[3], 12, -0.7, 1),
-        (g[2], 9.4, -1.3, 1),
-        (g[1], 6, -2, 1),
-        ("#FFFFFF", 2.2, -2.6, 0.95),
-        (g[1], 1.4, 4.9, 0.75),
-    ):
-        i.elements.append(
-            f'<path d="{d}" transform="translate({dx} {dx * 0.8:.2f})" fill="none" '
-            f'stroke="{c}" stroke-width="{w}" stroke-linecap="round" opacity="{o}"/>'
-        )
-    q = C["green"]
-    i.ell(36.5, 11, 8.3, 5.4, q[4], q[5], 1)
-    i.ell(36.5, 10, 8.3, 5.4, i.grad([q[0], q[1], q[2], q[3]], (28, 5), (45, 16)), q[5], 0.95)
-    i.ell(34, 8.4, 4, 1.9, "#FFFFFF", o=0.7)
-    return i
-
-
 def mirror() -> Icon:
     """Reflect a profile across a reference plane."""
     i = Icon()

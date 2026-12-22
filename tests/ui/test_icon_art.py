@@ -15,6 +15,9 @@ def test_redraw(style: str) -> None:
 
     names = {
         "feature.lofted_cut",
+        "feature.face_seats",
+        "feature.sweep",
+        "tree.material",
         "feature.extrude",
         "feature.edge_flange",
         "file.close_all",

@@ -35,10 +35,11 @@ def draw(pen: Commands, name: str) -> None:
         pen.cube(BLUE, 24, 23, 0.78)
         pen.shape(MINT, 4, 15, 24, 3, 44, 15, 24, 26)
     elif name == "fit_calibration":
-        pen.rect(BLUE, 2, 10, 44, 27, 5)
-        for x, r in [(9, 4), (21, 6), (36, 8)]:
-            pen.dot(INDIGO, x, 22, r)
-            pen.dot(MINT, x, 23, r - 2)
+        pen.face(BLUE, "M3 13H45V36H3Z", "02")
+        pen.face(BLUE, "M3 36H45V42H3Z", "35")
+        for x, r in [(10, 4), (24, 5), (38, 6)]:
+            pen.style.tube(pen.i, MINT, x, 8, 4, 2.5, 10)
+            pen.i.ell(x, 29, r, r * 0.64, pen.style.M[INDIGO][5])
     elif name == "fix_overhangs":
         pen.shape(BLUE, 5, 43, 5, 5, 44, 5, 44, 16, 17, 16, 17, 43)
         pen.shape(MINT, 17, 16, 38, 16, 17, 37)

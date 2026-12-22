@@ -173,8 +173,10 @@ class Sketch(SketchView):
         self.head(38, 36, 0, AMBER, 6)
         self.start("circular_pattern")
         self.ring(24, 24, 15, INDIGO, 3)
-        self.dot(24, 9, 7, BLUE)
-        self.points([11, 32, 37, 32], 7, MINT)
+        for angle in range(0, 360, 120):
+            self.i.elements.append(f'<g transform="rotate({angle} 24 24)">')
+            self.face(MINT if angle else BLUE, "M17 3H31V8H23V15H17Z", "14")
+            self.i.elements.append("</g>")
         self.dot(24, 24, 3)
         for n in ["convert", "close_to_model", "intersection_curves", "silhouette"]:
             self.start(n)

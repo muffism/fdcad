@@ -143,9 +143,10 @@ class SketchView(Group):
 
     def graph(self) -> None:
         """Connect graph nodes."""
-        self.line("M10 8L33 23L10 38", INDIGO, 4)
-        self.points([10, 8, 10, 38], 6, BLUE)
-        self.dot(35, 23, 8, MINT)
+        self.stroke(INDIGO, "M13 10H22V36H13M22 23H34", 4)
+        self.box(3, 4, 13, 12, BLUE, 1)
+        self.box(3, 30, 13, 12, BLUE, 1)
+        self.box(30, 16, 15, 14, MINT, 1)
 
     def frame(self, c: str = INDIGO) -> None:
         """Mark the four corners of a view."""

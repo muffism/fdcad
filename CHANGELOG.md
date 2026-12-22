@@ -721,7 +721,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Changed
 
-- Professional, Kiddo and Classic have clearer feature, sketch, file and view icons at small sizes. Filter and selection commands have their own marks for planes and sketches (D2908).
+- Professional, Kiddo and Classic have clearer feature, sketch, file, view, print and tree icons at small sizes. Filter and selection commands have their own marks for planes and sketches (D2908).
 - Professional and Kiddo use a thin grey cross to close a tab (D2908).
 - Welcome puts the first sketch steps together, whether a part is open or not. Close Welcome dismisses the tour without creating a part (D2904).
 - When Recent Parts is empty, you can open a sample or start a lesson right on the start page (D2903).

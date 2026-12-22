@@ -95,15 +95,6 @@ def render(icons: dict[str, Base]) -> None:
         ):
             glass(i, q, "purple", 0.27)
 
-    @own("feature.drain_holes")
-    def feature_drain_holes(i: Icon) -> None:
-        solid(i, "blue", 13.2, 13.2, -15, 0, 22, 16.5)
-        pocket(i, "steel", 10.2, 11, 22, 16.4)
-        r = C["red"]
-        Base.ell(i, 11.5, 31.5, 4.4, 5.4, i.grad([r[4], r[2]], (8, 26), (16, 37)), r[5], 1)
-        Base.ell(i, 12.6, 32.2, 2.8, 3.9, "#3A0500")
-        commands.mark("drop", 36.5, 35.5, 0.5, "glass")
-
     @own("tools.material")
     def tools_material(i: Icon) -> None:
         solid(i, "gold", 13.7, 13.7, -15, 0, 24, 17.5)
@@ -340,33 +331,6 @@ def render(icons: dict[str, Base]) -> None:
             ],
             cy=25,
             t=2.4,
-        )
-
-    @own("feature.jog")
-    def feature_jog(i: Icon) -> None:
-        bent(
-            i,
-            [
-                ("blue", [(-15, 13), (-4, 13)]),
-                ("gold", [(-4, 13), (3, 0)]),
-                ("blue", [(3, 0), (14, 0)]),
-            ],
-            cy=26,
-        )
-
-    @own("feature.bend")
-    def feature_bend(i: Icon) -> None:
-        bent(
-            i,
-            [
-                ("blue", [(-14, 12), (-3, 12)]),
-                ("gold", arc(-3, 2, 10, 90, 0)),
-                ("blue", [(7, 2), (7, -9)]),
-            ],
-            b=8,
-            cx=25,
-            cy=26,
-            t=7,
         )
 
     @own("feature.fold")

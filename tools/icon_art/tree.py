@@ -1,6 +1,6 @@
 """Tree drawings."""
 
-from .group import AMBER, BLUE, CORAL, INDIGO, MINT, SLATE, VIOLET
+from .group import AMBER, BLUE, CORAL, INDIGO, MINT, SLATE
 from .sketch_view import SketchView
 
 
@@ -28,11 +28,10 @@ class Tree(SketchView):
         self.line("M12 30L18 16H36L30 30Z", BLUE, 4)
         self.dot(12, 30, 4)
         self.start("material")
-        self.dot(24, 23, 19, VIOLET)
-        self.i.path(
-            "M5 23C14 10 31 36 43 21A19 19 0 0 1 5 23",
-            self.i.grad(self.style.M[MINT][:4], (9, 19), (28, 42)),
-        )
+        self.face(BLUE, "M3 15L21 5H45L27 15Z", "01")
+        self.face(BLUE, "M27 15L45 5V32L27 42Z", "35")
+        self.face(BLUE, "M3 15H27V42H3Z", "12")
+        self.stroke(BLUE, "M5 25L13 17M5 35L23 17M10 40L25 25M20 40L25 35", 3, 5)
         self.start("find")
         self.lens()
         self.line("M13 15H27M13 23H22", INDIGO, 3.5)
@@ -46,9 +45,9 @@ class Tree(SketchView):
         self.start("graph")
         self.graph()
         self.start("graph_body")
-        self.cube(BLUE, 9, 20, 22, 13)
-        self.line("M19 20L36 9", VIOLET)
-        self.dot(36, 9, 7, MINT)
+        self.stroke(INDIGO, "M12 10H31V24", 4)
+        self.box(3, 4, 14, 12, BLUE, 1)
+        self.cube(MINT, 9, 30, 24, 12)
         self.start("rollback")
         self.box(4, 17, 39, 12)
         self.head(24, 9, 90, AMBER, 6)

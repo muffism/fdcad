@@ -204,31 +204,6 @@ def edge(rnd: bool) -> Icon:
     return i
 
 
-def sweep() -> Icon:
-    """Draw a swept profile."""
-    i = Icon()
-    glow(i, 24, 42, 20, 5)
-    m = M["mint"]
-    d = "M10 36.5 C10 14 33 34 36.5 12.5"
-    for c, w, dx in (
-        (m[5], 15, 0.6),
-        (m[4], 14, 0),
-        (m[3], 12.4, -0.6),
-        (m[2], 9, -1.4),
-        (m[1], 5, -2.1),
-    ):
-        i.elements.append(
-            f'<path d="{d}" transform="translate({dx} {dx * 0.8:.2f})" fill="none" '
-            f'stroke="{c}" stroke-width="{w}" stroke-linecap="round"'
-            + (' opacity="0.55"' if w < 10 else "")
-            + "/>"
-        )
-    a = M["amber"]
-    i.ell(36.5, 11.4, 8.4, 5.6, a[4])
-    i.ell(36.5, 10, 8.4, 5.6, i.grad([a[0], a[1], a[2]], (28, 5), (45, 15)))
-    return i
-
-
 def pattern() -> Icon:
     """Draw a linear pattern."""
     i = Icon()

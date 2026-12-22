@@ -13,7 +13,7 @@ def draw(pen: Commands, name: str) -> None:
         elif name == "edge":
             pen.line(AMBER, "M5 15L24 26L43 15", 6)
         else:
-            pen.dot(AMBER, 24, 26, 8)
+            pen.rect(AMBER, 19, 21, 10, 10, 1)
     elif name in ("similar", "all"):
         pen.grid([MINT, MINT, MINT, MINT] if name == "all" else [MINT, INDIGO, INDIGO, MINT])
     elif name == "invert":

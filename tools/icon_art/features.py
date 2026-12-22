@@ -244,31 +244,36 @@ class Features(Group):
             if y == 9:
                 self.arr(40, 21, 3)
         self.start("dome")
-        self.cyl(BLUE, 31, 6, 20)
-        self.path("M5 31 C5 -3 43 -3 43 31 C43 41 5 41 5 31", MINT, "01234")
+        self.plate(BLUE, 28, 5, 12.5)
+        self.path("M7 28C10 12 38 12 41 28A17 8 0 0 1 7 28Z", MINT, "00145")
+        self.stroke(MINT, "M7 28A17 8 0 0 0 41 28", 2, 5)
+        self.arr(24, 20, 2)
         self.start("wrap")
         self.cyl()
         self.path("M8 15 C9 23 37 25 40 14 V28 C37 39 9 37 8 29Z", AMBER, "1234")
         self.style.poly(self.i, [(16, 16), (30, 24), (16, 32)], VIOLET)
-        for n in [
-            "ring_groove",
-            "oring_groove",
-            "cosmetic_thread",
-            "modeled_thread",
-        ]:
-            self.start(n)
-            self.cyl(BLUE, 10, 27, 14)
-            if "groove" in n:
-                self.band(17, CORAL, 10, 14)
-                if n.startswith("o"):
-                    self.band(18, AMBER, 8, 18)
-            else:
-                for y in range(14, 36, 7):
-                    if n.startswith("m"):
-                        self.path(f"M8 {y} Q21 {y + 9} 40 {y + 3}", MINT, "124", 5)
-                    else:
-                        for x in [13, 22, 31]:
-                            self.i.line([(x, y + 2), (x + 4, y + 3)], self.style.M[AMBER][1], 3)
+        self._shafts()
+
+    def _shafts(self) -> None:
+        """Show the cut depth at the shoulder and the pitch along the shaft."""
+        self.start("ring_groove")
+        self.cyl(BLUE, 27, 11, 15)
+        self.cyl(CORAL, 17, 10, 11)
+        self.cyl(BLUE, 10, 9, 15)
+        self.start("oring_groove")
+        self.plate(BLUE, 19, 12, 12)
+        self.i.ell(24, 19, 15, 8, self.grad(CORAL, "54"))
+        self.i.ell(24, 20, 14, 7, self.grad(CORAL, "32"))
+        self.i.ell(24, 19, 9, 4.5, self.grad(BLUE, "12"))
+        self.start("cosmetic_thread")
+        self.cyl(BLUE, 10, 27, 14)
+        for y in (12, 20, 28):
+            self.stroke(AMBER, f"M11 {y}q1 3 6 5m5 2l6 1m5 0l4 -2", 2.8)
+        self.start("modeled_thread")
+        self.cyl(BLUE, 9, 29, 13)
+        for y in (32, 23, 14):
+            self.face(MINT, f"M11 {y}l-4 3v2c4 6 32 0 34 -9v-2l-4 -3c-3 7 -22 12 -26 9Z", "35")
+            self.face(MINT, f"M11 {y}l-4 3c4 6 32 0 34 -9l-4 -3c-3 7 -22 12 -26 9Z", "02")
 
     def _patterns(self) -> None:
         self.start("shaft_shape")
@@ -307,8 +312,8 @@ class Features(Group):
                 else:
                     self.right(24, 13, 45)
         self.start("primitive")
-        self.cube(17, 26, BLUE, 9)
-        self.dot(33, 15, 12, MINT)
+        self.cyl(MINT, 10, 22, 11, 34)
+        self.style.solid(self.i, BLUE, 9, 9, -18, 0, 18, 17, 1)
         self.start("circular_pattern")
         for j, (px, py) in enumerate(self.regular(24, 23, 16, 5, -1.57)):
             self.cyl(AMBER if not j else BLUE, py - 2, 7, 7, px)
@@ -375,9 +380,9 @@ class Features(Group):
         self.rod("M8 40 L38 6", VIOLET, 5)
         self.dot(23, 23, 5, AMBER)
         self.start("ref_point")
-        for d in ["M6 34 L42 14", "M6 14 L42 34"]:
-            self.rod(d, BLUE, 4)
-        self.dot(24, 24, 9, AMBER)
+        self.stroke(BLUE, "M5 35L43 13M5 13L43 35", 3)
+        self.i.ell(24, 24, 10, 10, "none", self.style.M[INDIGO][3], 3)
+        self.face(AMBER, "M20 20H28V28H20Z")
 
     def _bodies(self) -> None:
         self.start("coord_system")
@@ -387,32 +392,42 @@ class Features(Group):
             self.path(f"M11 {y} C11 {y - 7} 43 {y - 3} 37 {y + 4}", INDIGO, "345", 4.5)
             self.rod(f"M37 {y + 4} C33 {y + 9} 11 {y + 6} 11 {y + 12}", MINT, 5)
         self.start("transition_spiral")
-        self.rod("M4 39 C46 39 50 4 31 5 C17 5 17 23 29 20", VIOLET, 6)
-        self.dot(29, 20, 5, AMBER)
+        self.stroke(BLUE, "M4 38H17", 4)
+        self.stroke(VIOLET, "M17 38C35 38 43 31 43 18C43 5 23 3 23 16Q23 23 30 21", 4)
+        self.face(AMBER, "M13 34H21V42H13Z")
         self.start("projected_curve")
         self.plate(BLUE, 27, 5)
         self.rod("M11 28 Q19 17 24 26 T38 26", VIOLET, 3)
         self.rod("M9 10 Q18 1 24 9 T39 9", MINT, 4)
         self.arr(23, 10, 24)
         self.start("composite_curve")
-        self.rod("M5 38 L21 22", BLUE, 7)
-        self.rod("M21 22 Q38 25 41 6", MINT, 7)
-        self.dot(21, 22, 6)
+        self.stroke(BLUE, "M4 38L19 23", 5)
+        self.stroke(MINT, "M19 23C31 11 34 27 44 7", 5)
+        self.face(AMBER, "M14 18H24V28H14Z")
         self.start("point_curve")
-        self.rod("M6 34 C9 1 37 48 42 9", BLUE, 5)
-        for x, y in [(6, 34), (24, 23), (42, 9)]:
-            self.dot(x, y, 5)
+        self.stroke(VIOLET, "M6 35C6 17 15 9 24 20S42 23 42 8", 4)
+        for x, y in ((6, 35), (24, 20), (42, 8)):
+            self.face(AMBER, f"M{x - 4} {y - 4}h8v8h-8Z")
         self.start("sketch3d")
         self.plate(BLUE, 28, 3)
         self.facet(VIOLET, "12", (4, 28), (24, 17), (24, 2), (4, 12), o=0.83)
         self.rod("M9 18 L24 11 L24 27 L40 29", AMBER, 4)
         self.start("contour")
-        for j in range(4):
-            self.cyl([INDIGO, BLUE, MINT, AMBER][j], 34 - 9 * j, 3, 19 - 3 * j)
+        # Translate the same profile along the length of the part.
+        self.face(BLUE, "M3 16C16 16 14 31 25 31L45 19C34 19 36 4 23 4Z", "02")
+        self.face(BLUE, "M3 16C16 16 14 31 25 31V43H3Z", "24")
+        self.face(BLUE, "M25 31L45 19V31L25 43Z", "45")
+        for x, y in [(8, 13), (13, 10), (18, 7)]:
+            self.stroke(AMBER, f"M{x} {y}c13 0 11 15 22 15v12", 2.6)
         self.start("pipe")
-        self.rod("M10 36 Q9 10 37 11", BLUE, 16)
-        self.i.ell(10, 36, 8, 6, self.style.M[MINT][1])
-        self.bore(10, 36, 6, INDIGO)
+        self.face(BLUE, "M5 38V27A22 22 0 0 1 27 5H43V21H27A6 6 0 0 0 21 27V38Z", "024")
+        self.stroke(BLUE, "M10 36V27A17 17 0 0 1 27 10H41", 3, 0)
+        self.i.ell(13, 38, 8, 5, self.grad(MINT, "13"))
+        self.bore(13, 38, 6, INDIGO)
+        self.start("sweep")
+        self.face(MINT, "M3 13C23 13 12 31 32 31L44 24C24 24 35 6 15 6Z", "02")
+        self.face(MINT, "M3 13C23 13 12 31 32 31V43C12 43 23 25 3 25Z", "24")
+        self.face(AMBER, "M32 31L44 24V36L32 43Z", "13")
         for n in [
             "combine",
             "intersect",
@@ -433,9 +448,12 @@ class Features(Group):
                 self.cube(16, 19, BLUE, 9)
                 self.cube(31, 27, MINT, 9)
             elif n == "intersect":
-                for x in (16, 32):
-                    self.i.ell(x, 23, 15, 17, self.grad(BLUE, "123"), o=0.77)
-                self.path("M24 8 Q39 23 24 38 Q9 23 24 8", AMBER)
+                # Two perpendicular bars. The common volume has the same projection.
+                for a, b, c in [(18, 7, BLUE), (7, 18, INDIGO)]:
+                    self.i.elements.append('<g opacity=".72">')
+                    self.style.solid(self.i, c, a, b, -14, 0, 24, 17, 0.7)
+                    self.i.elements.append("</g>")
+                self.style.solid(self.i, AMBER, 7, 7, -14, 0, 24, 17, 0.7)
             elif n == "linked_copy":
                 self.cube(11, 30)
                 self.cube(37, 14, MINT)
@@ -507,7 +525,12 @@ class Features(Group):
         self.stroke(AMBER, "M4 31L21 21", 4)
         self.stroke(VIOLET, "M14 35L19 32M26 28L30 26", 3)
         self.start("bend")
-        self.strip([(5, 41), (5, 29), (9, 20), (16, 16), (32, 16)], [BLUE, MINT, MINT, BLUE])
+        self.face(BLUE, "M3 42V27A18 18 0 0 1 21 9H36V19H21A8 8 0 0 0 13 27V42Z", "24")
+        self.face(BLUE, "M13 42V27A8 8 0 0 1 21 19H22V37Z", "45")
+        self.face(BLUE, "M21 9L30 4H45L36 9Z", "01")
+        self.face(BLUE, "M36 9L45 4V14L36 19Z", "45")
+        self.face(AMBER, "M3 27A18 18 0 0 1 21 9L30 4A18 18 0 0 0 12 22Z", "01")
+        self.face(AMBER, "M3 27A18 18 0 0 1 21 9V19A8 8 0 0 0 13 27Z", "13")
 
     def _sheets(self) -> None:
         self.start("hem")
@@ -518,7 +541,11 @@ class Features(Group):
             -13,
         )
         self.start("jog")
-        self.strip([(3, 40), (14, 40), (23, 18), (34, 18)], [BLUE, MINT, BLUE], 12, -9)
+        self.face(BLUE, "M3 13L14 6H25L14 13Z", "02")
+        self.face(MINT, "M14 13L25 6L35 28L24 35Z", "13")
+        self.face(BLUE, "M24 35L35 28H45L34 35Z", "02")
+        self.face(BLUE, "M3 13H14L24 35H34V41H20L10 19H3Z", "35")
+        self.face(BLUE, "M34 35L45 28V34L34 41Z", "45")
         self.start("closed_corner")
         self.facet(BLUE, "23", (4, 15), (24, 4), (24, 32), (4, 44))
         self.facet(BLUE, "45", (24, 4), (44, 15), (44, 44), (24, 32))
@@ -627,10 +654,9 @@ class Features(Group):
         for x, y in [(24, 16), (8, 26), (40, 26), (24, 36)]:
             self.cyl(AMBER, y, 4, 7, x)
         self.start("drain_holes")
-        self.angle(BLUE)
-        for x in (14, 28):
-            self.bore(x, 36, 6)
-        self.arr(34, 6, 29, CORAL)
+        self.face(BLUE, "M3 6H11V24H37V6H45V32H3Z", "24")
+        self.face(CORAL, "M19 24H29V32H19Z", "35")
+        self.arr(24, 14, 44)
         self.start("mounting_boss")
         self.plate()
         for x in [5, 43]:
@@ -644,11 +670,21 @@ class Features(Group):
         for rib in ("M7 13L13 19V42L5 37Z", "M21 18L28 23V44H20Z", "M40 13L43 37L35 42V19Z"):
             self.face(MINT, rib, "14")
         self.start("hose_fitting")
-        self.cyl(BLUE, 32, 7, 15)
-        for y in [24, 15, 6]:
-            self.path(f"M16 {y} L11 {y + 10} q13 7 26 0 l-5 -10Z", MINT, "124")
-            self.style.tube(self.i, MINT, 24, y, 8, 3.6, 1)
-        self.bore(24, 6, 5, INDIGO)
+        # Across flats at the base, then the shoulders and the open end of the barb.
+        self.face(BLUE, "M3 14L10 6H19L25 15V33L19 42H10L3 34Z", "13")
+        self.face(BLUE, "M3 14H14L19 6H10Z", "01")
+        self.face(BLUE, "M3 34H14L19 42H10Z", "45")
+        self.face(BLUE, "M14 14L19 6L25 15V33L19 42L14 34Z", "35")
+        self.i.path(
+            "M19 16H42V32H19C14 32 14 16 19 16Z", self.grad(MINT, "1035", (19, 16), (19, 32))
+        )
+        for x in (23, 33):
+            self.i.path(
+                f"M{x} 12l9 4v16l-9 4c-6 0-6-24 0-24Z", self.grad(MINT, "1035", (x, 12), (x, 36))
+            )
+        self.i.ell(42, 24, 4, 8, self.grad(MINT, "14"))
+        self.i.ell(42, 24, 2.5, 5.5, self.grad(INDIGO, "54"))
+        self.i.ell(42.5, 24, 1.6, 4, "#233A91")
         self.start("knurl")
         self.cyl(INDIGO, 10, 27, 15)
         for y in [13, 21, 29]:
@@ -716,11 +752,12 @@ class Features(Group):
         self.rod("M19 17 V33 H33 V28", INDIGO, 6)
         self.dot(33, 28, 5, AMBER)
         self.start("face_seats")
-        self.cyl(BLUE, 19, 16, 19)
-        for x, y in [(13, 18), (24, 23), (35, 18)]:
-            self.bore(x, y, 6)
-        for x, y in [(13, 8), (24, 13), (35, 8)]:
-            self.dot(x, y, 4, AMBER)
+        self.face(BLUE, "M3 33A21 21 0 0 1 45 33V40A21 21 0 0 0 3 40Z", "02")
+        self.face(BLUE, "M3 40A21 21 0 0 1 45 40H37A13 13 0 0 0 11 40Z", "24")
+        for angle in (-35, 0, 35):
+            self.i.elements.append(f'<g transform="rotate({angle} 24 36)">')
+            self.style.tube(self.i, MINT, 24, 6, 5, 2.5, 10)
+            self.i.elements.append("</g>")
         self.start("stone_setting")
         self.cyl(BLUE, 33, 5, 16)
         self.facet(VIOLET, "13", (7, 16), (15, 6), (33, 6), (41, 16), (24, 34))
@@ -755,13 +792,17 @@ class Features(Group):
         self.bar(10, 26, 23, 10, CORAL)
         self.bar(14, 9, 15, 22, VIOLET)
         self.start("surface_push")
-        self.bar(2, 27, 39, 15, BLUE)
-        self.i.ell(23, 26, 13, 7, self.grad(CORAL, "54"))
-        self.dot(23, 16, 11, AMBER)
+        self.face(BLUE, "M3 22L10 16H45V35L38 41H3Z", "02")
+        self.face(BLUE, "M38 22L45 16V35L38 41Z", "45")
+        self.face(INDIGO, "M10 22L17 16C19 28 35 28 37 16L30 22C28 34 12 34 10 22Z", "53")
+        self.face(BLUE, "M3 22H10C12 34 28 34 30 22H38V41H3Z", "24")
+        self.stroke(INDIGO, "M10 22C12 34 28 34 30 22", 3)
+        self.arr(23, 3, 23)
         self.start("deform_point")
-        self.plate(BLUE, 27, 5)
-        self.path("M4 27 Q21 25 24 7 Q28 25 44 27 L24 38Z", MINT)
-        self.dot(24, 7, 5)
+        self.plate(BLUE, 29, 5, 12)
+        self.face(INDIGO, "M4 29C15 29 18 26 24 17C30 26 33 29 44 29L24 40Z", "14")
+        self.stroke(INDIGO, "M24 17Q24 34 35 34", 2, 1)
+        self.arr(24, 18, 2)
         self.start("deform_curve")
         self.path("M4 25 Q24 -7 44 25 V39 Q24 16 4 39Z", BLUE)
         self.rod("M4 25 Q24 -7 44 25", MINT, 6)
@@ -791,7 +832,7 @@ class Features(Group):
                 self.facet(VIOLET, "01", (10, 33), (31, 10), (29, 43))
             self.arr(10, 3, 23, MINT)
         self.start("sensor")
-        self.path("M4 34 A20 20 0 0 1 44 34Z", BLUE)
-        self.path("M10 34 A14 14 0 0 1 38 34Z", INDIGO)
-        self.rod("M24 32 L38 10", AMBER, 5)
-        self.dot(24, 32, 6)
+        self.stroke(BLUE, "M5 34A19 19 0 0 1 24 15", 6)
+        self.stroke(CORAL, "M30 16A19 19 0 0 1 43 34", 6)
+        self.face(AMBER, "M20 33L34 8L28 36Z", "24")
+        self.i.ell(24, 34, 4, 4, self.grad(BLUE, "25"))

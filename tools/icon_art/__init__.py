@@ -85,7 +85,6 @@ def draw(style: str, names: set[str] | None = None) -> dict[str, str]:
             "feature.extruded_cut": solids.cut(),
             "feature.fillet": solids.edge(True),
             "feature.chamfer": solids.edge(False),
-            "feature.sweep": solids.sweep(),
             "feature.linear_pattern": solids.pattern(),
             "feature.mirror": solids.mirror(),
             "tree.plane": solids.plane(),
