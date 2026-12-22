@@ -951,6 +951,7 @@ class SketchCanvas(QWidget):
                 self.changed()
                 self.edit.skip_next = False  # Tab skips one click's relations (TR231)
             self._tool_note()
+            self.tool_values_changed.emit()  # the panel's prompt names the next click
             if self.tool.finished:
                 self._end_finished_tool()
                 return
@@ -1704,6 +1705,7 @@ class SketchCanvas(QWidget):
         if self.tool.click(self._snap_at(pos)):
             self.changed()
             self.edit.skip_next = False
+        self.tool_values_changed.emit()
         self.snap = self.tool.cursor
         self.values.auto_open()
         self.update()
@@ -1929,6 +1931,8 @@ class SketchCanvas(QWidget):
             elif self.tool is not None:
                 if self._cancel_tool():
                     self.set_tool(None)
+                else:
+                    self.tool_values_changed.emit()  # back to the first prompt
             elif self.dimension_mode:
                 if self.dim_picks:
                     self._drop_copy(self.dim_picks.pop())  # Esc drops the last pick (T4.1)

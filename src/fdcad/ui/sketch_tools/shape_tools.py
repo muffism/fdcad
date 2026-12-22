@@ -22,7 +22,7 @@ from fdcad.core.sketch.ops.shapes import (
 )
 from fdcad.ui.sketch_tools.edit import SketchEdit
 from fdcad.ui.sketch_tools.geometry import arc_through, ccw_turn
-from fdcad.ui.sketch_tools.inference import Snap
+from fdcad.ui.sketch_tools.inference import Snap, line_direction
 from fdcad.ui.sketch_tools.pick_tools import add_curve_preview
 from fdcad.ui.sketch_tools.tool_options import Option
 from fdcad.ui.sketch_tools.tools import Preview, Tool
@@ -95,6 +95,8 @@ class SlotTool(Tool):
         self.message = ""
         #: The centre line of the last straight slot, for a typed length (T15.6).
         self.axis: str | None = None
+        #: ``horizontal`` or ``vertical`` when the slot's centre line snapped to it.
+        self.direction: str | None = None
 
     @property
     def prompt(self) -> str:
@@ -106,6 +108,7 @@ class SlotTool(Tool):
         """A new kind starts over."""
         if key == "kind":
             self.clicks.clear()
+            self.direction = None
         return False
 
     def take_message(self) -> str:
@@ -114,7 +117,12 @@ class SlotTool(Tool):
         return msg
 
     def hover(self, snap: Snap) -> Snap:
-        """Track the turn around the centre for the centre point arc slot."""
+        """Snap a straight slot's centre line to horizontal or vertical, as a line does,
+        and track the turn around the centre for the centre point arc slot."""
+        if self.kind in ("straight", "centre_straight") and len(self.clicks) == 1:
+            self.direction = None
+            if self.snapping:
+                snap, self.direction = line_direction(self.clicks[0].xy, snap)
         if self.kind == "centre_arc" and len(self.clicks) == 2:
             c = self.clicks[0].xy
             ang = math.atan2(snap.y - c[1], snap.x - c[0])
@@ -196,6 +204,9 @@ class SlotTool(Tool):
                 if result.centre is not None:
                     self.edit.attach(result.centre, self.clicks[0])
                 self.edit.attach(axis.p2, self.clicks[1])
+            if self.direction is not None:
+                # Sizes typed later must not tilt the slot.
+                self.edit.auto_relate(self.direction, [axis.id])
             return
         axis_arc = sk.entities[result.construction[0]]
         assert isinstance(axis_arc, Arc)

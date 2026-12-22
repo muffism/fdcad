@@ -4362,3 +4362,7 @@ Reason: A user who sizes a profile first and rounds it after lost the sizes and 
 D2921: Only its own start ends a line chain (2026-12-22, TOOL_SPEC T2.1 item 2). A click on the origin, a circle's centre, a part point or the end of another curve joins the line there and the chain goes on. The start counts by place as well as by point, because a start placed on the origin has a point of its own on top of it. Escape, a double click and End Chain work as before.
 Status: Decided
 Reason: The spec names only the start. The tool stopped at every existing point without a word, so the next click began a loose line. Closing a gap in another open chain now needs Escape, which the status bar says. Tests: `tests/ui/sketch_tools/test_line_chain.py`.
+
+D2922: Straight slots snap to horizontal and vertical like lines (2026-12-22, extends D277). The second click of a straight or centre straight slot uses the direction snap of the Line tool (3 degrees), and the centre line gets Horizontal or Vertical as an automatic relation. Snapping off, automatic relations off and Tab leave it out as for a line. Parallel and Perpendicular are not added. The tool panel's prompt is read again after every click, Enter and Escape, for every tool that has one.
+Status: Decided
+Reason: The guide line showed a straight slot while nothing held it, so typing its width and length leaned it by over a degree and the cut followed. Tests: `tests/ui/sketch_tools/test_slot_help.py`.
