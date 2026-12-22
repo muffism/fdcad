@@ -829,6 +829,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A fillet or chamfer on an edge no longer warns that the edge is far from where it was picked when only a size changed and the edge moved along with its own wall (D2942).
 - Picks stay in the chosen face set of a face fillet, a full round and a face to face chamfer until you choose another set, in the list, with a click in the other set or with a right click in the view. A face can no longer be put in two sets (D2940).
 - On a Mac, the left panel tabs fit the panel when the Errors badge has two digits.
 - A fillet on an edge the kernel cannot round at any size, such as a tube mitre, now says that a smaller radius will not help and suggests a chamfer (D2906).

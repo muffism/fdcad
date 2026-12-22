@@ -432,3 +432,45 @@ def test_faces_numbered_by_position_are_weak_names() -> None:
     for stable in ("f6/side/e3", "f9/zone1.plane1", "f58/relief/2", "f6/cap/end"):
         assert not weak.is_weak(stable)
         assert weak.family_root(stable) == stable
+
+
+# A wall that moves takes its edges along (D2942) ------------------------------------------------
+
+
+def _bar(width: float) -> tuple[Document, str]:
+    """A bar 6 mm deep whose top is split in two by a slot from x = 20 to 25."""
+    doc = new_document()
+    s = Sketch()
+    rect(s, 0, 0, width, 6)
+    ext = add_extrude(doc, add_sketch(doc, s, {"feature": "f2"}), 10.0)
+    cut_sketch = Sketch()
+    poly(cut_sketch, across_y(20, 25))
+    sk = add_sketch(doc, cut_sketch, {"kind": "face", "name": f"{ext}/cap/end"})
+    return doc, add_extrude(doc, sk, 5.0, operation="cut", end_condition="blind", reverse=True)
+
+
+def test_an_edge_that_moved_with_its_wall_gives_no_warning() -> None:
+    """User test finding 10: 57 to 61 said that a chamfered edge was far from where it was
+    picked. The edge is 6 mm long and lies in the end wall, which moved 4 mm."""
+    doc, cut = _bar(57.0)
+    b = body(rebuild(doc), cut)
+    edge = next(e for e in all_edges(b.shape) if midpoint(e, b) == pytest.approx([57, 3, 10]))
+    ref = reference_for(b, edge)
+    assert ref is not None and "#" in ref["name"]
+    doc, _cut = _bar(61.0)
+    fid = add_fillet(doc, ref, 1.0)
+    res = rebuild(doc)[fid]
+    assert res.state is FeatureState.OK, messages(res)
+    assert res.body is not None and res.body.face(f"{fid}/fillet/{ref['name']}") is not None
+
+
+def test_an_edge_that_moved_along_its_wall_still_warns() -> None:
+    """The front wall stays where it is, so it does not explain that the edge moved."""
+    doc, cut = _bar(27.0)
+    b = body(rebuild(doc), cut)
+    edge = next(e for e in all_edges(b.shape) if midpoint(e, b) == pytest.approx([26, 0, 10]))
+    ref = reference_for(b, edge)
+    assert ref is not None and "#" in ref["name"]
+    doc, _cut = _bar(33.0)
+    fid = add_fillet(doc, ref, 1.0)
+    assert rebuild(doc)[fid].state is not FeatureState.OK
