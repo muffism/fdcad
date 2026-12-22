@@ -832,6 +832,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- The sketch panel scrolls. With Offset and the values of a curve open it made the whole window more than 930 px tall.
 - A click while a dimension's value is wrong stays on that value. It used to open a second value box and leave the first one on the sketch. The message about a wrong value goes when the value is changed or cancelled.
 - Sketch Fillet and Sketch Chamfer on a corner that sits on the sketch origin no longer over define the sketch, and no longer say that a relation was removed when only the corner join was replaced.
 - The lengths typed along a chain of lines no longer cover each other.

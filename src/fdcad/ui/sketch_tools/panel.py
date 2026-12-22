@@ -24,6 +24,7 @@ from fdcad.core.sketch.model import Spline
 from fdcad.core.sketch.solver import SketchStatus
 from fdcad.ui import icons, strings
 from fdcad.ui.empty_state import EmptyOverlay, empty_label
+from fdcad.ui.property_panel.scroll import PanelScroll
 from fdcad.ui.sketch_tools import tool_text
 from fdcad.ui.sketch_tools.canvas import SketchCanvas, relation_index
 from fdcad.ui.sketch_tools.dimension_panel import DimensionPanel
@@ -127,10 +128,14 @@ class SketchPanel(QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
         outer.addWidget(header_box)
-        layout = QVBoxLayout()
-        layout.setContentsMargins(3 * u, 3 * u, 3 * u, 3 * u)  # 12 px, as the header
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        # 12 px, as the header; less on the right, where the scroll bar makes the gap.
+        layout.setContentsMargins(3 * u, 3 * u, u, 3 * u)
         layout.setSpacing(2 * u)
-        outer.addLayout(layout, 1)
+        # A tool's options and a shape's values together are taller than some screens, and
+        # a panel that cannot scroll makes the whole window that tall (D2933).
+        outer.addWidget(PanelScroll(body), 1)
         layout.addWidget(self.status)
         layout.addWidget(self.issues)
         layout.addWidget(self.tool_options)
