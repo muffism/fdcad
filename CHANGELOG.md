@@ -834,6 +834,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A rectangle with a corner radius that fits only some of its corners is no longer drawn half rounded. The status bar says to use a smaller radius.
 - Typed sizes are no longer thrown away when a shape cannot be made, such as a flat parallelogram or an arc with no turn. The shape stays open and the status bar says what is missing.
 - A typed length waits until you move the mouse. A second Enter, or a click on the same spot, no longer draws the shape to the right.
 - A typed length that ends on a point no longer joins it while snapping is off.

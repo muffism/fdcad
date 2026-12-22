@@ -17,6 +17,7 @@ from fdcad.ui.sketch_tools.edit import SketchEdit
 from fdcad.ui.sketch_tools.geometry import Vec, arc_through, ccw_turn, dist
 from fdcad.ui.sketch_tools.inference import Snap, line_relation
 from fdcad.ui.sketch_tools.tool_options import Option
+from fdcad.ui.sketch_tools.tool_text import ROUND_TOO_LARGE
 from fdcad.ui.sketch_tools.typed_size import add_dimensions, can_place, constrain, direction_note
 
 #: Shorter than this (mm) counts as no movement.
@@ -526,8 +527,9 @@ class CornerRectangleTool(Tool):
             if float(self.frame) > 0:
                 centre = _middle(pts[0], pts[2])
                 offset(sk, sides, float(self.frame), centre, add_dimension=True)
-            if float(self.round) > 0:
-                round_all(sk, sides, float(self.round))
+            if float(self.round) > 0 and round_all(sk, sides, float(self.round)).skipped:
+                self.edit.note = ROUND_TOO_LARGE  # never a mix of round and sharp corners
+                return False
         except (OffsetError, CornerError) as exc:
             self.edit.note = str(exc)
             return False
