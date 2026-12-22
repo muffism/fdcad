@@ -18,6 +18,7 @@ import contextlib
 import copy
 import math
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -36,6 +37,8 @@ from fdcad.ui.viewport.regions import RegionPicker
 
 #: Wait this long after the last change before building (PLAN 11.3 item 11).
 DEBOUNCE_MS = 40
+#: Escape asks before it stops a preview that has run this long (D2915).
+SLOW_S = 0.5
 #: Arrow size as a fraction of the preview size, with a lower limit in mm.
 ARROW_FRACTION = 0.08
 ARROW_MIN = 1.0
@@ -395,6 +398,9 @@ class FeaturePreview(QObject):
         self._generation = 0
         self._cancel: threading.Event | None = None
         self._jobs: set[_PreviewJob] = set()
+        #: True until the first build after ``start`` (D2915).
+        self._first = False
+        self._began = 0.0  # when the running build started
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(delay_ms)
@@ -438,6 +444,7 @@ class FeaturePreview(QObject):
 
         self.session = session
         self.view = view
+        self._first = True
         units = session.document.units
 
         def label(name: str, value: float) -> str:
@@ -463,6 +470,11 @@ class FeaturePreview(QObject):
             return
         if self._geometry is not None:
             self._send_labels(self._geometry)  # the labels follow the panel at once
+        if self._first and not self.session.is_rebuilding:
+            # Nothing is shown yet and nobody is typing: build at once, while the panel
+            # is still being laid out, not after it and the wait (D2915).
+            self._build()
+            return
         self._timer.start()
 
     def set_active(self, param: str) -> None:
@@ -509,6 +521,11 @@ class FeaturePreview(QObject):
         """True while a preview is being worked out (TR126)."""
         return self._cancel is not None and not self._cancel.is_set()
 
+    @property
+    def is_slow(self) -> bool:
+        """True while a preview runs that has already taken a while (TR126, D2915)."""
+        return self.is_running and time.monotonic() - self._began >= SLOW_S
+
     def stop(self) -> bool:
         """Stop the preview being worked out; the last finished one stays (TR126)."""
         if not self.is_running:
@@ -523,19 +540,22 @@ class FeaturePreview(QObject):
         self._generation += 1  # any result still on its way is now stale
 
     def _rebuilt(self, _report: object) -> None:
-        """A rebuild finished (for example the sketch it uses): build again."""
+        """A rebuild finished (for example the sketch it uses): build again, at once."""
         if self._feature is not None:
-            self._timer.start()
+            self._build()
 
     def _build(self) -> None:
         session, feature = self.session, self._feature
         if session is None or feature is None:
             return
+        self._first = False
+        self._timer.stop()
         report = session.report
         results = dict(report.results) if report is not None else {}
         self._cancel_running()
         cancel = threading.Event()
         self._cancel = cancel
+        self._began = time.monotonic()
         job = _PreviewJob(
             copy.deepcopy(session.document), feature, results, self._generation, cancel
         )
@@ -548,9 +568,13 @@ class FeaturePreview(QObject):
         if generation != self._generation or self.session is None:
             return  # stale or closed: drop it
         self._cancel = None
+        if data.geometry.error and self.session.is_rebuilding:
+            return  # it may only wait for the sketch being built: _rebuilt tries again
         self.checked.emit(data.geometry)
         self._geometry = data.geometry
-        if data.geometry.shape is None:
+        if data.geometry.shape is None or data.geometry.error:
+            # Also when some of the picks could be built: a half result in the preview
+            # colour reads as what OK would make (D2910).
             self._drop_shown()
             self._send_labels(data.geometry)  # a failed preview keeps its labels to retype
             return

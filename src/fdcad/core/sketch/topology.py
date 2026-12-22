@@ -231,6 +231,13 @@ def _same_curve(sketch: Sketch, a: Curve, b: Curve) -> bool:
 # Checks and loops --------------------------------------------------------------
 
 
+def is_empty(sketch: Sketch) -> bool:
+    """True when nothing is drawn: at most construction points, as the origin is."""
+    return not (sketch.texts or sketch.pictures) and all(
+        isinstance(e, Point) and e.construction for e in sketch.entities.values()
+    )
+
+
 def check(sketch: Sketch) -> list[SketchIssue]:
     """Find open contours, branches and duplicates.
 

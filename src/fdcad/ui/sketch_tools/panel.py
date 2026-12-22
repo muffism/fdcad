@@ -30,6 +30,7 @@ from fdcad.ui.sketch_tools.edit import ordered_for, relations_for
 from fdcad.ui.sketch_tools.pick_panel import PickToolPanel
 from fdcad.ui.sketch_tools.shape_panel import ShapeValues, ToolOptions
 from fdcad.ui.themes.style import unit
+from fdcad.ui.themes.theme import chrome
 from fdcad.ui.themes.typography import Role, type_font
 
 
@@ -211,6 +212,7 @@ class SketchPanel(QWidget):
             SketchStatus.UNDER.value: pal.sketch_under,
             SketchStatus.FULL.value: pal.sketch_full,
             "dangling": pal.state_warning,  # TR38 (D1301)
+            "empty": chrome().muted,
         }.get(status.display or status.state.value, pal.sketch_over)
         text = strings.SKETCH_STATUS[status.display or status.state.value].format(
             dof=status.dof, message=status.message

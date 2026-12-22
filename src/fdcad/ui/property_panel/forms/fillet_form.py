@@ -306,10 +306,6 @@ class FilletForm(FeatureForm):
         # Three ways to add edges, each a list and its buttons: 4 px inside one way and
         # 16 px between two, or the nine controls read as one long column (D2803).
         add_group.form.setVerticalSpacing(4 * unit(add_group.font()))
-        hint = QLabel(strings.FILLET_PICK_HINT)
-        hint.setWordWrap(True)
-        hint.setObjectName("field_info")
-        items_group.form.addRow(hint)
         self.mode = QComboBox()
         self.mode.setToolTip(_TIP["preview_mode"])
         for choice in PREVIEW_MODES:

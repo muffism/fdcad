@@ -5,10 +5,14 @@ given ``--run-slow`` or the environment sets ``FDCAD_RUN_SLOW=1`` (D431).
 """
 
 import os
+import tempfile
 
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Build notes, autosaves and logs of a test run never go to the user's own FDCAD folder.
+_DATA = tempfile.TemporaryDirectory(prefix="fdcad-tests-", ignore_cleanup_errors=True)
+os.environ.setdefault("FDCAD_DATA_DIR", _DATA.name)
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QResizeEvent
 from PySide6.QtWidgets import (
+    QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -31,7 +32,9 @@ from fdcad.core.document.model import Document, Feature, Param
 from fdcad.core.units import Kind
 from fdcad.ui import strings
 from fdcad.ui.property_panel.groups import Group
-from fdcad.ui.themes.theme import chrome
+from fdcad.ui.themes.states import mix, radii
+from fdcad.ui.themes.style import unit
+from fdcad.ui.themes.theme import chrome, palette
 
 if TYPE_CHECKING:
     from fdcad.core.features.base import Fix
@@ -80,6 +83,8 @@ class PickList(QWidget):
     every lost item at once.
     """
 
+    #: The list grows to this many picks, then it scrolls (D2912).
+    MOST_ROWS = 6
     changed = Signal()
     #: The reference of the selected lost item, or None (draw where it was, TR125).
     lost_selected = Signal(object)
@@ -90,9 +95,6 @@ class PickList(QWidget):
         self.list = QListWidget()
         self.list.setToolTip(tooltip)
         self.list.setObjectName("pick_list")
-        lines = max(4, self.fontMetrics().height())
-        self.list.setMinimumHeight(5 * lines)
-        self.list.setMaximumHeight(9 * lines)
         self.remove = QPushButton(strings.PICK_REMOVE)
         self.remove.setToolTip(strings.PICK_REMOVE_TIP)
         self.remove.clicked.connect(self.remove_selected)
@@ -132,6 +134,20 @@ class PickList(QWidget):
         layout.addLayout(buttons)
         if ordered:
             layout.addLayout(moves)
+        self.list.model().rowsInserted.connect(lambda *_a: self._fit_rows())
+        self.list.model().rowsRemoved.connect(lambda *_a: self._fit_rows())
+        self.list.model().modelReset.connect(self._fit_rows)
+        self._fit_rows()
+
+    def _fit_rows(self) -> None:
+        """One row while empty, then a row per pick up to ``MOST_ROWS`` (D2912), so the
+        first value field of the panel is in view when a command opens."""
+        count = self.list.count()
+        row = self.list.sizeHintForRow(0) if count else self.list.fontMetrics().height() + 8
+        frame = self.list.height() - self.list.viewport().height()
+        rows = min(max(count, 1), self.MOST_ROWS)
+        self.list.setFixedHeight(rows * max(row, 1) + max(frame, 8))
+        self.remove.setVisible(count > 0)
 
     # Contents ---------------------------------------------------------------------
 
@@ -341,23 +357,46 @@ class _FixButton(QPushButton):
         self._elide()
 
 
-class CheckBox(QWidget):
-    """The pre check result: what fails, and fix buttons the user may click."""
+class CheckBox(QFrame):
+    """What fails, and fix buttons the user may click. The panel has one, under OK and
+    Cancel, for every feature (D2910)."""
+
+    #: True when the box starts to show, False when it goes.
+    shown = Signal(bool)
 
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("check_box")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self._lead, self._text = "", ""
         self.label = QLabel()
         self.label.setWordWrap(True)
         self.label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.label.setObjectName("panel_message")
+        u = unit(self.font())
         self.buttons = QVBoxLayout()
         self.buttons.setContentsMargins(0, 0, 0, 0)
+        self.buttons.setSpacing(u)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(3 * u, 2 * u, 2 * u, 2 * u)
+        layout.setSpacing(2 * u)
         layout.addWidget(self.label)
         layout.addLayout(self.buttons)
+        self.restyle()
         self.hide()
+
+    def restyle(self) -> None:
+        """The error colours of the current theme: a tinted card with an error edge, as a
+        message bar has, and the words in the text colour so they are easy to read."""
+        u = unit(self.font())
+        edge, raised = palette().state_error, chrome().raised
+        self.setStyleSheet(
+            f"QFrame#check_box {{ background: {mix(raised, edge, 0.08)}; border: 1px solid "
+            f"{mix(raised, edge, 0.45)}; border-left: {u}px solid {edge}; "
+            f"border-radius: {radii(u)[0]}px; }}"
+            f"QFrame#check_box QLabel {{ background: transparent; padding: 0; "
+            f"color: {chrome().text}; }}"
+        )
 
     def show_result(self, text: str, fixes: list[tuple[str, Callable[[], None]]]) -> None:
         """Show ``text`` and one button per fix; an empty text hides the box."""
@@ -366,13 +405,21 @@ class CheckBox(QWidget):
             widget = child.widget() if child is not None else None
             if widget is not None:
                 widget.deleteLater()
-        self.label.setText(_soft_breaks(text))
+        self._lead, self._text = "", _soft_breaks(text)
+        self.label.setText(self._text)
         for label, action in fixes:
             button = _FixButton(label)
             button.setObjectName("fix_button")
             button.clicked.connect(action)
             self.buttons.addWidget(button)
         self.setVisible(bool(text))
+        self.shown.emit(bool(text))
+
+    def add_lead(self, lead: str) -> None:
+        """Put a sentence before the text, for example that OK did not apply it, or take
+        it away with an empty one."""
+        self._lead = lead
+        self.label.setText(f"{lead} {self._text}".strip())
 
 
 class FeatureForm(QObject):
@@ -392,7 +439,8 @@ class FeatureForm(QObject):
         self.doc = panel.session.document
         self.feature = feature
         self.fields: dict[str, ValueField] = {}
-        self.check = CheckBox()
+        #: The panel's own box under OK and Cancel (D2910).
+        self.check: CheckBox = panel.failure
 
     # Helpers ----------------------------------------------------------------------
 

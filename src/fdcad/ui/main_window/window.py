@@ -2758,9 +2758,35 @@ class MainWindow(QMainWindow):
         if offer is not None and panel.feature.type == "revolve" and sid is not None:
             offer(tab.axis_lines(sid))
 
+    def show_prompt(self, text: str) -> None:
+        """Say in the status bar what a command waits for. The description of the button
+        that started it goes away, since it covers the prompt (D2914)."""
+        self.statusBar().clearMessage()
+        self.status.setText(text)
+
+    def is_prompting(self) -> bool:
+        """True while a command waits for a click: a plane pick or a sketch tool."""
+        mode = self.sketch_mode
+        if mode is None:
+            return False
+        canvas = mode.canvas
+        return mode.picker.active or (
+            canvas is not None and (canvas.tool is not None or canvas.dimension_mode)
+        )
+
+    def event(self, event: QEvent) -> bool:
+        """The description of a button or menu entry under the cursor does not cover the
+        prompt of a command that waits for a click (D2914). Its tooltip still shows it."""
+        if event.type() == QEvent.Type.StatusTip and self.is_prompting():
+            return True
+        return super().event(event)
+
     def _feature_applied(self, fid: str, was_new: bool) -> None:
         """Note a feature for Recently Edited; a new one gets its name typed at once
         when the preference asks for it (TR221, D963)."""
+        from fdcad.ui.main_window import failed_ok
+
+        failed_ok.watch(self)  # a feature that fails comes back to the panel (D2876)
         tab = self.current
         if tab is None:
             return
@@ -2984,13 +3010,11 @@ class MainWindow(QMainWindow):
             self.body_display.isolate()  # pressing I again leaves isolate
 
     def stop_long_work(self) -> bool:
-        """Esc while a rebuild or a feature preview is running: ask, then stop it (TR126).
+        """Esc while a rebuild or a slow feature preview is running: ask, then stop it (TR126).
         The part keeps its last finished state. True when something was running."""
         tab = self.current
         rebuilding = tab is not None and tab.session.is_rebuilding
-        previewing = (
-            self.editing == "feature" and self.preview is not None and self.preview.is_running
-        )
+        previewing = self.editing == "feature" and self.preview is not None and self.preview.is_slow
         if not rebuilding and not previewing:
             return False
         answer = QMessageBox.question(

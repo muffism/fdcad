@@ -46,7 +46,7 @@ from fdcad.core.sketch.solver import (
     measure,
     solve,
 )
-from fdcad.core.sketch.topology import SketchIssue, check
+from fdcad.core.sketch.topology import SketchIssue, check, is_empty
 from fdcad.core.units import Kind
 from fdcad.ui.sketch_tools.geometry import Vec, arc_angles, dist
 from fdcad.ui.sketch_tools.inference import Snap
@@ -102,7 +102,7 @@ class Status:
     conflicting: set[str]
     issues: list[SketchIssue]
     #: What the status bar shows (TR38, D1301): under, full or over, or dangling,
-    #: invalid or no_solution (``core.sketch.problems.STATES``).
+    #: invalid or no_solution (``core.sketch.problems.STATES``), or empty (D2917).
     display: str = ""
 
 
@@ -264,6 +264,8 @@ class SketchEdit:
         issues = check(self.sketch)
         invalid = [eid for eid, _reason in invalid_items(self.sketch)]
         display = state_of(self.result, self.dangling, invalid)
+        if display == "full" and is_empty(self.sketch):
+            display = "empty"  # nothing is drawn, so nothing is defined either (D2917)
         message = self.result.message
         if display == "dangling":
             message = f"{len(self.dangling)} relations or dimensions name deleted items."

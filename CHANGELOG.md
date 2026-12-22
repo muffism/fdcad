@@ -734,6 +734,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Extrude labels Depth, Depth 2, End scale and Offset. Sweep labels Start scale and End scale. Sweep and Loft both label Show section (D2890).
 - Welcome explains how to start a part and finish a sketch. It also shows where to find the left panel tabs and what the Errors badge counts (D2884).
 - When there are no recent parts, the start page points to File > Open Sample and Help > Lessons (D2884).
+- OK on a feature that fails to build, such as a fillet that is too large, no longer finishes the command. The feature is not applied, and the panel opens again with your values and the error, so you can change a value or press Cancel (D2876).
 - The six proposals of the 3D view review are closed (D2820 to D2826), with before and after pictures in `docs/screenshots/view_proposals_2026-11-20/`.
 - Thin lines in the 3D view are drawn more evenly at 100 and 125 percent on graphics cards with memory of their own: eight smoothing samples in place of four, where that costs a view no more than a sixteenth of the card's memory. Built in graphics, the Mac, and screens at 150 percent and up, keep four (D2820).
 - A selected face or edge, and the one under the cursor, has a thin line beside its outline, white in the light themes and black in the dark ones, so a highlight reads on a part of any colour. On a red or orange part the selection was hard to see (D2821).
@@ -836,6 +837,13 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Sketch Fillet and Sketch Chamfer keep the length dimensions of the two lines. They now measure to the sharp corner (D2920).
 - Enter in the size box of a sketch tool sets the typed size again, and Enter once more places the shape. Before, it ran the last command again, which switched the tool off and lost the shape.
 - On a Mac, the left panel tabs fit the panel when the Errors badge has two digits.
+- A new sketch says that it is empty and what to do next, not that it is fully defined (D2917).
+- Value labels keep clear of the edges you may want to click (D2916).
+- The first preview comes sooner after a panel opens: it starts at once, and the 3D view no longer waits for the screen at each redraw (D2915).
+- Prompts stay in the status bar while a command waits for you, and go when it ends (D2914).
+- Panel rows no longer flash over each other when a pick or a message is added (D2913).
+- A new feature opens at the top of its panel, with the picks and the first value in view. Pick lists are only as tall as their picks (D2912).
+- When a preview fails, the error and its fix buttons show in a red card under OK and Cancel, the title turns red and the old preview goes away. Extrude and the other panels that said nothing now say what is wrong, such as an empty sketch (D2910).
 - A fillet on an edge the kernel cannot round at any size, such as a tube mitre, now says that a smaller radius will not help and suggests a chamfer (D2906).
 - A fillet of many edges that fails now answers in well under a minute: it stops trying the edges together after 15 s and names the ones it did not check. Failure messages name at most 10 edges and say how many more (D2905).
 - A fillet or chamfer on an edge where two faces join smoothly now says there is no corner to round at any size, instead of asking for a smaller size. Picked beside sharp edges, such an edge gives a warning instead of being left out with no word (D2901).

@@ -109,6 +109,7 @@ class PlanePicker(QObject):
         self.handler: PickHandler | None = None
         self.on_cancel: Callable[[], None] | None = None
         self._escape: QShortcut | None = None
+        self.prompt = ""
 
     @property
     def active(self) -> bool:
@@ -120,12 +121,15 @@ class PlanePicker(QObject):
         tab: DocumentTab,
         handler: PickHandler,
         on_cancel: Callable[[], None] | None = None,
+        prompt: str = strings.SELECT_PLANE,
     ) -> None:
-        """Show the planes and wait. ``handler`` runs once with the pick."""
+        """Show the planes and wait. ``handler`` runs once with the pick. ``prompt`` stays
+        in the status bar until then (D2914)."""
         self.finish()
         w = self.window
         self.tab, self.handler, self.on_cancel = tab, handler, on_cancel
-        w.status.setText(strings.SELECT_PLANE)
+        self.prompt = prompt
+        w.show_prompt(prompt)
         viewport = tab.viewport
         show = getattr(viewport, "show_planes", None)
         if show is not None:
@@ -165,7 +169,9 @@ class PlanePicker(QObject):
                 on_cancel()
 
     def finish(self) -> None:
-        """Hide the planes and stop listening."""
+        """Hide the planes, take the prompt away and stop listening."""
+        if self.active and self.window.status.text() == self.prompt:
+            self.window.status.setText(strings.READY)
         tab = self.tab
         if tab is not None:
             viewport = tab.viewport

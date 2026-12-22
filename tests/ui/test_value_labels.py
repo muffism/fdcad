@@ -277,3 +277,46 @@ def test_labels_move_down_until_clear() -> None:
         assert all(not boxes_overlap(a, b) for b in placed[i + 1 :])
     far = label_box((400.0, 400.0), "1", 14.0)
     assert spread_labels([far], taken) == [0.0]
+
+
+def test_a_label_keeps_clear_of_its_edge() -> None:
+    """D2916: the label sat on the middle of the edge and took the click meant for it."""
+    from fdcad.ui.viewport.handles import crosses_box, label_box, place_labels
+
+    for ends in (((0, 0), (400, 200)), ((0, 100), (400, 100)), ((200, 0), (200, 300))):
+        a, b = ((float(x), float(y)) for x, y in ends)
+        middle = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        box = label_box(middle, "9.60 mm", 14.0)
+        assert crosses_box(box, a, b)
+        other = label_box(middle, "45.00 deg", 14.0)
+        moves = place_labels([box, other], [[a, b]])
+        placed = [
+            (r[0] + dx, r[1] + dy, r[2] + dx, r[3] + dy)
+            for r, (dx, dy) in zip((box, other), moves, strict=True)
+        ]
+        assert not any(crosses_box(r, a, b) for r in placed)
+        assert not boxes_overlap(*placed)
+        assert max(abs(v) for v in moves[0]) < 100  # still beside its edge
+
+
+def test_with_no_clear_place_labels_stay_apart() -> None:
+    from fdcad.ui.viewport.handles import label_box, place_labels
+
+    box = label_box((0.0, 0.0), "5.00 mm", 14.0)
+    grid = [[(-900.0, float(y)), (900.0, float(y))] for y in range(-900, 900, 5)]
+    first, second = place_labels([box, box], grid)
+    assert first == (0.0, 0.0) and second[1] >= box[3] - box[1]
+    assert place_labels([box, box], []) == [(0.0, 0.0), (0.0, second[1])]
+
+
+def test_a_fillet_preview_names_the_edges_near_its_label(qtbot: QtBot) -> None:
+    panel, preview, view = _fillet(qtbot)
+    assert preview.data is not None
+    lines = preview.data.geometry.near_edges
+    assert len(lines) == 7  # the picked edge and the others of the two faces beside it
+    assert all(len(line) == 2 for line in lines)  # straight edges: the ends only
+    label = next(label for label in view.labels if label.param == "radius")
+    assert len(label.avoid) == 7
+    (ax, ay, az), (bx, by, bz) = lines[0]
+    assert label.point == pytest.approx(((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2))
+    panel.reject()
