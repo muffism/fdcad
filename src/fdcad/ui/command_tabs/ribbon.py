@@ -54,6 +54,7 @@ from PySide6.QtWidgets import (
 from fdcad.ui import icons, strings
 from fdcad.ui.themes.states import radii
 from fdcad.ui.themes.style import unit
+from fdcad.ui.themes.theme import chrome
 
 #: Tools in one compact column. Four rows fill the height of a large button; each
 #: row is at least 24 px tall, the smallest size for something to click (U3.3, D1034).
@@ -333,7 +334,7 @@ class _ToolButton(QToolButton):
         """Draw last, inside the full button including the menu strip (D2898)."""
         if not self.property("keyfocus"):
             return
-        radius = radii(unit(QApplication.font()))[0] - 1
+        radius = radii(unit(QApplication.font()), chrome().crisp)[0] - 1
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(self.palette().color(QPalette.ColorRole.Highlight), 2))

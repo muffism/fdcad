@@ -161,6 +161,8 @@ BARE_LINE_CONTRAST = {
     "beige": (13.83, 9.93),
     "dark": (4.66, 8.45),
     "stealth": (5.57, 6.86),
+    "pro_light": (16.36, 11.4),
+    "pro_dark": (4.69, 8.37),
     "colour_light": (16.93, 13.22),
     "colour_dark": (4.39, 9.19),
 }

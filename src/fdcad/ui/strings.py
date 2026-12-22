@@ -1232,14 +1232,16 @@ SELECT_FACE_FOR_NORMAL = "Select a flat face or a plane first, then use Normal T
 TAB_GENERAL = "General"
 #: Colour scheme choices in Preferences, General (D437): label and stored value.
 THEME_CHOICES = (
-    ("Colourful Light", "colour_light"),
-    ("Colourful Dark", "colour_dark"),
-    ("Colourful Classic Light", "colour_classic_light"),
-    ("Colourful Classic Dark", "colour_classic_dark"),
+    ("Professional Light", "pro_light"),
+    ("Professional Dark", "pro_dark"),
     ("Light Gray", "light"),
     ("Dark Grey", "dark"),
     ("Beige", "beige"),
     ("Stealth (black)", "stealth"),
+    ("Kiddo Light", "colour_light"),
+    ("Kiddo Dark", "colour_dark"),
+    ("Classic Light", "colour_classic_light"),
+    ("Classic Dark", "colour_classic_dark"),
     ("Follow system", "system"),
 )
 VIEW_SELECTOR_FACES = {

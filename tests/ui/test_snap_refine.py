@@ -79,7 +79,7 @@ def test_grid_is_off_by_default(qtbot: QtBot, canvas: SketchCanvas) -> None:
 
 def test_colourful_light_by_default_and_a_grey_light_gray_view(tmp_path: Path) -> None:
     settings = Settings(QSettings(str(tmp_path / "p.ini"), QSettings.Format.IniFormat))
-    assert settings.theme is Theme.COLOUR_LIGHT  # owner request (D2908)
+    assert settings.theme is Theme.PRO_LIGHT  # owner request (D2947)
     settings.theme = Theme.LIGHT
     assert settings.theme is Theme.LIGHT  # a choice already made stays
     for colour in (LIGHT.viewport_top, LIGHT.viewport_bottom):

@@ -256,9 +256,9 @@ A rebuild expected to take more than a few seconds runs in a separate helper pro
 
 ### Themes
 
-Choose **Preferences**, **General**, **Theme**. Colourful Light is the default. You can also choose Colourful Dark, Colourful Classic Light, Colourful Classic Dark, Light Gray, Dark Grey, Beige or Stealth (black). **Follow system** switches between Light Gray and Dark Grey. A Windows contrast theme takes priority while it is on.
+Choose **Preferences**, **General**, **Theme**. Professional Light is the default. You can also choose Professional Dark, Light Gray, Dark Grey, Beige, Stealth (black), Kiddo Light, Kiddo Dark, Classic Light or Classic Dark. **Follow system** switches between Light Gray and Dark Grey. A Windows contrast theme takes priority while it is on.
 
-In the Colourful themes, selected rows and tabs are gold. Blue cards give hints. Icons are small 3D drawings that show what each tool makes, with new material and cuts in different colours. Colourful Light and Colourful Dark use soft, matte icons. The two Classic themes use the same colours with glossy, outlined icons. Turn on **Colour vision safe colours** to use blue and orange for sketch and feature states.
+In the Professional themes, panels are grey and icons are small 3D drawings that show what each tool does: the part is steel, new material is green, cuts are red, and edges and arrows are gold. The Kiddo themes are bright, with blue panels, gold selections and vivid icons. The Classic themes use the Kiddo colours with glossy, outlined icons. Turn on **Colour vision safe colours** to use blue and orange for sketch and feature states.
 
 ## Help menu
 

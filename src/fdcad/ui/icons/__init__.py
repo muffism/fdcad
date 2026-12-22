@@ -4,7 +4,7 @@ Icons are SVG files in this folder, drawn on a 24 x 24 grid. Strokes and fills
 use the colour ``currentColor`` (plus the literals ``#ACCENT`` for the active
 part, ``#DANGER`` for the red cancel and error marks and ``#WARNING`` for the
 warning mark), which ``icon()`` replaces with the current theme's tokens, so
-one file serves every theme but the Colourful ones, which have full colour
+one file serves every theme but those with a drawn set, which have full colour
 drawings in ``modern`` and ``classic`` (D2908). Disabled icons are drawn whole
 in the theme's disabled colour (U5.4, D671). ``NAMES.md`` lists every icon and ``audit.py``
 holds the drawing rules (U5.1, D670).
@@ -22,7 +22,7 @@ from PySide6.QtCore import QByteArray, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QIcon, QIconEngine, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
-from fdcad.ui.icons.art import SETS, one_ink
+from fdcad.ui.icons.art import MUTED, SETS, one_ink, professional
 from fdcad.ui.preferences.settings import Theme
 from fdcad.ui.themes.theme import SCHEMES, current, scheme_for
 
@@ -77,6 +77,8 @@ def themed_text(
     theme = theme or current()
     if theme in SETS and (drawn := icon_path(name, theme)).is_file():
         text = drawn.read_text(encoding="utf-8")
+        if theme in MUTED:
+            text = professional(text)
         chrome = scheme_for(theme)[1]
         if disabled or plain:
             ink = disabled_colour(theme) if disabled else chrome.text

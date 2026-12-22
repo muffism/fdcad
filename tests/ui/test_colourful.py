@@ -1,5 +1,7 @@
-"""The Colourful themes: drawn icon sets, gold tabs and blue hints (D2907, D2908)."""
+"""The Professional, Kiddo and Classic themes: drawn icon sets and their own chrome
+(D2907, D2908, D2947)."""
 
+import colorsys
 import re
 from pathlib import Path
 
@@ -7,12 +9,12 @@ import pytest
 from PySide6.QtCore import QByteArray, QSize
 from PySide6.QtGui import QIcon
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QTreeWidget, QTreeWidgetItem
 
 from fdcad.ui import icons
-from fdcad.ui.icons.art import SETS
+from fdcad.ui.icons.art import SETS, professional
 from fdcad.ui.preferences.settings import Theme
-from fdcad.ui.themes import contrast, style, theme
+from fdcad.ui.themes import contrast, states, style, theme
 
 SET_NAMES = sorted(set(SETS.values()))
 
@@ -37,7 +39,8 @@ def test_light_and_dark_partners_share_a_set() -> None:
     assert theme.SCHEMES[Theme.COLOUR_CLASSIC_LIGHT] == theme.SCHEMES[Theme.COLOUR_LIGHT]
     assert theme.SCHEMES[Theme.COLOUR_CLASSIC_DARK] == theme.SCHEMES[Theme.COLOUR_DARK]
     drawn = {icons.themed_text("feature.extrude", t) for t in theme.SCHEMES}
-    assert len(drawn) == 4 + 2  # four line icon themes and two drawn sets
+    # Four line icon themes, two drawn sets and the modern set in muted colours.
+    assert len(drawn) == 4 + 2 + 1
 
 
 def test_icon_without_a_drawing_uses_the_line_icon(
@@ -90,8 +93,68 @@ def test_status_marks_keep_their_meaning(choice: Theme, qapp: QApplication) -> N
         assert len(good) > 0.7 * len(strong) > 0, name
 
 
+def _strength(colour: str) -> float:
+    return colorsys.rgb_to_hls(*(v / 255 for v in _rgb(colour)))[2]
+
+
+def test_professional_icons_are_the_modern_ones_in_quiet_colours() -> None:
+    """D2947: same shapes, the part in steel, and no candy colours."""
+    assert SETS[Theme.PRO_LIGHT] == SETS[Theme.PRO_DARK] == "modern"
+    for name in icons.listed_names():
+        bright = icons.themed_text(name, Theme.COLOUR_LIGHT) or ""
+        quiet = icons.themed_text(name, Theme.PRO_LIGHT) or ""
+        assert quiet == icons.themed_text(name, Theme.PRO_DARK)
+        shape = r'#[0-9A-Fa-f]{6}|stop-opacity="[^"]*"'
+        assert re.sub(shape, "", quiet) == re.sub(shape, "", bright), name
+        for colour in set(re.findall("#[0-9A-Fa-f]{6}", quiet)):
+            assert _strength(colour) <= 0.72, (name, colour)
+    assert _strength(professional("#6BA3FF")) < 0.2  # the part itself
+    assert _strength(professional("#14B981")) > 0.4  # what the tool adds
+
+
+def test_the_indent_of_a_selected_row_has_the_row_colour(qapp: QApplication) -> None:
+    """The space left of a selected tree row was a block in the full accent colour."""
+    kept = theme.current()
+    try:
+        for choice in (Theme.PRO_LIGHT, Theme.PRO_DARK, Theme.LIGHT):
+            theme.apply_theme(qapp, choice)
+            tree = QTreeWidget()
+            tree.setHeaderHidden(True)
+            top = QTreeWidgetItem(tree, ["Extrude 1"])
+            row = QTreeWidgetItem(top, ["Sketch 1"])
+            tree.expandAll()
+            tree.resize(300, 200)
+            tree.setCurrentItem(row)
+            tree.show()
+            qapp.processEvents()
+            y = tree.visualItemRect(row).center().y()
+            seen = tree.viewport().grab().toImage().pixelColor(3, y).name().upper()
+            assert seen == theme.chrome().selected, choice
+    finally:
+        theme.apply_theme(qapp, kept)
+
+
+def test_professional_chrome_is_quiet_and_crisp(qapp: QApplication) -> None:
+    """D2947: neutral panels, small corners, and readable text on the dark top bar."""
+    for choice in (Theme.PRO_LIGHT, Theme.PRO_DARK):
+        p, c, dark = theme.scheme_for(choice)
+        for fill in (c.window, c.surface, c.raised):
+            assert max(_rgb(fill)) - min(_rgb(fill)) <= 16
+        assert states.radii(4, c.crisp) == (3, 4) < states.radii(4)
+        safe = theme.colour_safe(p, dark)
+        for view in (p, safe):
+            assert not contrast.failures(view, c, dark)
+            assert not [x for x in contrast.open_pairs(view, c, dark) if x.value < x.minimum]
+        sheet = style.stylesheet(c, p, qapp.font())
+        bar = c.header or c.window
+        assert sheet.rsplit("QMenuBar { background: ", 1)[1].startswith(bar)
+    c = theme.scheme_for(Theme.PRO_LIGHT)[1]
+    assert contrast.ratio(c.on_header, c.header) >= contrast.BODY
+    assert contrast.ratio(c.on_header, c.header_hover) >= contrast.BODY
+
+
 @pytest.mark.parametrize("value", ["colour_light", "colour_dark"])
-def test_colourful_tabs_and_hints(value: str, qapp: QApplication) -> None:
+def test_kiddo_tabs_and_hints(value: str, qapp: QApplication) -> None:
     p, c, dark = theme.scheme_for(Theme(value))
     sheet = style.stylesheet(c, p, qapp.font())
     assert 35 <= contrast.hue(c.selected) <= 50

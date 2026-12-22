@@ -220,14 +220,16 @@ def test_the_themes_are_one_family() -> None:
 def test_named_schemes_in_preferences() -> None:
     labels = [label for label, _ in strings.THEME_CHOICES]
     assert labels == [
-        "Colourful Light",
-        "Colourful Dark",
-        "Colourful Classic Light",
-        "Colourful Classic Dark",
+        "Professional Light",
+        "Professional Dark",
         "Light Gray",
         "Dark Grey",
         "Beige",
         "Stealth (black)",
+        "Kiddo Light",
+        "Kiddo Dark",
+        "Classic Light",
+        "Classic Dark",
         "Follow system",
     ]
     # Contrast follows a Windows contrast theme and is never chosen (TR378, D768).
@@ -246,6 +248,7 @@ def test_apply_theme_uses_the_chosen_scheme(qapp: QApplication, choice: Theme) -
             in (
                 Theme.DARK,
                 Theme.STEALTH,
+                Theme.PRO_DARK,
                 Theme.COLOUR_DARK,
                 Theme.COLOUR_CLASSIC_DARK,
             )

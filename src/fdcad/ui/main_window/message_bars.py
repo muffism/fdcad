@@ -114,7 +114,7 @@ class MessageBar(QFrame):
         self.setStyleSheet(
             f"QFrame#{self.objectName()} {{ background: {fill}; border: 1px solid "
             f"{mix(chrome().raised, edge, 0.45)}; border-left: {u}px solid {edge}; "
-            f"border-radius: {radii(u)[0]}px; }}"
+            f"border-radius: {radii(u, chrome().crisp)[0]}px; }}"
             f"QFrame#{self.objectName()} QLabel {{ background: transparent; }}"
         )
 

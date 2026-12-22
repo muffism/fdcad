@@ -12,7 +12,7 @@ Every icon in this folder, one per line in the lists below. The file for a name 
 - `#DANGER` is used only for the cancel mark.
 - Keep shapes inside 2 to 22 so they still read at 16 px.
 - `tools/icon_sheet.py` draws every icon at 16, 24 and 48 px in every theme for review.
-- Each name also needs a full colour drawing in `modern` and in `classic`, for the Colourful themes (D2908).
+- Each name also needs a full colour drawing in `modern` and in `classic`, for the Professional, Kiddo and Classic themes (D2908, D2947). The Professional themes mute the `modern` colours by hue family, so keep to the hues of the set.
 
 ## Sketch tools
 

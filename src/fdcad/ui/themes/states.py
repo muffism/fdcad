@@ -32,9 +32,12 @@ def mix(a: str, b: str, t: float) -> str:
     return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(ca, cb, strict=True))
 
 
-def radii(u: int) -> tuple[int, int]:
+def radii(u: int, crisp: bool = False) -> tuple[int, int]:
     """The two corner radii of the Datum look (D1034): 6 px for controls and 10 px for
-    panels, plates and popups, at the default 4 px spacing step."""
+    panels, plates and popups, at the default 4 px spacing step. ``crisp`` themes have
+    3 and 4 px (D2947)."""
+    if crisp:
+        return round(u * 0.75), u
     return round(u * 1.5), round(u * 2.5)
 
 
@@ -64,7 +67,7 @@ FOCUS_RING_TYPES = (
 def state_rules(c: Chrome, p: Palette, u: int, images: dict[str, str]) -> str:
     """The U3 and U4 rules for one theme. ``u`` is the 4 px spacing step."""
     del p  # the view colours are not needed here
-    r1, r2 = radii(u)
+    r1, r2 = radii(u, c.crisp)
     h, main = 6 * u, 7 * u  # 24 and 28 px at the default font
     edge = input_border(c)
     accent_hover = mix(c.accent, c.text, 0.12)

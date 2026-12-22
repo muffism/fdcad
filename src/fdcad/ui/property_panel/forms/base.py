@@ -397,7 +397,7 @@ class CheckBox(QFrame):
         self.setStyleSheet(
             f"QFrame#check_box {{ background: {mix(raised, edge, 0.08)}; border: 1px solid "
             f"{mix(raised, edge, 0.45)}; border-left: {u}px solid {edge}; "
-            f"border-radius: {radii(u)[0]}px; }}"
+            f"border-radius: {radii(u, chrome().crisp)[0]}px; }}"
             f"QFrame#check_box QLabel {{ background: transparent; padding: 0; "
             f"color: {chrome().text}; }}"
         )

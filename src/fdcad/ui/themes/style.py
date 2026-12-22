@@ -67,7 +67,7 @@ def image(name: str, color: str) -> str:
 def stylesheet(c: Chrome, p: Palette, font: QFont) -> str:
     """The whole style sheet for one theme."""
     u = unit(font)
-    r1, r2 = radii(u)
+    r1, r2 = radii(u, c.crisp)
     chevron, chevron_off = image("chevron", c.text), image("chevron", c.muted)
     tick = image("check", c.on_accent)
     closed, opened = image("branch_closed", c.muted), image("branch_open", c.muted)
@@ -80,8 +80,47 @@ def stylesheet(c: Chrome, p: Palette, font: QFont) -> str:
         "up_off": image("chevron_up", c.muted),
         "down_off": chevron_off,
     }
-    return _base(c, p, u, r1, r2, chevron, chevron_off, tick, closed, opened) + state_rules(
-        c, p, u, images
+    return (
+        _base(c, p, u, r1, r2, chevron, chevron_off, tick, closed, opened)
+        + state_rules(c, p, u, images)
+        + _crisp_rules(c, u, r1, r2)
+    )
+
+
+def _crisp_rules(c: Chrome, u: int, r1: int, r2: int) -> str:
+    """Flat tabs and the dark bar of the Professional themes (D2947)."""
+    if not c.crisp:
+        return ""
+    tabs = "QTabWidget#command_tab_widget > QTabBar"
+    rules = f"""
+QScrollArea#ribbon_scroll {{ border-radius: 0; border-left: none; border-right: none; }}
+{tabs}::tab {{
+    background: transparent; border: none; border-bottom: {u - 1}px solid transparent;
+    border-radius: 0; margin: {u}px {u // 2}px 0 {u // 2}px;
+}}
+{tabs}::tab:selected {{
+    background: transparent; color: {c.accent}; border-bottom-color: {c.accent};
+}}
+"""
+    if not c.header:
+        return rules
+    return (
+        rules
+        + f"""
+QMenuBar {{ background: {c.header}; color: {c.on_header}; }}
+QMenuBar::item:selected, QMenuBar::item:pressed {{ background: {c.header_hover}; }}
+QToolBar#command_tabs, {tabs}, QWidget[ribbon="true"] {{ background: {c.header}; }}
+{tabs}::tab {{ color: {c.on_header}; }}
+{tabs}::tab:hover {{ background: {c.header_hover}; }}
+{tabs}::tab:selected {{
+    background: {c.raised}; color: {c.text}; border-bottom-color: {c.raised};
+    border-top-left-radius: {r2}px; border-top-right-radius: {r2}px;
+}}
+{tabs}[keyfocus="true"]::tab:selected {{ border: 2px solid {c.accent}; border-radius: {r1}px; }}
+QToolButton#command_tabs_button {{ color: {c.on_header}; }}
+QToolButton#command_tabs_button:hover {{ background: {c.header_hover}; }}
+QToolButton#command_tabs_button[keyfocus="true"] {{ border-color: {c.on_header}; }}
+"""
     )
 
 
@@ -215,6 +254,7 @@ QTreeView::item, QListView::item {{
 }}
 QTreeView::item {{ padding-left: {u + u // 2}px; }}
 QTreeView::branch {{ background: transparent; border-image: none; }}
+QTreeView::branch:selected {{ background: {c.selected}; }}
 QTreeView::branch:has-children:closed {{ image: url({closed}); }}
 QTreeView::branch:has-children:open {{ image: url({opened}); }}
 QTreeView::item:hover, QListView::item:hover {{ background: {c.hover}; }}
