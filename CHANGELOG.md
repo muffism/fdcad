@@ -833,6 +833,19 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A Sheet Metal tool that cannot start, such as Flatten in a part without a sheet, leaves the open sketch open and says why. It closed the sketch first. Going to another part while drawing the sketch of a Base Flange no longer starts the flange in that other part, and a tool started while a plane is asked for ends that question.
+- Opening the Node Editor no longer makes the left panel too narrow for its own tabs.
+- The Insert menu fits on the screen. The everyday features stay in it, and the others are in submenus that mostly have the names of the command tabs: Holes and Grooves, Pattern, Direct Editing, Bodies, Deform, 3D Print, Sheet Metal and Import (D2974).
+- In Equations several variables can be typed one after the other: after the value of a new one, Enter goes on to the next name. Before, that name was typed into nothing and Enter closed the dialog. The Add rows show their whole text.
+- The search box for commands also finds File, Export, STL, STEP and 3MF, the Help entries and the other menu entries it left out.
+- In the node editor a new Number Slider gives the 5 it shows, not 0. Its slider runs over a newly typed minimum and maximum at once, the slider and the Value field follow each other, and the result under a node is drawn again when it changes. Searching for a node lists the titles that start with the typed text first.
+- Measure, Mass Properties, Interference and the other small tool windows open in the top right corner of the view instead of over the part, and Escape closes them. After closing one with its close button, the next click on its command opens it again; before, that click did nothing (D2973).
+- Tolerances, K-factors and relief settings no longer have a value label in the view, and a new command shows no labels before its first pick. They lay on the middle of the part and took the click meant for a face or body (D2972).
+- The result line in the status bar reads as a sentence for Split, Combine and the Flat Pattern, says how many bodies the part has when that changed, and gives the flat size of a sheet metal part.
+- Base Flange in a part without a free sketch asks for the sketch first, as Extruded Boss does. It opened a panel that asked for a sketch when there was none to choose. The tools of the Bodies, 3D Print and Sheet Metal tabs close an open sketch and go on, where they said only to exit the sketch first (D2971).
+- A Sensor can have only a low or only a high limit. The empty box counted as an error, so OK did nothing. The rib length of Crush Ribs, the barb diameter of Hose Fitting and the reach of Surface Push may be empty too, as their tooltips say.
+- The answer of a command shows at once in the status bar. The description of the button under the mouse covered it until the mouse moved away (D2970).
+- Help for This Tool (F1) shows the text of the page again. In a guide window that was already open, only the headings showed.
 - The sketch panel says once that the contour is open, not once per open end, and counts picks as "Items selected: 1".
 - The slot tool names the next click after each click, and a straight slot drawn close to horizontal or vertical gets that relation, so sizes typed later do not tilt it (D2922).
 - Esc, Enter and Ctrl+Z work right after a click on a command tab button. The tab no longer takes the keys, and a panel with no value field, such as Mirror, leaves them to the view.

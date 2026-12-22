@@ -32,6 +32,7 @@ from PySide6.QtGui import (
     QCursor,
     QGuiApplication,
     QKeySequence,
+    QStatusTipEvent,
     QUndoGroup,
 )
 from PySide6.QtWidgets import (
@@ -679,7 +680,9 @@ class MainWindow(QMainWindow):
         self.tabs.setDocumentMode(True)
         self.setCentralWidget(self.tabs)
         self.undo_group = QUndoGroup(self)
-        self.status = QLabel(strings.READY)
+        from fdcad.ui.main_window.status_bar import MessageLabel
+
+        self.status = MessageLabel(strings.READY, self.statusBar())
         #: A status note to show instead of the next "Rebuilt in" (D708).
         self.note_after_rebuild = ""
         self.progress = QProgressBar()
@@ -1155,6 +1158,9 @@ class MainWindow(QMainWindow):
         insert.addSeparator()
         for cid in sheet_metal.COMMANDS:
             insert.addAction(self.commands.actions[cid])
+        from fdcad.ui.main_window import insert_menu
+
+        insert_menu.arrange(insert, self.commands.actions)  # D2974
         tools = bar.addMenu(strings.MENU_TOOLS)
         tools.addAction(a.add("ui.shortcut_bar", self.show_shortcut_bar))
         tools.addAction(a.add("tools.stats", self.show_stats))
@@ -1198,6 +1204,9 @@ class MainWindow(QMainWindow):
         from fdcad.ui.main_window import manufacturing_tool
 
         self.manufacturing = manufacturing_tool.install(self)  # TR295
+        from fdcad.ui.main_window.tool_windows import ToolWindows
+
+        self.tool_windows = ToolWindows(self)  # D2973
         tools.addSeparator()
         preferences = a.add("ui.preferences", self.preferences)
         preferences.setMenuRole(QAction.MenuRole.PreferencesRole)  # TR376
@@ -1275,16 +1284,18 @@ class MainWindow(QMainWindow):
         tabs.refresh()
         tabs.icons_changed.connect(self._icons_changed)
         from fdcad.ui.input.commands import search_words
-        from fdcad.ui.main_window.command_search import CommandSearch
+        from fdcad.ui.main_window.command_search import CommandSearch, menu_entries
 
         actions = self.commands.actions
+        # Now, while the lists that fill when they open (recent files, samples) are empty.
+        extra = menu_entries(self.menuBar(), list(actions.values()))
 
         def words() -> dict[int, str]:
             overrides = self.settings.search_words
             return {id(a): search_words(c, overrides) for c, a in actions.items()}
 
         # Find any command by name or search word, at the top right (owner request).
-        self.command_search = CommandSearch(lambda: list(actions.values()), words, self)
+        self.command_search = CommandSearch(lambda: [*actions.values(), *extra], words, self)
         self.command_search.setAccessibleName(strings_a11y.NAME_SEARCH)
         tabs.setCornerWidget(self.command_search, Qt.Corner.TopRightCorner)
         tabs.setMaximumHeight(tabs.sizeHint().height())
@@ -2789,8 +2800,11 @@ class MainWindow(QMainWindow):
     def event(self, event: QEvent) -> bool:
         """The description of a button or menu entry under the cursor does not cover the
         prompt of a command that waits for a click (D2914). Its tooltip still shows it."""
-        if event.type() == QEvent.Type.StatusTip and self.is_prompting():
-            return True
+        if event.type() == QEvent.Type.StatusTip:
+            if self.is_prompting():
+                return True
+            if isinstance(event, QStatusTipEvent):
+                self.status.tip = event.tip()
         return super().event(event)
 
     def _feature_applied(self, fid: str, was_new: bool) -> None:
@@ -4278,6 +4292,13 @@ def change_text(report: RebuildReport, tab: DocumentTab) -> str:
         return ""
     if getattr(change, "failed", False):  # D1041: not "built; the solid did not change"
         return strings.CHANGE_ERROR.format(name=change.name)
+    flat = report.results.get(change.fid) if change.fid else None
+    from fdcad.core.features.sheetmetal.flat_pattern import FlatResult
+
+    if isinstance(flat, FlatResult) and flat.size is not None:  # its size is the news
+        from fdcad.ui.sheet_metal.flow import flat_size_text
+
+        return strings.CHANGE_FLAT.format(name=change.name, size=flat_size_text(flat))
     inch = tab.session.document.units is UnitSystem.IN
     scale, unit = (1 / 16387.064, "in3") if inch else (1 / 1000.0, "cm3")
     parts = []
@@ -4285,12 +4306,22 @@ def change_text(report: RebuildReport, tab: DocumentTab) -> str:
         parts.append(strings.CHANGE_ADDED.format(v=change.added * scale, unit=unit))
     if change.removed > 1e-6:
         parts.append(strings.CHANGE_REMOVED.format(v=change.removed * scale, unit=unit))
+    volume = bool(parts)
     if change.faces:
-        key = "CHANGE_FACES_MORE" if change.faces > 0 else "CHANGE_FACES_LESS"
-        parts.append(getattr(strings, key).format(n=abs(change.faces)))
+        line = strings.CHANGE_FACES_MORE if change.faces > 0 else strings.CHANGE_FACES_LESS
+        n = abs(change.faces)
+        parts.append(line.format(n=n, faces="face" if n == 1 else "faces"))
+    if change.bodies:
+        count = strings.BODY_COUNT.get(
+            change.bodies, strings.BODY_COUNT_MANY.format(count=change.bodies)
+        )
+        parts.append(strings.CHANGE_BODIES.format(count=count))
     if not parts:
         return strings.CHANGE_NONE.format(name=change.name)
-    return strings.CHANGE_LINE.format(name=change.name, what=strings.CHANGE_AND.join(parts))
+    what = strings.CHANGE_AND.join(parts)
+    if not volume:
+        what = strings.CHANGE_PART.format(what=what)
+    return strings.CHANGE_LINE.format(name=change.name, what=what)
 
 
 def announce(label: object) -> None:

@@ -78,7 +78,41 @@ def label_text(field: Any) -> str:
 QUIET_AT = {"end_twist": 0.0, "end_scale": 1.0, "profile_offset": 0.0}
 
 
+#: Settings that are no size of the shape: they stay in the panel, for a label at the first
+#: pick would only cover it (D2972).
+SETTINGS = frozenset(
+    {
+        "tolerance",
+        "angle_tolerance",
+        "fit_tolerance",
+        "min_bodies",
+        "k_factor",
+        "allowance",
+        "relief_ratio",
+        "relief_width",
+        "relief_depth",
+        "corner_relief_size",
+        "overlap_ratio",
+        "ratio",
+        "low",
+        "high",
+    }
+)
+
+
+def waits_for_pick(feature: Any, geometry: Any) -> bool:
+    """True while a feature has no shape because nothing is picked for it yet. Its labels
+    would lie on the middle of the part, over what the user has to click (D2972)."""
+    if getattr(geometry, "shape", None) is not None or not getattr(geometry, "error", None):
+        return False
+    return not any(value for key, value in feature.refs.items() if key != "sheet_metal")
+
+
 def _quiet(name: str, field: Any) -> bool:
+    if name in SETTINGS:
+        return True
+    if getattr(field, "optional", False) and field.left_empty():
+        return True  # "?" in the view says less than "Not set." in the panel
     if name not in QUIET_AT:
         return False
     param = field.param()

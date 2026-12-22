@@ -108,6 +108,9 @@ class MeasureTool(QObject):
         box.closed.connect(self._closed)
         self.box = box
         self._attach(tab)
+        keeper = getattr(self.window, "tool_windows", None)
+        if keeper is not None:
+            keeper.adopt(box)
         box.show()
         self._measure()
 

@@ -19,6 +19,7 @@ from PySide6.QtWidgets import QFileDialog, QLabel
 from fdcad.core.document.dependencies import BUILT_IN_COUNT
 from fdcad.core.document.model import Document, Feature
 from fdcad.core.kernel import kernel_job
+from fdcad.ui import strings
 from fdcad.ui import strings_sheetmetal as text
 from fdcad.ui.body_tools.flow import new_feature
 from fdcad.ui.sheet_metal import forms as _forms  # noqa: F401  (adds the panels)
@@ -286,15 +287,31 @@ def _unused_sketch(doc: Document) -> str | None:
 
 
 def _ready(window: MainWindow) -> DocumentTab | None:
+    """The part to work in, with an open sketch or panel closed. Call this only when the
+    command can start: until then the sketch stays open (D2971)."""
     tab, panel = window.current, window.panel
     if tab is None or panel is None:
         return None
-    if window.sketch_mode is not None and window.sketch_mode.is_open:
-        window.status.setText("Exit the sketch first.")
+    from fdcad.ui.main_window.new_feature import leave_sketch
+
+    if not leave_sketch(window):  # an open sketch closes, as for Extruded Boss (D2971)
         return None
     if panel.is_editing:
         panel.reject()
     return tab
+
+
+def _ready_folder(window: MainWindow, tool: str) -> Feature | None:
+    """The part's Sheet Metal folder once ``_ready`` closed what was open, or None with the
+    reason in the status bar. Closing the panel of a first Base Flange takes its new folder
+    back, so a folder looked up before may be gone."""
+    tab = _ready(window)
+    if tab is None:
+        return None
+    folder = folder_of(tab.session.document)
+    if folder is None:
+        window.status.setText(text.NEEDS_SHEET.format(tool=tool))
+    return folder
 
 
 def add_folder(session: DocumentSession) -> Feature:
@@ -333,15 +350,34 @@ def add_flat_pattern(
 
 def start(window: MainWindow, ftype: str) -> bool:
     """Open the panel for a new sheet metal feature."""
+    label = text.TYPE_NAMES[ftype]
+    now = window.current
+    if now is not None and ftype not in STARTERS and not has_sheet(now.session.document):
+        window.status.setText(text.NEEDS_SHEET.format(tool=label))
+        return False
+    if now is not None and ftype == "fold" and open_unfold(now.session.document) is None:
+        window.status.setText(text.NO_UNFOLD)
+        return False
     tab, panel = _ready(window), window.panel
     if tab is None or panel is None:  # _ready checks both
         return False
     session = tab.session
     doc = session.document
-    label = text.TYPE_NAMES[ftype]
-    if ftype not in STARTERS and not has_sheet(doc):
-        window.status.setText(text.NEEDS_SHEET.format(tool=label))
-        return False
+    if ftype == "base_flange" and _unused_sketch(doc) is None:
+        # There is nothing to choose in the panel: draw the profile first, as Extruded
+        # Boss asks (D2971). Exiting the sketch goes on from here.
+        mode = window.sketch_mode
+        if mode is None:
+            return False
+
+        def sketched(_sid: str) -> None:
+            # Going to another part closes the sketch too: then the wish ends here.
+            if window.current is tab:
+                start(window, ftype)
+
+        window.status.setText(strings.SKETCH_FOR_FEATURE)
+        mode.start(after_accept=sketched)
+        return True
     # TR281 (D2312): a start goes in a folder without a sheet; a part whose folders all
     # have one gets a new folder, asked for first like the first one. Other tools take
     # the folder of the sheet picked in the view, else the newest sheet's.
@@ -362,7 +398,9 @@ def start(window: MainWindow, ftype: str) -> bool:
         _once(panel.finished, next_step)
         panel.begin(session, doc.feature(folder.id), is_new=False)
         window._left_tab(1)
-        window.status.setText(text.NEW_SHEET if another else text.FIRST_SHEET)
+        note = text.NEW_SHEET if another else text.FIRST_SHEET.format(tool=label)
+        window.status.setText(note)
+        window.note_after_rebuild = note  # the new folder's rebuild must not hide it
         return True
     refs: dict[str, Any] = {"sheet_metal": {"feature": folder.id}}
     if ftype in SKETCH_TYPES:
@@ -374,11 +412,7 @@ def start(window: MainWindow, ftype: str) -> bool:
         if picked:
             refs["edges"] = picked
     if ftype == "fold":
-        unfold = open_unfold(doc)
-        if unfold is None:
-            window.status.setText(text.NO_UNFOLD)
-            return False
-        refs["unfold"] = {"feature": unfold}
+        refs["unfold"] = {"feature": open_unfold(doc)}  # there is one: see above
     feature = new_feature(doc, ftype, {}, refs)
     if ftype in STARTERS:
         _once(panel.finished, lambda: _ensure_flat_pattern(session))
@@ -536,7 +570,7 @@ def bend_table(window: MainWindow, fill: Callable[[Any], bool] | None = None) ->
     from fdcad.ui.commands.document import AddFeature, ReplaceFeature
     from fdcad.ui.sheet_metal.bend_table_dialog import BendTableDialog
 
-    tab = _ready(window)
+    tab = window.current
     if tab is None:
         return False
     session = tab.session
@@ -545,6 +579,8 @@ def bend_table(window: MainWindow, fill: Callable[[Any], bool] | None = None) ->
     flat = flat_of(doc)
     if result is None or result.sheet is None or flat is None or not result.sheet.bends:
         window.status.setText(text.BEND_LIST_NONE)
+        return False
+    if _ready(window) is None:
         return False
     rows = bend_rows(result.sheet)
     names = {f.id: f.name for f in doc.features}
@@ -631,13 +667,16 @@ def sheet_rules(
     from fdcad.ui.commands.document import ReplaceFeature
     from fdcad.ui.sheet_metal.rules_dialog import SheetRulesDialog
 
-    tab = _ready(window)
+    tab = window.current
     if tab is None:
         return False
     session = tab.session
     folder = folder_of(session.document)
     if folder is None:
         window.status.setText(text.NEEDS_SHEET.format(tool=text.RULES_TITLE))
+        return False
+    folder = _ready_folder(window, text.RULES_TITLE)
+    if folder is None:
         return False
     dialog = SheetRulesDialog(library or rule_library(window), folder, window)
     ok = bool(dialog.exec()) if act is None else act(dialog)
@@ -654,21 +693,22 @@ def sheet_rules(
 
 def edit_parameters(window: MainWindow) -> bool:
     """Open the Sheet Metal folder in the panel."""
-    tab = _ready(window)
+    tab = window.current
     if tab is None:
         return False
     folder = folder_of(tab.session.document)
     if folder is None:
         window.status.setText(text.NEEDS_SHEET.format(tool=text.TYPE_NAMES["sheet_metal"]))
         return False
-    return edit(window, folder.id)
+    folder = _ready_folder(window, text.TYPE_NAMES["sheet_metal"])
+    return folder is not None and edit(window, folder.id)
 
 
 def toggle_flatten(window: MainWindow) -> bool:
     """Show the part flat or folded (one undoable step)."""
     from fdcad.ui.commands.document import SetParam
 
-    tab = _ready(window)
+    tab = window.current
     if tab is None:
         return False
     session = tab.session
@@ -678,6 +718,8 @@ def toggle_flatten(window: MainWindow) -> bool:
         return False
     flat = flat_of(doc)
     if flat is None:
+        if _ready(window) is None:
+            return False
         add_flat_pattern(session, flattened=True)
         window.status.setText(text.FLAT_ON)
         return True
@@ -688,6 +730,8 @@ def toggle_flatten(window: MainWindow) -> bool:
 
     if flat.id in rolled_back(doc):
         window.status.setText(text.FLAT_ROLLED_BACK)
+        return False
+    if _ready(window) is None:
         return False
     on = flat.params.get("flattened", False) is not True
     command = SetParam(session, flat.id, "flattened", on)
@@ -703,7 +747,7 @@ def load_bend_table(window: MainWindow, path: str | None = None) -> bool:
     from fdcad.core.features.sheetmetal.params import parse_bend_table
     from fdcad.ui.commands.document import ReplaceFeature
 
-    tab = _ready(window)
+    tab = window.current
     if tab is None:
         return False
     session = tab.session
@@ -726,6 +770,9 @@ def load_bend_table(window: MainWindow, path: str | None = None) -> bool:
     except (OSError, UnicodeDecodeError) as exc:
         window.status.setText(text.BEND_TABLE_UNREADABLE.format(error=clause(exc)))
         return False
+    folder = _ready_folder(window, text.TYPE_NAMES["sheet_metal"])
+    if folder is None:
+        return False
     edited = copy.deepcopy(folder)
     edited.data["bend_table"] = content
     edited.params["method"] = "bend_table"
@@ -745,7 +792,7 @@ def load_gauge_table(window: MainWindow, path: str | None = None, gauge: str | N
     from fdcad.core.units import UnitSystem
     from fdcad.ui.commands.document import ReplaceFeature
 
-    tab = _ready(window)
+    tab = window.current
     if tab is None:
         return False
     session = tab.session
@@ -778,6 +825,9 @@ def load_gauge_table(window: MainWindow, path: str | None = None, gauge: str | N
         if not ok:
             return False
         gauge = "" if chosen == text.GAUGE_NONE else str(chosen)
+    folder = _ready_folder(window, text.TYPE_NAMES["sheet_metal"])
+    if folder is None:
+        return False
     edited = copy.deepcopy(folder)
     edited.data["gauge_table"] = content
     if gauge and gauge in gauges:
@@ -858,7 +908,7 @@ def export_flat(
     is chosen in the file dialog)."""
     from fdcad.core.features.sheetmetal import export
 
-    tab = _ready(window)
+    tab = window.current
     if tab is None:
         return None
     result = flat_result(tab.session.report, tab.session.document)
@@ -875,6 +925,8 @@ def export_flat(
         )
         if not path:
             return None
+    if _ready(window) is None:
+        return None
     fmt = format_of(path, chosen)
     flat = tab.session.document.feature(flat_of(tab.session.document).id)  # type: ignore[union-attr]
     box = flat.params.get("bounding_box") is True

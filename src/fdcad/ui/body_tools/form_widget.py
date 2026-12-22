@@ -643,7 +643,9 @@ class FeatureForm(QObject):
             if not isinstance(current, Param):
                 default = self.form.defaults.get(spec.name)
                 current = Param(*default) if isinstance(default, tuple) else None
-            row = ValueField(spec.value_kind, self.doc.units, variables, current)
+            row = ValueField(
+                spec.value_kind, self.doc.units, variables, current, optional=spec.optional
+            )
             row.setToolTip(spec.tip)
             row.edit.textChanged.connect(self._changed)
             row.edit.returnPressed.connect(self.panel.accept)
@@ -908,6 +910,9 @@ class FeatureForm(QObject):
                 continue
             widget = self.widgets[name]
             if spec.kind == "value":
+                if widget.left_empty():
+                    feature.params.pop(name, None)
+                    continue
                 param = widget.param()
                 if param is None:
                     return None, f"{spec.label}: {widget.info.text()}"

@@ -21,6 +21,12 @@ def _plain(text: str) -> str:
     return text.replace("&", "").lower()
 
 
+def shown_name(action: QAction) -> str:
+    """The name a search lists: an entry of a submenu with the menu it is in, for
+    "STL..." alone does not say what it does (``command_search.menu_entries``)."""
+    return str(action.property("searchName") or action.text()).replace("&", "")
+
+
 def match_actions(
     text: str, actions: list[QAction], words: dict[int, str], limit: int = MAX_MATCHES
 ) -> list[QAction]:
@@ -33,13 +39,18 @@ def match_actions(
     for action in actions:
         if not action.isEnabled() and not action.property("blockedForPart"):
             continue
-        if id(action) in seen or not _plain(action.text()):
+        name = shown_name(action).lower()
+        if id(action) in seen or not name:
             continue
-        if needle in _plain(action.text()) or needle in words.get(id(action), "").lower():
+        if needle in name.replace(", ", " ") or needle in words.get(id(action), "").lower():
             seen.add(id(action))
             matches.append(action)
     matches.sort(
-        key=lambda a: (not a.isEnabled(), not _plain(a.text()).startswith(needle), _plain(a.text()))
+        key=lambda a: (
+            not a.isEnabled(),
+            not _plain(a.text()).startswith(needle),
+            shown_name(a).lower(),
+        )
     )
     return matches[:limit]
 

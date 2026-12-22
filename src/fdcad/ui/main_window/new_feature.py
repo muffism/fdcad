@@ -117,6 +117,20 @@ def phase2_feature(doc: Document, ftype: str, operation: str) -> Feature:
     return Feature(doc.new_feature_id(), ftype, feature_name(doc, ftype, operation), params=params)
 
 
+def leave_sketch(window: MainWindow) -> bool:
+    """Close the open sketch and keep it, as Exit Sketch does. False when it stays open,
+    for example because a value is wrong; the sketch says why."""
+    mode = window.sketch_mode
+    if mode is None:
+        return True
+    if mode.picker.active:  # a plane clicked now is for the command that starts
+        mode.picker.finish()
+    if not mode.is_open:
+        return True
+    mode.after_accept = None
+    return bool(mode.accept())
+
+
 class FeatureFlow:
     """Runs the feature commands for the main window."""
 
@@ -198,14 +212,8 @@ class FeatureFlow:
     def open_direct(self, tab: DocumentTab, ftype: str, operation: str) -> None:
         """Open the panel for a Phase 2 feature; the current selection becomes its picks."""
         w = self.window
-        mode = w.sketch_mode
-        if w.panel is None:
+        if w.panel is None or not leave_sketch(w):
             return
-        if mode is not None and mode.is_open:
-            assert mode.canvas is not None
-            mode.after_accept = None
-            if not mode.accept():
-                return
         doc = tab.session.document
         selection = list(getattr(tab, "selection", []))
         feature = phase2_feature(doc, ftype, operation)

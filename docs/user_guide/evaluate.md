@@ -363,7 +363,7 @@ Tick **Points on faces** to measure from the exact spots you click instead of wh
 
 ## What a feature did
 
-After you add or edit a feature, the status bar at the bottom says what it did to the solid, for example "Cut 2 removed 2.4 cm3, 3 more faces." Volumes are in cm3 for metric parts and in3 for inch parts. Opening a part shows the rebuild time instead. Screen readers announce the line.
+After you add or edit a feature, the status bar at the bottom says what it did to the solid, for example "Cut 2 removed 2.4 cm3, 3 more faces." It also says how many bodies the part has when that number changed, and the flat size after a sheet metal part is made or flattened. Volumes are in cm3 for metric parts and in3 for inch parts. Opening a part shows the rebuild time instead. Screen readers announce the line.
 
 ## Out of date results
 

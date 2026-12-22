@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
-from fdcad.core.document.model import Feature
+from fdcad.core.document.model import Feature, Param
 from fdcad.core.graph.drive import make_env
 from fdcad.core.graph.engine import MAX_NODES, GraphResult, wire_problem
 from fdcad.core.graph.model import Graph, Group, Node, Wire, new_graph, node_from_json, node_to_json
@@ -239,6 +239,9 @@ class NodeEditorPanel(QWidget):
             params: dict[str, Any] = {}
             if type_name == "comment":
                 params["text"] = strings.COMMENT_TEXT
+            elif type_name == "slider":  # with no stored value it gives its minimum
+                start = next(s.default for s in ntype.settings if s.name == "value")
+                params["value"] = Param(start.expr, start.value)
             g.nodes.append(Node(nid, type_name, params, round(pos.x()), round(pos.y())))
             made.append(nid)
 
@@ -557,6 +560,9 @@ class NodeEditorPanel(QWidget):
         signature = self._form_signature()
         if self._from_form:
             self._form_sig = signature
+            ids = self.scene.selected_ids()
+            if len(ids) == 1 and self.graph is not None:
+                self.form.follow(self.graph.find(ids[0]))
             return
         if signature == self._form_sig:
             return

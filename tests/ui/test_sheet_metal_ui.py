@@ -12,6 +12,7 @@ from fdcad.core.features import REGISTRY
 from fdcad.core.features.sheetmetal.flat_pattern import FlatResult
 from fdcad.samples.builder import FRONT, SketchBuilder, add_sketch
 from fdcad.samples.make import measure
+from fdcad.ui import strings_sheetmetal as text
 from fdcad.ui.input.commands import BY_ID
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.session import DocumentSession
@@ -331,3 +332,187 @@ def test_flatten_says_why_when_the_flat_pattern_is_not_built(
     assert not flow.toggle_flatten(window)
     assert "rollback bar" in window.status.text() and flat.params["flattened"] is False
     assert not tab.session.undo.canRedo()
+
+
+def test_base_flange_without_a_sketch_asks_for_one_first(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """The panel asked for a sketch when there was none to choose (D2971)."""
+    tab = _open(qtbot, window, new_document())
+    mode = window.sketch_mode
+    assert mode is not None and window.panel is not None
+    count = len(tab.session.document.features)
+    assert flow.start(window, "base_flange")
+    assert mode.picker.active and len(tab.session.document.features) == count
+    mode.picker.pick({"feature": FRONT})
+    assert mode.is_open and mode.canvas is not None
+    sketch = mode.canvas.edit.sketch
+    corners = [(0.0, 0.0), (100.0, 0.0), (100.0, 60.0), (0.0, 60.0)]
+    for a, b in zip(corners, corners[1:] + corners[:1], strict=True):
+        sketch.add_line(*a, *b)
+    with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
+        assert mode.accept()
+    assert window.panel.feature is not None and window.panel.feature.type == "sheet_metal"
+    note = text.FIRST_SHEET.format(tool=text.TYPE_NAMES["base_flange"])
+    assert window.status.text() == note  # the rebuild of the new folder keeps it
+    _accept(qtbot, window, tab)
+    flange = window.panel.feature
+    assert flange is not None and flange.type == "base_flange"
+    assert flange.refs["sketch"] == {"feature": tab.session.document.features[-1].id}
+    window.panel.reject()
+
+
+def test_a_sheet_tool_closes_the_open_sketch(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
+    """It said "Exit the sketch first." where Extruded Boss closes the sketch (D2971)."""
+    _open(qtbot, window, _sketch_part())
+    mode = window.sketch_mode
+    assert mode is not None and window.panel is not None
+    window.edit_feature("f5")
+    qtbot.waitUntil(lambda: mode.is_open, timeout=5000)
+    assert flow.start(window, "base_flange")
+    assert not mode.is_open and window.panel.is_editing
+    window.panel.reject()
+
+
+def _draw_sheet(mode: object) -> None:
+    sketch = mode.canvas.edit.sketch  # type: ignore[attr-defined]
+    corners = [(0.0, 0.0), (100.0, 0.0), (100.0, 60.0), (0.0, 60.0)]
+    for a, b in zip(corners, corners[1:] + corners[:1], strict=True):
+        sketch.add_line(*a, *b)
+
+
+@pytest.mark.parametrize(
+    "cid",
+    [
+        "feature.flatten",
+        "feature.sheet_metal",
+        "feature.sheet_rules",
+        "feature.bend_table",
+        "feature.gauge_table",
+        "feature.bend_list",
+        "file.export_flat",
+        "feature.edge_flange",
+        "feature.fold",
+        "feature.combine",
+    ],
+)
+def test_a_tool_that_cannot_start_leaves_the_sketch_open(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+    cid: str,
+) -> None:
+    """Flatten closed the sketch and only then said there is no sheet (D2971)."""
+    tab = _open(qtbot, window, _sketch_part())
+    mode = window.sketch_mode
+    assert mode is not None
+    window.edit_feature("f5")
+    qtbot.waitUntil(lambda: mode.is_open, timeout=5000)
+    assert mode.canvas is not None
+    mode.canvas.edit.sketch.add_line(0.0, 0.0, 50.0, 20.0)
+    steps = tab.session.undo.count()
+    window.status.setText("")
+    window.commands.actions[cid].trigger()
+    assert mode.is_open and tab.session.undo.count() == steps
+    assert window.status.text()  # and it says why
+    mode._close()
+
+
+def test_fold_without_an_unfold_leaves_the_sketch_open(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    _sheet_part(qtbot, window)
+    mode = window.sketch_mode
+    assert mode is not None
+    window.edit_feature("f5")
+    qtbot.waitUntil(lambda: mode.is_open, timeout=5000)
+    assert not flow.start(window, "fold")
+    assert mode.is_open and window.status.text() == text.NO_UNFOLD
+    mode._close()
+
+
+def test_base_flange_does_not_go_on_in_another_part(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """Going to another part closes the sketch: the sheet values opened in that part."""
+    other = _open(qtbot, window, _sketch_part())
+    count = len(other.session.document.features)
+    tab = _open(qtbot, window, new_document())
+    mode, panel = window.sketch_mode, window.panel
+    assert mode is not None and panel is not None
+    # While it waits for a plane: the wait ends.
+    assert flow.start(window, "base_flange") and mode.picker.active
+    window.tabs.setCurrentWidget(other)
+    assert not mode.picker.active and not mode.is_open and not panel.is_editing
+    # While the sketch is open: the sketch is kept, and nothing opens in the other part.
+    window.tabs.setCurrentWidget(tab)
+    assert flow.start(window, "base_flange")
+    mode.picker.pick({"feature": FRONT})
+    _draw_sheet(mode)
+    window.tabs.setCurrentWidget(other)
+    assert not mode.is_open and tab.session.document.features[-1].type == "sketch"
+    assert not panel.is_editing and not mode.picker.active
+    assert len(other.session.document.features) == count
+    assert other.session.undo.count() == 0
+
+
+def test_a_cancelled_base_flange_is_forgotten(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    tab = _open(qtbot, window, new_document())
+    mode, panel = window.sketch_mode, window.panel
+    assert mode is not None and panel is not None
+    assert flow.start(window, "base_flange")
+    mode.picker.cancel()
+    mode.start(plane_id=FRONT)  # a plain sketch
+    _draw_sheet(mode)
+    with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
+        assert mode.accept()
+    assert not panel.is_editing
+    # And the other way: the sketch of Base Flange is dropped, a later one is plain.
+    tab.session.undo.undo()
+    assert flow.start(window, "base_flange")
+    mode.picker.pick({"feature": FRONT})
+    mode._close()  # what Discard does after its question
+    mode.start(plane_id=FRONT)
+    _draw_sheet(mode)
+    assert mode.accept() and not panel.is_editing
+
+
+def test_another_tool_ends_the_wait_for_a_plane(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """The next plane clicked for that tool opened the sketch of the first one."""
+    _sheet_part(qtbot, window)
+    mode, panel = window.sketch_mode, window.panel
+    assert mode is not None and panel is not None
+    window.commands.actions["sketch.sketch"].trigger()
+    assert mode.picker.active
+    window.commands.actions["feature.split"].trigger()
+    assert panel.is_editing and not mode.picker.active
+    panel.reject()
+
+
+def test_sheet_tools_while_the_first_sheet_values_are_open(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+    tmp_path: Path,
+) -> None:
+    """The panel's folder goes away with the panel: the tool says so and changes nothing."""
+    tab = _open(qtbot, window, _sketch_part())
+    table = tmp_path / "gauges.csv"
+    table.write_text("gauge,thickness,radius\n16,1.5,1.5\n", encoding="utf-8")
+    for run in (
+        lambda: flow.load_gauge_table(window, str(table), "16"),
+        lambda: flow.sheet_rules(window, str(tmp_path / "rules.json"), lambda _d: False),
+        lambda: flow.edit_parameters(window),
+    ):
+        assert flow.start(window, "base_flange")
+        assert flow.folder_of(tab.session.document) is not None
+        assert not run()
+        assert flow.folder_of(tab.session.document) is None
+        assert "Base Flange" in window.status.text()

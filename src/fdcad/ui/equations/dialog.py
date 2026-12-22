@@ -96,6 +96,10 @@ class EquationsDialog(QDialog):
         from PySide6.QtWidgets import QAbstractItemView
 
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        # Typing starts the cell, as in a table: the next name went nowhere before.
+        self.tree.setEditTriggers(
+            self.tree.editTriggers() | QAbstractItemView.EditTrigger.AnyKeyPressed
+        )
         from fdcad.ui.equations.comfort import FormulaDelegate
 
         self.delegate = FormulaDelegate(self.names, self.tree)
@@ -173,6 +177,8 @@ class EquationsDialog(QDialog):
         self.sections: dict[str, QTreeWidgetItem] = {}
         self._filling = False
         self._last_cell: tuple[QTreeWidgetItem, int] | None = None
+        #: The row just made from an Add row, until its value is typed.
+        self._new_row: QTreeWidgetItem | None = None
         self.tree.itemChanged.connect(self._changed)
         self.tree.currentItemChanged.connect(self._current_changed)
         self.tree.itemDoubleClicked.connect(self._double_clicked)
@@ -189,6 +195,7 @@ class EquationsDialog(QDialog):
             if isinstance(item.data(0, _ORIGINAL_ROLE), str)
         }
         self._filling = True
+        self._new_row = None
         self.tree.clear()
         self.sections = {}
         for section, title in text.EQ_SECTIONS.items():
@@ -247,6 +254,7 @@ class EquationsDialog(QDialog):
         item.setData(0, _PLACEHOLDER_ROLE, True)
         item.setForeground(0, QBrush(QColor(chrome().muted)))
         self.sections[section].addChild(item)
+        item.setFirstColumnSpanned(True)  # its whole text shows, not the first words
         return item
 
     def items(self) -> list[QTreeWidgetItem]:
@@ -411,10 +419,15 @@ class EquationsDialog(QDialog):
                 item.setForeground(0, QBrush())
                 item.setText(NAME, quote(typed))
                 item.setText(VALUE, "=")
+                item.setFirstColumnSpanned(False)
                 self._add_placeholder(section)
+                self._new_row = item
                 QTimer.singleShot(0, lambda: self._edit_value(item))
             elif column == NAME:
                 item.setText(NAME, quote(item.text(NAME)))
+            elif column == VALUE and item is self._new_row:
+                self._new_row = None
+                QTimer.singleShot(0, lambda: self._next_row(item, section))
             if column in (NAME, VALUE):
                 self._last_cell = (item, column)
         finally:
@@ -422,12 +435,26 @@ class EquationsDialog(QDialog):
         self.evaluate()
 
     def _edit_value(self, item: QTreeWidgetItem) -> None:
+        self.tree.clearSelection()
         self.tree.setCurrentItem(item, VALUE)
         self.tree.editItem(item, VALUE)
         self._last_cell = (item, VALUE)
         editor = QApplication.focusWidget()
         if isinstance(editor, QLineEdit):
             editor.end(False)
+
+    def _next_row(self, item: QTreeWidgetItem, section: str) -> None:
+        """Enter after a new row's value goes on to the Add row, for the next name. A click
+        elsewhere ended the value too: then the user is already where they want to be."""
+        if self.tree.currentItem() is not item or not self.tree.hasFocus():
+            return
+        head = self.sections[section]
+        add = head.child(head.childCount() - 1)
+        if add is None:
+            return
+        self.tree.clearSelection()  # Delete Row must not take the rows typed before
+        self.tree.setCurrentItem(add, NAME)
+        self._last_cell = (item, VALUE)  # a dimension picked now still goes to that value
 
     def _current_changed(self, item: QTreeWidgetItem | None, _old: object) -> None:
         if item is not None and item.parent() is not None:

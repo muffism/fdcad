@@ -2,7 +2,7 @@
 
 Deform tools change the shape of whole bodies: they bend, twist, taper or stretch a region, or lay a body along a curve. Use them for shapes that are hard to model with sketches, such as a twisted bar or a handle that follows a path.
 
-Where to find it: Bodies tab, Deform group. **Flow Along Curve**, **Bend**, **Twist**, **Taper** and **Stretch** share one dropdown button. All five are in the Insert menu. They have no default keys.
+Where to find it: Bodies tab, Deform group. **Flow Along Curve**, **Bend**, **Twist**, **Taper** and **Stretch** share one dropdown button. All five are in the Insert menu under Deform. They have no default keys.
 
 ## How the deform tools work
 

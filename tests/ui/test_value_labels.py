@@ -22,6 +22,7 @@ from fdcad.ui.session import DocumentSession
 from fdcad.ui.viewport.handles import boxes_overlap, label_box, spread_labels
 from fdcad.ui.viewport.preview import FeaturePreview, PreviewData
 from fdcad.ui.viewport.value_labels import (
+    SETTINGS,
     feature_labels,
     label_text,
     starts_typing,
@@ -81,6 +82,12 @@ class LabelView(QWidget):
         return QPoint(10, 20 + 30 * names.index(param)) if param in names else None
 
 
+@pytest.fixture(autouse=True)
+def _nothing_remembered(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without the fillet settings another test file accepted in this process."""
+    monkeypatch.setattr("fdcad.ui.property_panel.forms.base.REMEMBERED", {})
+
+
 def _new(doc: Any, ftype: str) -> Feature:
     if ftype in BODY_FORMS:
         return new_feature(doc, ftype, {})
@@ -99,7 +106,9 @@ def test_every_value_of_every_panel_gets_a_label(qtbot: QtBot, ftype: str) -> No
         assert fields, f"{ftype} shows no value to type"
     geometry = PreviewGeometry(None, anchor=(1.0, 2.0, 3.0))
     labels = feature_labels(panel, geometry)
-    assert [label.param for label in labels] == list(fields)
+    assert [label.param for label in labels] == [
+        n for n, f in fields.items() if n not in SETTINGS and not f.left_empty()
+    ]
     for label in labels:
         assert label.point == (1.0, 2.0, 3.0)
         assert label.text == label_text(fields[label.param])
@@ -319,4 +328,22 @@ def test_a_fillet_preview_names_the_edges_near_its_label(qtbot: QtBot) -> None:
     assert len(label.avoid) == 7
     (ax, ay, az), (bx, by, bz) = lines[0]
     assert label.point == pytest.approx(((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2))
+    panel.reject()
+
+
+@pytest.mark.parametrize("ftype", ["edge_flange", "lip_groove"])
+def test_no_labels_lie_on_the_part_before_the_first_pick(qtbot: QtBot, ftype: str) -> None:
+    """Six labels lay on the middle of the part and took the click meant for it (D2972)."""
+    doc, _ext = plate()
+    session = _session(qtbot, doc)
+    panel = PropertyPanel()
+    qtbot.addWidget(panel)
+    view = LabelView()
+    qtbot.addWidget(view)
+    preview = FeaturePreview()
+    preview.bind(panel, lambda: view)
+    with qtbot.waitSignal(preview.checked, timeout=20000) as checked:
+        panel.begin(session, _new(doc, ftype), is_new=True)
+    assert checked.args is not None and checked.args[0].error
+    assert value_fields(panel) and view.labels == []
     panel.reject()

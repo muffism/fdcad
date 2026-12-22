@@ -522,7 +522,7 @@ EXPORT_FLAT_DONE = "Saved the flat pattern as {name}."
 EXPORT_FLAT_FAILED = (
     "The flat pattern could not be saved: {error}. Check the folder and export again."
 )
-FIRST_SHEET = "Set the sheet values for the part, then press OK to draw the base flange."
+FIRST_SHEET = "Set the sheet values for the part, then press OK. {tool} opens next."
 GAUGE_TABLE_UNDO = "Load Gauge Table"
 GAUGE_PICK_TITLE = "Gauge"
 GAUGE_PICK_LABEL = "Gauge to use:"
