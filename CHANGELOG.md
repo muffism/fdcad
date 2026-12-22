@@ -829,6 +829,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Sketch Fillet and Sketch Chamfer keep the length dimensions of the two lines. They now measure to the sharp corner (D2920).
 - Enter in the size box of a sketch tool sets the typed size again, and Enter once more places the shape. Before, it ran the last command again, which switched the tool off and lost the shape.
 - On a Mac, the left panel tabs fit the panel when the Errors badge has two digits.
 - A fillet on an edge the kernel cannot round at any size, such as a tube mitre, now says that a smaller radius will not help and suggests a chamfer (D2906).

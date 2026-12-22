@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 
 import pytest
@@ -146,3 +147,59 @@ def test_chamfer_angle_distance() -> None:
     assert measure(sk, angle) == pytest.approx(math.radians(30))
     assert res.corner_point is not None
     assert solve(sk).solved
+
+
+def _measured_u() -> tuple[Sketch, list[str]]:
+    """A U of three lines, 39 down, 57 across and 31 up, each with its length."""
+    sk = Sketch()
+    pts = [(0, 39), (0, 0), (57, 0), (57, 31)]
+    ids = [sk.add_line(*pts[i], *pts[i + 1]) for i in range(3)]
+    lines = [sk.entities[i] for i in ids]
+    for first, second in itertools.pairwise(lines):
+        assert isinstance(first, Line) and isinstance(second, Line)
+        sk.relate("coincident", first.p2, second.p1)
+    for lid, kind in zip(ids, ("vertical", "horizontal", "vertical"), strict=True):
+        sk.relate(kind, lid)
+    for lid, size in zip(ids, (39, 57, 31), strict=True):
+        sk.dimension("distance", [lid], Param(f"{size}", size))
+    return sk, ids
+
+
+def test_fillet_keeps_the_lengths_of_its_lines_up_to_the_corner() -> None:
+    sk, (a, b, c) = _measured_u()
+    names = [d.id for d in sk.dimensions]
+    one = fillet(sk, a, (0, 20), b, (28, 0), 5.0)
+    two = fillet(sk, b, (28, 0), c, (57, 15), 11.6)
+    assert not one.report.dimensions and not two.report.dimensions
+    kept = {d.id: d for d in sk.dimensions}
+    assert [measure(sk, kept[n]) for n in names] == pytest.approx([39, 57, 31])
+    assert kept[names[1]].entities == [one.corner_point, two.corner_point]
+    out = solve(sk)
+    assert out.solved and out.status is not SketchStatus.OVER and not out.redundant
+    # The sizes still drive the shape.
+    kept[names[1]].param = Param("61", 61)
+    assert solve(sk).solved
+    assert _ends(sk, b)[1][0] - _ends(sk, b)[0][0] == pytest.approx(61 - 5 - 11.6)
+
+
+def test_chamfer_keeps_the_lengths_of_its_lines() -> None:
+    sk, (a, b, _c) = _measured_u()
+    res = chamfer(sk, a, (0, 20), b, (28, 0), "distance_distance", 4.0, 6.0)
+    assert not res.report.dimensions
+    out = solve(sk)
+    assert out.solved and out.status is not SketchStatus.OVER and not out.redundant
+
+
+def test_fillet_without_keep_still_drops_the_lengths() -> None:
+    sk, (a, b, _c) = _measured_u()
+    res = fillet(sk, a, (0, 20), b, (28, 0), 5.0, keep_corner=False, force=True)
+    assert len(res.report.dimensions) == 2
+
+
+def test_a_length_that_stops_short_of_the_corner_is_dropped() -> None:
+    sk = Sketch()
+    a = sk.add_line(5, 0, 20, 0)
+    b = sk.add_line(0, 5, 0, 20)
+    sk.dimension("distance", [a], Param("15", 15))
+    res = fillet(sk, a, (10, 0), b, (0, 10), 2.0)
+    assert len(res.report.dimensions) == 1 and res.corner_point is None

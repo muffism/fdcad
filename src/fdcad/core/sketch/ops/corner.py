@@ -108,13 +108,26 @@ def _corner_links(sketch: Sketch, ends: tuple[str, str]) -> list[Relation | Dime
     return out
 
 
+def _lengths_to(sketch: Sketch, c: _Corner, lines: tuple[str, str]) -> list[tuple[Dimension, Line]]:
+    """The length dimensions of ``lines`` that run up to the corner, with their line. A line
+    that stops short of the corner is left out: its length is not measured to there."""
+    out = []
+    for lid, end in zip(lines, c.ends, strict=True):
+        line = sketch.entities[lid]
+        assert isinstance(line, Line)
+        if dist(sketch.xy(end), c.x) < 1e-6:
+            out += [(d, line) for d in sketch.dimensions if d.entities == [lid]]
+    return out
+
+
 def _keep_corner(
     sketch: Sketch, c: _Corner, l1: str, l2: str, keep: bool, force: bool
 ) -> str | None:
     """Move what holds the corner to a construction point at it (keep), or check
     that deleting it was confirmed. Returns the new point id or None."""
     links = _corner_links(sketch, c.ends)
-    if not links:
+    lengths = _lengths_to(sketch, c, (l1, l2)) if keep else []
+    if not links and not lengths:
         return None
     if not keep:
         if not force:
@@ -125,7 +138,9 @@ def _keep_corner(
         return None
     pid = sketch.add_point(c.x[0], c.x[1], construction=True)
     sketch.relate("intersection", pid, l1, l2)
-    for item in links:
+    for dim, line in lengths:
+        dim.entities = [line.p1, line.p2]  # the full length, up to the corner
+    for item in [*links, *(dim for dim, _line in lengths)]:
         item.entities = [pid if e in c.ends else e for e in item.entities]
     # A relation that now names the new point twice says nothing.
     sketch.relations = [
