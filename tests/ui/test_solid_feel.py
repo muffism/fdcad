@@ -14,7 +14,7 @@ from pytestqt.qtbot import QtBot
 from fdcad.core.document.model import Feature
 from fdcad.core.features.base import FeatureError, Fix
 from fdcad.core.features.modify import edges_of
-from fdcad.core.features.preview import pick_request
+from fdcad.core.features.preview import PreviewGeometry, pick_request
 from fdcad.core.sketch.model import Line, Sketch
 from fdcad.ui.body_tools.form_widget import PickBox
 from fdcad.ui.main_window.feature_dims import model_dimensions
@@ -23,6 +23,7 @@ from fdcad.ui.main_window.visibility import sketch_users, unused_sketches
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.property_panel.forms.base import REMEMBERED, remembered
 from fdcad.ui.tree.row_icons import icon_name
+from fdcad.ui.viewport.value_labels import feature_labels
 from tests.core.features.phase3_parts import add_sketch, block_with_hole_and_boss
 from tests.ui.test_body_tools import _hole_wall, _open
 from tests.ui.test_revolve_edge_axis import _folders, window
@@ -303,3 +304,18 @@ def test_the_size_label_of_a_mid_plane_extrude_is_at_its_end(
 def _depth_label(tab: DocumentTab, fid: str) -> tuple[float, float, float]:
     labels = model_dimensions(tab.session, fid)
     return next(d.anchor for d in labels if d.param == "depth")
+
+
+def test_plain_scales_of_a_sweep_have_no_label(qtbot: QtBot, window: MainWindow) -> None:
+    """A new sweep showed 5.00 mm, 1, 1 and 0 in the view."""
+    _open(qtbot, window)
+    assert window.panel is not None
+    window.commands.actions["feature.sweep"].trigger()
+    form: Any = window.panel.form
+    form.profile_type.setCurrentIndex(form.profile_type.findData("circular"))
+    geometry = PreviewGeometry(None, anchor=(0.0, 0.0, 0.0))
+    assert [label.param for label in feature_labels(window.panel, geometry)] == ["diameter"]
+    form.fields["scale_end"].edit.setText("0.5")
+    shown = [label.param for label in feature_labels(window.panel, geometry)]
+    assert shown == ["diameter", "scale_end"]
+    window.panel.reject()
