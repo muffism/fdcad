@@ -4359,6 +4359,10 @@ D2930: Turntable turning goes about the part's own up axis and stops at straight
 Status: Default
 Reason: The user test turned the part upside down with one sideways drag in the style that promises to keep it upright. Tests: `tests/ui/test_turn_style.py`.
 
+D2931: The cross lines of a fillet or chamfer preview are cut where the face ends (2026-12-22, changes D1032). They ran over the whole range of the face's surface, and a corner face is a triangle on a larger patch, so the lines of a Blend corner ran far past the part. Each line is checked against the face's outline in its own parameters: at its ends and middle, then, if one of those is outside, at 16 places, with each end found by halving. The two end lines sit a ten thousandth of the length inside the face, so that rounding cannot drop them.
+Status: Default
+Reason: Lines outside the face show material that will not be there. An exact cut with the kernel's curve intersection fails on lines that lie on an edge; checking points does not. Test: `tests/core/features/test_chamfer_corners.py`.
+
 D2932: Leaving a sketch with OK gives back the view from before it (2026-12-22, changes D119 item 2 and W2.4). Before, only Cancel did; OK left the camera looking straight at the sketch plane, and a new boss or cut then turned it to the trimetric angle, whatever view the user had. Now both ways out put the camera back. A new boss, cut or revolve turns to the trimetric angle only when the view looks within 20 degrees of straight at the sketch, so the reason for that turn (the depth can be seen) still holds. It then looks from the side the user was on (this changes D110 item 8), since from the front a cut in the back face was hidden behind the part. In a part with no solid yet the direction comes back and the zoom goes to the sketch, since the earlier zoom knew only the default planes.
 Status: Default
 Reason: The user test lost the view after every sketch edit. The flat view was never chosen by the user; the sketch editor needed it. Tests: `tests/ui/test_polish.py`, `tests/ui/test_workflow.py`.
