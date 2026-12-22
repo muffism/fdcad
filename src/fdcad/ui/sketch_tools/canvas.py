@@ -1230,7 +1230,7 @@ class SketchCanvas(QWidget):
             elif self.menu_handler is not None:
                 self.menu_handler(event.position())  # right click menu (T9.2, T9.3)
             elif self.tool is not None and self.tool.busy:
-                self._cancel_tool()
+                self._cancel_tool(say=True)
             elif self.tool is not None or self.dimension_mode:
                 self.set_tool(None)
             self.update()
@@ -1687,12 +1687,15 @@ class SketchCanvas(QWidget):
             if hasattr(self.tool, "ctrl"):  # Convert: Ctrl click takes a loop (TR118)
                 self.tool.ctrl = bool(modifiers & Qt.KeyboardModifier.ControlModifier)
 
-    def _cancel_tool(self) -> bool:
+    def _cancel_tool(self, say: bool = False) -> bool:
         """Escape, double click or right click in a tool. A tool that finishes a shape
-        on cancel (the spline, P2.8 item 10) reports it, so the sketch refreshes."""
+        on cancel (the spline, P2.8 item 10) reports it, so the sketch refreshes. With
+        ``say`` the status bar names what the tool waits for now."""
         assert self.tool is not None
         tool = self.tool
         ended = tool.cancel()
+        if say and not ended:
+            self._say_ready()
         take = getattr(tool, "take_changed", None)
         if take is not None and take():
             if self.edit.mirror_axis is not None:
@@ -2027,7 +2030,7 @@ class SketchCanvas(QWidget):
             elif self.values.is_open():
                 self.values.cancel()  # the box first, then the shape
             elif self.tool is not None:
-                if self._cancel_tool():
+                if self._cancel_tool(say=True):
                     self.set_tool(None)
                 else:
                     self.tool_values_changed.emit()  # back to the first prompt

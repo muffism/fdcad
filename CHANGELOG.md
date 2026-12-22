@@ -834,6 +834,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- After Escape in a sketch tool the status bar names the step it is back at, not the one before.
 - Tab from a rectangle's width to its empty height works as Enter does: the next click places the rectangle. It said Enter a value.
 - After a click with a wrong value in the value box, the keyboard stays in the box. Escape closes the box first and keeps the shape you are drawing.
 - The sketch view no longer jumps to a text that was deleted while it was being worked out.
