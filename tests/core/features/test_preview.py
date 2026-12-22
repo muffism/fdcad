@@ -150,3 +150,7 @@ def test_a_pattern_preview_shows_the_copies_not_the_part() -> None:
     assert geo.replaces_part and len(geo.accent) == 5
     box = bounds(geo.shape)
     assert box[5] - box[2] == pytest.approx(6.0)  # the boss is 6 high, the block 10 more
+    pattern.data["skip"] = [[2, 1]]
+    geo = build_preview(doc, pattern, report.results)
+    assert geo.error is None and geo.shape is not None  # no copy: nothing to colour
+    assert not geo.accent and len(list(solids(geo.shape))) == 0

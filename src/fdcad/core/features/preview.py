@@ -123,13 +123,16 @@ COPY_FEATURES = {
 }
 
 
-def copies_view(feature: Feature, result: NamedShape | None) -> NamedShape | None:
+def copies_view(
+    feature: Feature, before: NamedShape | None, result: NamedShape | None
+) -> NamedShape | None:
     """Only the faces a pattern or mirror makes, laid over the part as a fillet's are
     (D1032, D2964). With the whole part in the preview colour the copies were hard to
-    see. The result itself when it has no faces of its own (copied planes and axes)."""
-    from fdcad.core.features.modify import ResultPreview
+    see. Nothing when every copy is skipped. The result itself when it has no named faces
+    (copied planes and axes)."""
+    from fdcad.core.features.modify import ResultPreview, new_faces
 
-    if result is None or feature.type not in COPY_FEATURES:
+    if result is None or before is None or feature.type not in COPY_FEATURES or not result.faces:
         return result
     seen = ShapeMap()
     made = []
@@ -138,7 +141,9 @@ def copies_view(feature: Feature, result: NamedShape | None) -> NamedShape | Non
             seen.Add(face)
             made.append(face)
     if not made:
-        return result
+        made = new_faces(before.shape, result)
+    if not made:
+        return NamedShape(compound([]), [])
     return ResultPreview(result.shape, [], full=result.shape, accent=made)
 
 
@@ -211,7 +216,7 @@ def build_preview(
     ctx = BuildContext(doc, before, dict(results), variables or {}, cancelled)
     try:
         ftype.validate(feature)
-        tool = copies_view(feature, ftype.tool(feature, ctx))
+        tool = copies_view(feature, before, ftype.tool(feature, ctx))
         if feature.data.get("preview_detailed") and before is not None:  # TR164 (D1417)
             tool = detailed_view(before, ftype.execute(feature, ctx).body, feature.id) or tool
         handles = ftype.preview_handles(feature, ctx)
