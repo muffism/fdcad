@@ -188,6 +188,11 @@ SIZE_NEXT = "{name} set to {value}. Type the {following} and press Enter, or cli
 #: Enter while the cursor is still on the last click, so there is no direction (D2950).
 SIZE_DIRECTION = "Move to set the direction, then click or press Enter."
 
+# Text drawn in the sketch editor (D2951) ---------------------------------------------
+
+TEXT_NOT_DRAWN = "The text could not be laid out. Choose another font or change the text."
+TEXT_FAILED = "Text {id} is not shown. {why}"
+
 # Dynamic mirror (P2.8 item 4, D514) and curvature combs (P2.8 item 10) ----------------
 
 MIRROR_PICK = "Dynamic mirror: click a line or centerline to mirror about. Escape cancels."

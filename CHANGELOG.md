@@ -831,6 +831,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- The sketch editor draws the text of a sketch. A sketch with text looked empty while it was open (D2951).
 - The dimensions of sizes typed while drawing a rectangle or slot stand outside the shape. They lay across it and hid what was drawn inside.
 - The sketch panel says once that the contour is open, not once per open end, and counts picks as "Items selected: 1".
 - The slot tool names the next click after each click, and a straight slot drawn close to horizontal or vertical gets that relation, so sizes typed later do not tilt it (D2922).

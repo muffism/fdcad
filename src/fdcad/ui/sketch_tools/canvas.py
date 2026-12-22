@@ -306,6 +306,13 @@ class SketchCanvas(QWidget):
         #: The selection filter (T14.3.2): False for items that may not be selected.
         self.select_filter: Callable[[str], bool] | None = None
         self._box_mods = (False, False)  # Shift, Ctrl when the box started
+        from fdcad.ui.sketch_tools.text_outlines import TextOutlines
+
+        #: The outlines of the sketch's text, drawn under the geometry (D2951).
+        self.text_outlines = TextOutlines(self)
+        #: The zoom and centre the last fit gave, so text that arrives later can still
+        #: be fitted while the user has not moved the view.
+        self._fitted: tuple[float, Vec] | None = None
         self._defined_timer = QTimer(self)
         self._defined_timer.setSingleShot(True)
         self._defined_timer.setInterval(120)
@@ -362,6 +369,10 @@ class SketchCanvas(QWidget):
         for line in self.reference:
             xs += [p[0] for p in line]
             ys += [p[1] for p in line]
+        text = self.text_outlines.bounds()
+        if not text.isEmpty():
+            xs += [text.left(), text.right()]
+            ys += [text.top(), text.bottom()]
         if not xs or (max(xs) - min(xs) < 1e-6 and max(ys) - min(ys) < 1e-6):
             self.center = (xs[0], ys[0]) if xs else (0.0, 0.0)
             self.scale = 4.0
@@ -370,7 +381,17 @@ class SketchCanvas(QWidget):
             h = max(max(ys) - min(ys), 1e-3)
             self.center = ((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2)
             self.scale = 0.8 * min(max(self.width(), 200) / w, max(self.height(), 150) / h)
+        self._fitted = (self.scale, self.center)
         self.update()
+
+    def text_arrived(self) -> None:
+        """The text outlines of a sketch that was just opened are there: fit again when
+        some of the text is out of view and the user has not moved the view (D2951)."""
+        box = self.text_outlines.bounds()
+        ends = [self.to_screen(p) for p in ((box.left(), box.top()), (box.right(), box.bottom()))]
+        inside = all(self.rect().contains(p.toPoint()) for p in ends)
+        if not inside and (self.scale, self.center) == self._fitted:
+            self.fit()
 
     def set_reference(self, lines: list[Polyline], circles: list[RefCircle] | None = None) -> None:
         """Show the part outline on the sketch plane. ``circles`` are its round edges."""
@@ -2126,6 +2147,7 @@ class SketchCanvas(QWidget):
         if self.shade_regions:
             self._paint_all_regions(painter)  # TR335
         self._paint_region(painter)  # TR39
+        self.text_outlines.paint(painter)  # D2951
         self._paint_sketch(painter)
         self._paint_handles(painter)  # TR43
         if self.show_curvature:

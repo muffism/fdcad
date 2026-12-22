@@ -670,6 +670,9 @@ class SketchMode:
         doc = tab.session.document
         edit.blocks = picture_blocks(doc, edit)
         canvas = SketchCanvas(edit, doc.units, document_variables(doc), palette())
+        from fdcad.core.sketch.text_fields import field_values
+
+        canvas.text_outlines.field_values = lambda sk: field_values(doc, sk)  # TR54
         options = w.settings.sketch_options
         canvas.set_options(options)
         # Leaving the sketch puts the 3D view back where it was (T1.5.2, D2932).

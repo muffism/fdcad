@@ -485,7 +485,7 @@ The image is saved inside the part file. It has no snaps.
 1. Open a sketch, then run Text. A dialog opens.
 2. Type the text and choose a font, height, Bold and Italic.
 3. Choose Along: Straight From a Point (with X, Y and Angle), or a sketch line, arc, circle or spline. On a circle the letters stand outward and Centre puts the text on top. **Start Offset** moves the text along the curve by that many mm.
-4. Click OK. The text shows in the 3D view after Exit Sketch.
+4. Click OK. The text shows in the sketch, and in the 3D view after Exit Sketch. It cannot be picked or dragged in the sketch: run Text again to change or move it.
 5. To edit the letter shapes themselves, right click empty sketch space and choose **Explode Text**. Every text item of the sketch becomes plain lines, arcs and splines along the letter outlines, joined where they meet and not fixed, so you can drag, trim and dimension them. The text items go. It is one undo step.
 6. To style single characters, select them in the Text box of the Text dialog, then click **Bold** or **Italic** beside **Selected characters** to switch that style for them, or set an angle and click **Turn** to turn each of them by it. **Clear Styles** removes the character styles of that text. Styles stay with the character positions, so retype the styles after adding characters before them.
 
