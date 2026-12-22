@@ -409,6 +409,10 @@ class CanvasValues(QObject):
             return False
         if tool.click(tool.track(tool.cursor)):
             canvas.changed()
+        # The size note is done with; say what the tool waits for now.
+        canvas.status_message.emit(strings.SKETCH_TOOL_HINT.format(tool=tool.label))
+        canvas._tool_note()
+        canvas.tool_values_changed.emit()  # the panel's prompt names the next click
         canvas.snap = tool.cursor
         self.auto_open()
         canvas.update()

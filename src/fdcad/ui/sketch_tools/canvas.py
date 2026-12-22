@@ -1908,6 +1908,7 @@ class SketchCanvas(QWidget):
             and (
                 _sketch_key(event)
                 or (self.editor is not None and _is_return(event))
+                or (_is_return(event) and self.values.is_open())  # not Repeat Last Command
                 or (_is_return(event) and self._tool_wants_enter())
                 or self._typing_key(event)
             )

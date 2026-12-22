@@ -829,6 +829,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Enter in the size box of a sketch tool sets the typed size again, and Enter once more places the shape. Before, it ran the last command again, which switched the tool off and lost the shape.
 - On a Mac, the left panel tabs fit the panel when the Errors badge has two digits.
 - A fillet on an edge the kernel cannot round at any size, such as a tube mitre, now says that a smaller radius will not help and suggests a chamfer (D2906).
 - A fillet of many edges that fails now answers in well under a minute: it stops trying the edges together after 15 s and names the ones it did not check. Failure messages name at most 10 edges and say how many more (D2905).
