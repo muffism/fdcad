@@ -26,7 +26,6 @@ from OCP.BRepBuilderAPI import (
     BRepBuilderAPI_MakeSolid,
     BRepBuilderAPI_Sewing,
 )
-from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepTools import BRepTools, BRepTools_WireExplorer
 from OCP.GeomAbs import GeomAbs_Line, GeomAbs_Plane
 from OCP.gp import gp_Pln, gp_Pnt
@@ -36,7 +35,7 @@ from OCP.TopExp import TopExp, TopExp_Explorer
 from OCP.TopoDS import TopoDS, TopoDS_Face, TopoDS_Shape
 
 from fdcad.core.features.solids import solids, volume_of
-from fdcad.core.occ import ShapeListMap, shape_list
+from fdcad.core.occ import ShapeListMap, is_valid_shape, shape_list
 from fdcad.core.plane_normal import plane_normal
 
 #: Two planes closer to parallel than this (sine of the angle) give no corner.
@@ -177,7 +176,7 @@ def slab(p: Plan, distance: float) -> tuple[TopoDS_Shape, TopoDS_Face] | None:
         found = solids(fixer.Solid())
     except Exception:
         return None
-    if len(found) != 1 or not BRepCheck_Analyzer(found[0], True, True).IsValid():
+    if len(found) != 1 or not is_valid_shape(found[0]):
         return None
     result = found[0]
     if volume_of(result) <= 1e-9:

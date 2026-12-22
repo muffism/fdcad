@@ -830,6 +830,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- A feature with curved faces, such as raised or inlaid letters, could fail once with "produced invalid geometry" and work at the next rebuild (D2983).
 - FDCAD could close by itself when a panel removed a row, or end with a crash after its window had closed. Qt and Python both deleted the same control; now only one does (D2980, D2981, D2982).
 - The sketch panel says once that the contour is open, not once per open end, and counts picks as "Items selected: 1".
 - The slot tool names the next click after each click, and a straight slot drawn close to horizontal or vertical gets that relation, so sizes typed later do not tilt it (D2922).

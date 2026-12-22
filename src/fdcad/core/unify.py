@@ -13,13 +13,12 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
 from OCP.TopExp import TopExp, TopExp_Explorer
 from OCP.TopoDS import TopoDS_Shape
 
-from fdcad.core.occ import ShapeMap
+from fdcad.core.occ import ShapeMap, is_valid_shape
 
 
 def _made(before: TopoDS_Shape, after: TopoDS_Shape) -> list[TopoDS_Shape]:
@@ -82,7 +81,7 @@ def unify_faces(
     made = _made(shape, merged)
     if made:
         try:
-            if not BRepCheck_Analyzer(_compound(made), True, True).IsValid():
+            if not is_valid_shape(_compound(made)):
                 return shape, None
         except Exception:
             return shape, None

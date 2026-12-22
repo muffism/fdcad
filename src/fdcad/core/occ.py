@@ -34,9 +34,26 @@ __all__ = [
     "ShapeListMap",
     "ShapeMap",
     "ShapeSet",
+    "is_valid_shape",
     "point_inside",
     "shape_list",
 ]
+
+
+def is_valid_shape(shape: TopoDS_Shape) -> bool:
+    """The kernel's own check of a shape and its curves and surfaces.
+
+    The kernel checks the faces in several threads at once, which takes less than half
+    the time on a large part. That mode now and then calls a good shape broken: up to 8
+    times in 1000 for the letters of a text (D2983). A feature then failed for no
+    reason, and worked at the next rebuild. So a shape is broken only when the check in
+    one thread, which always gives the same answer, says so too.
+    """
+    from OCP.BRepCheck import BRepCheck_Analyzer
+
+    if BRepCheck_Analyzer(shape, True, True).IsValid():
+        return True
+    return bool(BRepCheck_Analyzer(shape, True, False).IsValid())
 
 
 def shape_list(shapes: ShapeList) -> list[TopoDS_Shape]:
