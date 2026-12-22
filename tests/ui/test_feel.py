@@ -22,6 +22,7 @@ from fdcad.ui.property_panel.panel import PropertyPanel
 from fdcad.ui.sketch_tools.edit import new_sketch_data
 from tests.core.features.test_features import plate
 from tests.ui.test_phase2_flow import (  # noqa: F401
+    _folders,
     _settled,
     plate_tab,
     top_edges,
