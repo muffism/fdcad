@@ -3052,7 +3052,7 @@ class MainWindow(QMainWindow):
     def _escape(self) -> None:
         """Escape in the 3D view stops a running rebuild or slow preview after a confirm
         (TR126, D814), else cancels an open feature (W6.5), else leaves Isolate (T12.4,
-        audit D11 item 3, D719)."""
+        audit D11 item 3, D719), else drops the selection."""
         if self.stop_long_work():
             return
         if self.editing == "feature":
@@ -3061,6 +3061,8 @@ class MainWindow(QMainWindow):
         tab = self.current
         if tab is not None and tab.isolated is not None:
             self.body_display.isolate()  # pressing I again leaves isolate
+        elif tab is not None and tab.selection:
+            tab.viewport.clear_selection()  # D2968
 
     def stop_long_work(self) -> bool:
         """Esc while a rebuild or a slow feature preview is running: ask, then stop it (TR126).

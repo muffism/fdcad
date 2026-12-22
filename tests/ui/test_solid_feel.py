@@ -250,3 +250,15 @@ def test_a_slow_preview_shows_that_it_works(qtbot: QtBot, window: MainWindow) ->
     qtbot.waitUntil(lambda: not window.progress.isHidden(), timeout=5000)
     window.preview.working.emit(False)
     assert not window.feedback.busy and window.progress.isHidden()
+
+
+def test_escape_drops_the_selection(qtbot: QtBot, window: MainWindow) -> None:
+    """Escape in the 3D view did nothing when no command was open (D2968)."""
+    tab, _ids = _open(qtbot, window)
+    cleared: list[bool] = []
+    tab.viewport.clear_selection = lambda: cleared.append(True)
+    window._escape()
+    assert cleared == []
+    tab.selection = [_hole_wall(tab)]
+    window._escape()
+    assert cleared == [True]
