@@ -5,10 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QObject
+from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
 from fdcad.ui.main_window.status_bar import StillLabel
+from fdcad.ui.preferences.settings import Theme
+from fdcad.ui.themes import app_style, theme
 from tests.ui.sweep_support import close_window, make_window
 
 
@@ -59,3 +62,25 @@ def test_the_first_text_has_its_room(qtbot: QtBot) -> None:
         qtbot.addWidget(label.place)
         assert label.place.height() >= label.sizeHint().height() > 0
         assert fills or label.place.width() >= label.sizeHint().width()
+
+
+def test_coordinates_keep_digits_of_one_width(qtbot: QtBot, tmp_path: Path) -> None:
+    """Also after another theme, which gives every widget its font again."""
+    app = QApplication.instance()
+    assert isinstance(app, QApplication)
+    font, figures = QFont(app.font()), QFont.Tag("tnum")
+    window = make_window(tmp_path)
+    try:
+        for name in (Theme.LIGHT, Theme.DARK, Theme.LIGHT):
+            theme.apply_theme(app, name)
+            app.processEvents()
+            assert window.coords.font().featureValue(figures) == 1
+            size = window.coords.font().pointSizeF()
+            assert size == window.status.font().pointSizeF()
+    finally:
+        close_window(window)
+        app_style._uninstall()
+        app.setStyleSheet("")
+        app.setPalette(app.style().standardPalette())
+        app.setFont(font)
+        theme._forced = None

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, Qt, Signal
-from PySide6.QtGui import QMouseEvent, QResizeEvent
+from PySide6.QtGui import QFont, QMouseEvent, QResizeEvent
 from PySide6.QtWidgets import QLabel, QMenu, QSizePolicy, QStatusBar, QToolButton, QWidget
 
 from fdcad.core.units import UnitSystem
 from fdcad.ui import strings
 from fdcad.ui.themes import theme
+from fdcad.ui.themes.typography import tabular
 
 
 def sketch_state(text: str) -> str | None:
@@ -18,6 +19,10 @@ def sketch_state(text: str) -> str | None:
         if prefix and text.startswith(prefix):
             return state
     return None
+
+
+#: The font feature of digits that all have one width.
+_FIGURES = QFont.Tag("tnum")
 
 
 class StillLabel(QLabel):
@@ -30,10 +35,12 @@ class StillLabel(QLabel):
     goes into the bar instead of the label. It has no layout, so the request ends there.
     """
 
-    def __init__(self, text: str = "", fills: bool = False) -> None:
+    def __init__(self, text: str = "", fills: bool = False, figures: bool = False) -> None:
         super().__init__(text)
+        self._figures = figures  # digits of one width, so numbers do not jump (U2.4)
         #: What to add to the status bar.
         self.place = _Place(self, fills)
+        self._keep_figures()
         self.place.fit()  # the first text needs its room too
 
     def setText(self, text: str) -> None:  # noqa: N802  (Qt override)
@@ -49,7 +56,13 @@ class StillLabel(QLabel):
             QEvent.Type.FontChange,
             QEvent.Type.StyleChange,
         ):
+            self._keep_figures()
             place.fit()
+
+    def _keep_figures(self) -> None:
+        """The style gives ``place`` a font, and Qt hands that down without the figures."""
+        if self._figures and not self.font().featureValue(_FIGURES):
+            self.setFont(tabular(self.font()))
 
 
 class _Place(QWidget):

@@ -74,7 +74,6 @@ from fdcad.ui.preferences.settings import Settings
 from fdcad.ui.themes import motion
 from fdcad.ui.themes.style import unit
 from fdcad.ui.themes.theme import apply_theme, palette
-from fdcad.ui.themes.typography import tabular
 
 if TYPE_CHECKING:
     from fdcad.core.document.model import Document
@@ -707,7 +706,7 @@ class MainWindow(QMainWindow):
         self.unit_button.unit_chosen.connect(self.set_units)
         self.unit_button.hide()
         self.sketch_status = SketchStatusLabel()
-        self.coords = StillLabel()
+        self.coords = StillLabel(figures=True)  # digits don't jump (U2.4)
         self.coords.setObjectName("cursor_coordinates")
         self.bodies = QLabel()
         # Left: messages. Right, in order: bodies, progress, sketch status,
@@ -722,8 +721,6 @@ class MainWindow(QMainWindow):
         self.statusBar().addPermanentWidget(self.feedback.cancel_button)
         self.statusBar().addPermanentWidget(self.sketch_status)
         self.statusBar().addPermanentWidget(self.coords.place)
-        # Digits don't jump (U2.4). Set in the bar: its style resets the font on the way in.
-        self.coords.setFont(tabular(self.coords.font()))
         self.statusBar().addPermanentWidget(self.unit_button)
         self.tree: FeatureTree | None = None
         self.panel: PropertyPanel | None = None
