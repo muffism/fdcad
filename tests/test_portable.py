@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from PySide6.QtCore import QSettings
 
 from fdcad import portable
@@ -28,8 +29,20 @@ def test_marker_file_or_program_name_turns_it_on(tmp_path: Path) -> None:
     assert portable.portable_folder(other, frozen=True) == other.parent / portable.DATA_FOLDER
 
 
+def test_the_preferences_can_have_a_named_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every test has one, so the user's own preferences are never read or written (D2990)."""
+    assert portable.settings().format() == QSettings.Format.IniFormat  # from conftest.py
+    monkeypatch.setenv(portable.SETTINGS_ENV, str(tmp_path / "mine.ini"))
+    store = portable.settings()
+    store.setValue("check", "1")
+    store.sync()
+    assert (tmp_path / "mine.ini").is_file()
+
+
 def test_enable_points_every_folder_and_the_preferences_beside_the_program(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     exe = tmp_path / "FDCAD-portable.exe"
     exe.write_bytes(b"")
@@ -48,6 +61,7 @@ def test_enable_points_every_folder_and_the_preferences_beside_the_program(
         assert portable.active() == folder
     finally:
         portable._ACTIVE = None
+    monkeypatch.delenv(portable.SETTINGS_ENV)
     assert portable.settings().format() == QSettings.Format.NativeFormat
 
 

@@ -36,6 +36,8 @@ def test_app_writes_the_check_and_quits(tmp_path: Path) -> None:
     code = "from fdcad.app import main; raise SystemExit(main(['fdcad']))"
     subprocess.run([sys.executable, "-c", code], env=env, timeout=120, check=True)
     assert json.loads(report.read_text(encoding="utf-8")) == {"problems": []}
+    # The window remembers its size when it closes: not in the user's own preferences (D2990).
+    assert "[window]" in Path(env["FDCAD_SETTINGS_FILE"]).read_text(encoding="utf-8")
 
 
 def test_missing_graph_samples_are_reported(

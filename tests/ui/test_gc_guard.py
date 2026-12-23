@@ -70,6 +70,7 @@ def test_every_test_has_the_shared_safeguards(request: pytest.FixtureRequest) ->
         "_mesh_export_options_accepted",
         "_no_outside_apps",
         "_no_system_reduce_motion",
+        "_own_settings_file",
         "_private_panel_prefs",
         "_session_toggles_reset",
     } <= set(request.fixturenames)

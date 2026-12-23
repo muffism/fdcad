@@ -4,8 +4,10 @@ Tests marked ``slow`` (the long naming stress runs) are skipped unless pytest is
 given ``--run-slow`` or the environment sets ``FDCAD_RUN_SLOW=1`` (D431).
 """
 
+import itertools
 import os
 import tempfile
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -14,6 +16,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 # Build notes, autosaves and logs of a test run never go to the user's own FDCAD folder.
 _DATA = tempfile.TemporaryDirectory(prefix="fdcad-tests-", ignore_cleanup_errors=True)
 os.environ.setdefault("FDCAD_DATA_DIR", _DATA.name)
+# Nor do its preferences go to the user's own ones, also from a program a test starts (D2990).
+_SETTINGS = Path(_DATA.name) / "settings"
+os.environ["FDCAD_SETTINGS_FILE"] = str(_SETTINGS / "session.ini")
+_settings_number = itertools.count()
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -147,6 +153,14 @@ def _session_toggles_reset() -> object:
     numbers = sys.modules.get("fdcad.core.units.number_display")
     if numbers is not None:
         numbers.set_style(None)  # TR350: shown numbers in the default style
+
+
+@pytest.fixture(autouse=True)
+def _own_settings_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Preferences without a store of their own start empty in each test. The file only
+    exists once something is written (D2990)."""
+    path = _SETTINGS / f"{next(_settings_number)}.ini"
+    monkeypatch.setenv("FDCAD_SETTINGS_FILE", str(path))
 
 
 @pytest.fixture(autouse=True)
