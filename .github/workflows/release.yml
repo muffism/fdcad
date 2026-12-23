@@ -73,6 +73,24 @@ jobs:
         with:
           name: windows-installer
           path: packaging/windows/Output/FDCAD-${{ env.VERSION }}-windows-x64-setup.exe
+      - name: Build the portable file
+        # One FDCAD-portable.exe that runs without installing (D1033, D2991).
+        env:
+          FDCAD_ONEFILE: "1"
+        run: uv run pyinstaller packaging/fdcad.spec --noconfirm
+      - name: Smoke test the portable file
+        run: bash packaging/smoke_test.sh dist/FDCAD-portable.exe
+      - name: Upload the portable file
+        # The license, the notices and the source offer go out beside it (D2867).
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-portable
+          if-no-files-found: error
+          path: |
+            dist/FDCAD-portable.exe
+            dist/LICENSE
+            dist/THIRD_PARTY_NOTICES.txt
+            dist/SOURCE_OFFER.md
 
   build-macos:
     runs-on: macos-latest
@@ -152,7 +170,7 @@ jobs:
       - name: Extract release notes
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          awk '/^## \['"$VERSION"'\]/{found=1; next} found && /^## \[/{exit} found' CHANGELOG.md > notes.md
+          python3 tools/release_notes.py "$VERSION" > notes.md
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - name: Create release
         env:

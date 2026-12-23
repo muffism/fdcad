@@ -840,7 +840,7 @@ Speed and low memory use are first class requirements from Phase 1, not a final 
 
 1. Semantic versions. Phase numbers map to minor versions (Phase 1 is v0.1.0).
 2. Work for each phase happens on a branch named `phaseN`. At the end of the phase a pull request is opened; merging it is the owner's review step.
-3. A version tag triggers the release workflow: builds the Mac DMG and Windows installer, attaches them to a GitHub Release, and uses the matching `CHANGELOG.md` section as release notes.
+3. A version tag triggers the release workflow: builds the Mac DMG, the Windows installer and the portable Windows file, attaches them to a GitHub Release, and uses `docs/RELEASE_NOTES_X.Y.md` as release notes, or the matching `CHANGELOG.md` section when there is no such file (D2991).
 4. Each release includes a short demo checklist for the owner (section 13).
 
 ## 13. Owner review checklist (per phase)

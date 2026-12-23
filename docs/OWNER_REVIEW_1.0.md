@@ -63,4 +63,4 @@ The budget tests pass in CI; these confirm them on your machines.
 - [ ] 8.1 Read `docs/RELEASE_NOTES_1.0.md` and `CHANGELOG.md` section 1.0.0. Set the date in both.
 - [ ] 8.2 Check that `src/fdcad/__init__.py` and `pyproject.toml` both say 1.0.0. The release workflow checks the tag against the app version.
 - [ ] 8.3 Merge the pull request, or reply with the numbers of the steps that failed.
-- [ ] 8.4 Tag `v1.0.0`. The release workflow builds both installers and publishes them with the 1.0.0 changelog section as notes.
+- [ ] 8.4 Tag `v1.0.0`. The release workflow builds both installers and publishes them, with the portable Windows file, and uses `docs/RELEASE_NOTES_1.0.md` as notes.

@@ -2,10 +2,11 @@
 
 All notable changes to FDCAD are listed here. Versions follow semantic versioning.
 
-## [1.0.0] - 2026-11-22
+## [1.0.0] - 2026-12-23
 
 ### Added
 
+- The portable `FDCAD-portable.exe` for Windows is one of the downloads of every release (D2991).
 - Professional Light is the new default theme: quiet grey panels, a navy bar behind the menus and tabs, and full colour 3D icons for every tool in calm colours. Professional Dark goes with it. Kiddo Light and Kiddo Dark have bright blue panels, gold selections and vivid icons. Classic Light and Classic Dark have glossy, outlined icons. A theme you already chose stays (D2907, D2908, D2947).
 - The space to the left of a selected row in the tree has the colour of the row, not a solid blue block.
 - Edges and other lines in the 3D view are thinner on high resolution screens: 0.75 pt on a Retina screen instead of 1 pt. Nothing changes at 100 percent (D2874).

@@ -343,7 +343,7 @@ Right click a sketch, plane or feature in the tree and choose **Replace Everywhe
 FDCAD can run without being installed.
 
 1. **Single file:** copy `FDCAD-portable.exe` anywhere, for example to a USB stick, and double click it. It unpacks itself each time it starts, so it takes longer to start than an installed FDCAD.
-2. **Portable folder:** unzip the portable folder and start `FDCAD.exe` inside it. It starts as fast as an installed FDCAD. The file `portable.txt` beside `FDCAD.exe` is what makes the folder portable; keep it there.
+2. **Portable folder:** copy the folder FDCAD is installed in to another place, put an empty text file named `portable.txt` beside `FDCAD.exe` in the copy, and start that `FDCAD.exe`. It starts as fast as an installed FDCAD. Keep `portable.txt` there: it is what makes the folder portable.
 
 A portable FDCAD keeps everything it writes in a folder named `FDCAD Data` beside the program: preferences (`settings.ini`), autosaves, logs, templates and the rebuild cache. It writes nothing to the registry and does not add parts to the Windows recent list. To move your settings to another PC, copy the program together with `FDCAD Data`. To start fresh, delete `FDCAD Data`.
 
