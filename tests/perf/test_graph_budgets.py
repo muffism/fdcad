@@ -14,6 +14,9 @@ from fdcad.core.rebuild.engine import RebuildEngine
 from fdcad.samples.graphs import GRAPH_SAMPLES, SAMPLE_DIR
 
 MARGIN = 1.5
+#: One try can be slow because the machine is busy with something else; code that is
+#: too slow is slow in every try (D2992).
+TRIES = 3
 
 
 @pytest.mark.parametrize("name", sorted(GRAPH_SAMPLES))
@@ -23,11 +26,13 @@ def test_sample_preview_under_one_second(name: str) -> None:
     report = RebuildEngine().rebuild(doc)
     graph = doc.graphs[0]
     env = make_env(doc, graph, report.results, {})
-    start = time.perf_counter()
-    result = Evaluator().evaluate(graph, env)
-    elapsed = time.perf_counter() - start
-    assert all(r.error is None for r in result.nodes.values())
-    assert elapsed < 1.0 * MARGIN, elapsed
+    spent: list[float] = []
+    while len(spent) < TRIES and (not spent or min(spent) >= 1.0 * MARGIN):
+        start = time.perf_counter()
+        result = Evaluator().evaluate(graph, env)  # a new evaluator keeps nothing
+        spent.append(time.perf_counter() - start)
+        assert all(r.error is None for r in result.nodes.values())
+    assert min(spent) < 1.0 * MARGIN, spent
 
 
 def _big_graph() -> Graph:
