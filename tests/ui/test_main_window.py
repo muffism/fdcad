@@ -418,7 +418,10 @@ def test_save_as_and_export_start_in_the_parts_folder(
     window.open_path(folder / "plate.fdprt")
     tab = window.current
     assert tab is not None
-    qtbot.waitUntil(lambda: tab.session.report is not None, timeout=20000)
+    # The saved solid can show before the rebuild ends, and Export waits for the rebuild.
+    qtbot.waitUntil(
+        lambda: tab.session.report is not None and not tab.session.is_rebuilding, timeout=20000
+    )
     defaults: list[str] = []
 
     def dialog(_parent: object, _title: str, default: str, *_a: object) -> tuple[str, str]:

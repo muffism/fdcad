@@ -36,7 +36,9 @@ def pattern(qtbot: QtBot) -> Iterator[Pair]:
     window.show()
     qtbot.waitUntil(canvas.isVisible)
     canvas.set_tool("circular_pattern")
-    ui_click(qtbot, canvas, (5.0, 22.0))
+    # The top of the circle: the panel may still take its width, which moves the canvas
+    # sideways, and the side of the circle is only a few pixels from its edge.
+    ui_click(qtbot, canvas, (0.0, 27.0))
     assert canvas.tool is not None and canvas.tool.busy
     yield canvas, panel  # keeps the window alive
 
