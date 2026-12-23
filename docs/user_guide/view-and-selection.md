@@ -330,7 +330,7 @@ While a panel with several pick boxes is open (patterns, Move Face, Combine and 
 
 ## Turning about a point
 
-Middle click (press and release without moving) on a face, edge or vertex: from then on, dragging with the middle button turns the view about that point. Middle click off the part to turn about the view's centre again. In Preferences, General, **Turn style** sets how the view turns: **Free** (the default), **Turntable (Z stays up)** keeps the model's Z axis pointing up while you turn, and **Arcball** rolls the model like a ball under your pointer, so a drag round the edge of the view rolls it about your line of sight.
+Middle click (press and release without moving) on a face, edge or vertex: from then on, dragging with the middle button turns the view about that point. Middle click off the part to turn about the view's centre again. In Preferences, General, **Turn style** sets how the view turns: **Free** (the default), **Turntable (stays upright)** keeps the model upright while you turn, and **Arcball** rolls the model like a ball under your pointer, so a drag round the edge of the view rolls it about your line of sight.
 
 ## Screen readers and large controls
 

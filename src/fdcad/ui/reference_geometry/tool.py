@@ -15,6 +15,7 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 from fdcad.core.document.model import Feature
 from fdcad.core.features.names import default_name
 from fdcad.core.kernel import kernel_job
+from fdcad.core.naming.plain import plain_text
 from fdcad.ui import strings
 from fdcad.ui.background import start_job
 from fdcad.ui.reference_geometry.specs import DEFAULT_METHOD
@@ -62,9 +63,10 @@ class PreviewJob(QRunnable):
             result = REGISTRY[self.feature.type].execute(self.feature, ctx)
             shape = preview_shape(result, self.half)
             errors = [i.message for i in result.issues if i.state.value == "error"]
-            self.signals.done.emit((self.serial, shape, errors[0] if errors else ""))
+            error = plain_text(errors[0], self.doc) if errors else ""  # D2941
+            self.signals.done.emit((self.serial, shape, error))
         except FeatureError as exc:
-            self.signals.done.emit((self.serial, None, str(exc)))
+            self.signals.done.emit((self.serial, None, plain_text(str(exc), self.doc)))
         except Exception as exc:
             message = (
                 f"{self.feature.name} failed in the geometry kernel ({type(exc).__name__}). "
@@ -137,6 +139,12 @@ class ReferenceTool(QObject):
         # Something already selected in the view becomes the first pick.
         if self.panel is not None and tab.selection:
             self._picked(list(tab.selection))
+        elif self.panel is not None and ftype == "ref_plane" and self.window.tree is not None:
+            # A plane selected in the tree is what the new one starts from (D2963).
+            chosen = self.window.tree.selected_features()
+            planes = [f.id for f in doc.features if f.type in ("plane", "ref_plane")]
+            for fid in [i for i in planes if i in chosen][:2]:
+                self.panel.take_pick({"feature": fid})
 
     def start_with(self, feature: Feature) -> None:
         """Begin a new reference feature with values already filled in (TR10)."""
@@ -175,7 +183,7 @@ class ReferenceTool(QObject):
         panel.view_direction = lambda: view_direction(tab.viewport)
         panel.changed.connect(lambda _f: self._timer.start())
         panel.accepted.connect(self.accept)
-        panel.rejected.connect(self.close)
+        panel.rejected.connect(self.cancel)
         self.panel, self.tab, self.is_new = panel, tab, is_new
         self._last_pick = None
         viewport = tab.viewport
@@ -264,6 +272,15 @@ class ReferenceTool(QObject):
         else:
             session.undo.push(ReplaceFeature(session, feature))
         self.close()
+
+    def cancel(self) -> None:
+        """Close the panel and forget its picks, so the next command does not take them
+        (D2944)."""
+        tab = self.tab
+        self.close()
+        clear = getattr(tab.viewport, "clear_selection", None) if tab is not None else None
+        if clear is not None:
+            clear()
 
     def close(self) -> None:
         """Close the panel without changing the document."""

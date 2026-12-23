@@ -10,6 +10,7 @@ from PySide6.QtCore import QThreadPool
 from PySide6.QtWidgets import QFileDialog
 
 from fdcad.ui import strings_sheetmetal as text
+from fdcad.ui.background import start_job
 from fdcad.ui.sheet_metal.flow import _ExportJob
 from fdcad.ui.strings import clause
 
@@ -44,5 +45,5 @@ def export_build123d(window: MainWindow, path: str | None = None) -> _ExportJob 
 
     job = _ExportJob(work)
     job.signals.done.connect(window.status.setText)
-    QThreadPool.globalInstance().start(job)
+    start_job(QThreadPool.globalInstance(), job)
     return job

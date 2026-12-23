@@ -137,7 +137,7 @@ COMMANDS: tuple[CommandDef, ...] = (
     _c("view.trimetric", "Trimetric", group="View"),
     _c("view.save_view", "Save View", group="View"),
     _c("view.home", "Home", group="View"),  # TR333 (D955): no default keys
-    _c("help.tool", "Help for This Tool", group="View"),  # TR380 (D1002): F1 is an owner item
+    _c("help.tool", "Help for This Tool", "F1", mac=("Ctrl+?",), group="View"),  # D1002, D2896
     _c("view.set_view_as", "Set Current View As", group="View"),
     _c("view.reset_views", "Reset Standard Views", group="View"),
     _c("view.temporary_axes", "Temporary Axes", group="View"),  # TR17 (D693)
@@ -225,7 +225,7 @@ COMMANDS: tuple[CommandDef, ...] = (
     _c("ui.shortcut_bar", "Shortcut Bar", "Q", group="Interface"),
     _c("ui.preferences", "Preferences", "Ctrl+,", group="Interface"),
     _c("tools.stats", "Rebuild Statistics", group="Interface"),
-    _c("evaluate.measure", "Measure", group="Evaluate"),
+    _c("evaluate.measure", "Measure", "M", group="Evaluate"),
     _c("view.section", "Section View", group="View"),
     _c("edit.appearance", "Appearance", group="Edit"),
     _c("edit.copy_appearance", "Copy Appearance", group="Edit"),
@@ -614,7 +614,9 @@ class ShortcutMap:
         """Current shortcuts of ``cid``."""
         if cid in self.overrides:
             return list(self.overrides[cid])
-        return self.default(cid)
+        # A key the user gave to another command stays there when a new default takes it.
+        taken = {normalize(k) for keys in self.overrides.values() for k in keys}
+        return [k for k in self.default(cid) if normalize(k) not in taken]
 
     def owners(self, key: str) -> list[str]:
         """Commands that currently use ``key``."""

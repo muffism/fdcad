@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fdcad.core.sketch.explain import item_names
 from fdcad.core.sketch.model import Line, Point, Sketch
 from fdcad.ui import icons, strings
 from fdcad.ui.sketch_tools.canvas import SketchCanvas
@@ -161,7 +162,7 @@ class RelationsPanel(QWidget):
             rel = sk.relations[index]
             name = strings.RELATION_NAMES.get(rel.type, rel.type)
             item = QListWidgetItem(
-                icons.icon(f"relation.{rel.type}"), f"{name} ({', '.join(rel.entities)})"
+                icons.icon(f"relation.{rel.type}"), f"{name} ({item_names(sk, rel.entities)})"
             )
             item.setData(256, index)
             if index in bad:

@@ -393,6 +393,8 @@ def test_relation_tags_and_ctrl_click_relations(qtbot: QtBot, window: MainWindow
     mode.relations_action.trigger()
 
     canvas.set_tool("point")
+    # Let the queued resize after switching tools land before mapping the first click.
+    qtbot.wait(1)
     click(qtbot, canvas, 5, 12)
     click(qtbot, canvas, 6, 25)
     canvas.set_tool(None)
@@ -555,6 +557,43 @@ def test_context_toolbar_for_planes_sketches_faces_and_features(
     mode._close()
 
 
+def test_a_sketch_closed_by_revolve_offers_its_lines_once_built(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    """Revolved Boss in an open sketch closed the sketch and offered its lines before the
+    rebuild had made them: a click on a line did nothing (D2961)."""
+    tab = new_part(qtbot, window)
+    mode, panel, tree = window.sketch_mode, window.panel, window.tree
+    assert mode is not None and panel is not None and tree is not None
+    offered: list[dict[str, object]] = []
+    tab.viewport.show_axis_choices = offered.append  # type: ignore[attr-defined]
+    for size in (20, 30):
+        tree.select(plane_id(tab, "Front Plane"))
+        window.commands.trigger("sketch.sketch")
+        canvas = ready_canvas(qtbot, window, (15.0, 15.0))
+        canvas.set_tool("corner_rectangle")
+        click(qtbot, canvas, 0, 0)
+        click(qtbot, canvas, size, size)
+        if size == 20:
+            with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
+                mode.accept()
+    lines = {e.id for e in canvas.edit.sketch.curves() if isinstance(e, Line)}
+    with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
+        window.commands.trigger("feature.revolve")
+    assert panel.feature is not None and panel.feature.type == "revolve"
+    second = panel.sketch_box.currentData()
+    assert set(offered[-1]) == lines
+    # An axis picked in one sketch is not carried to the same id of another one.
+    window._axis_picked(sorted(lines)[0])
+    seen: list[object] = []
+    panel.values_changed.connect(seen.append)
+    panel.sketch_box.setCurrentIndex(0)
+    first = panel.sketch_box.currentData()
+    assert first != second and tab.visible_sketch_ids() == [first, second]
+    assert seen == [None]  # no axis yet, so no preview about a line of the other sketch
+    panel.reject()
+
+
 def test_enter_escape_axis_pick_and_sketch_under_the_preview(
     qtbot: QtBot, window: MainWindow
 ) -> None:
@@ -607,6 +646,7 @@ class _FakeView:
 
 
 def test_trimetric_unless_the_view_moved(qtbot: QtBot, window: MainWindow) -> None:
+    from fdcad.core.sketch.profiles import SketchPlane
     from fdcad.ui.main_window.new_feature import TRIMETRIC, FeatureFlow
 
     tab = new_part(qtbot, window)
@@ -619,5 +659,14 @@ def test_trimetric_unless_the_view_moved(qtbot: QtBot, window: MainWindow) -> No
         assert flow.trimetric(tab) and fake.looks == [TRIMETRIC]
         fake.nav_count = 3  # the user rotated after leaving the sketch
         assert not flow.trimetric(tab)
+        # The user's own view stays when it shows the depth (D2932).
+        fake.nav_count = 0
+        front = SketchPlane((0, 0, 0), (0, 0, 1), (1, 0, 0))
+        fake.eye_up = lambda: ((-1.0, 1.0, 1.0), (0.0, 1.0, 0.0))  # type: ignore[attr-defined]
+        assert not flow.trimetric(tab, front) and len(fake.looks) == 1
+        for flat, side in (((0.0, 0.0, 1.0), 0.72), ((0.0, 0.1, -1.0), -0.72)):
+            fake.eye_up = lambda e=flat: (e, (0.0, 1.0, 0.0))  # type: ignore[attr-defined]
+            assert flow.trimetric(tab, front)
+            assert fake.looks[-1] == ((0.56, 0.42, side), (0.0, 1.0, 0.0))  # same side
     finally:
         tab.viewport = real

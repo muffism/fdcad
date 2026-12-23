@@ -13,6 +13,7 @@ from PySide6.QtGui import QColor, QIcon, QImage
 
 from fdcad.ui import icons
 from fdcad.ui.icons import audit
+from fdcad.ui.icons.art import SETS
 from fdcad.ui.preferences.settings import Theme
 from fdcad.ui.themes.theme import SCHEMES
 
@@ -107,7 +108,7 @@ def test_arcs_count_towards_the_bounds() -> None:
     assert any(p.startswith("bounds") for p in audit.audit_text(svg(too_far)))
 
 
-@pytest.mark.parametrize("theme", [Theme.LIGHT, Theme.BEIGE, Theme.DARK, Theme.STEALTH])
+@pytest.mark.parametrize("theme", [t for t in SCHEMES if t not in SETS])
 def test_icons_take_each_themes_tokens(theme: Theme, qapp: object) -> None:
     scheme, chrome, _dark = SCHEMES[theme]
     text = icons.themed_text("feature.extrude", theme)
@@ -119,7 +120,7 @@ def test_icons_take_each_themes_tokens(theme: Theme, qapp: object) -> None:
         assert placeholder not in text and placeholder not in warning
 
 
-@pytest.mark.parametrize("theme", [Theme.LIGHT, Theme.DARK])
+@pytest.mark.parametrize("theme", [t for t in SCHEMES if t not in SETS])
 def test_disabled_icons_use_the_disabled_colour(theme: Theme, qapp: object) -> None:
     """Disabled icons are the theme's disabled colour, not a faded accent (U5.4)."""
     icons.clear_cache()

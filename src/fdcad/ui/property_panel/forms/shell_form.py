@@ -10,10 +10,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLabel, QPushButton, QWidget
 
 from fdcad.core.document.model import Feature, Param
 from fdcad.core.naming.names import NamedShape
+from fdcad.core.naming.plain import plain_names
 from fdcad.core.units import Kind
 from fdcad.ui import strings
 from fdcad.ui.property_panel.forms.base import FeatureForm, PickList, form
@@ -171,16 +173,22 @@ class ShellForm(FeatureForm):
             return format_value(v, Kind.LENGTH, units)
 
         if tight:
-            names = ", ".join(n.split("/")[-1] for n, _r in tight[:3])
+            names = plain_names([n for n, _r in tight], self.doc)
+            count = "1 face bends" if len(tight) == 1 else f"{len(tight)} faces bend"
             text = strings.SHELL_CHECK_TIGHT.format(
-                count=len(tight), names=names, radius=size(tight[0][1]), wall=size(wall)
+                count=count, names=names, radius=size(tight[0][1]), wall=size(wall)
             )
         elif smallest is not None:
             text = strings.SHELL_CHECK_FITS.format(radius=size(smallest), wall=size(wall))
         else:
             text = strings.SHELL_CHECK_FLAT.format(wall=size(wall))
         self.check_result.setText(text)
+        # The answer stands below the button, often under the edge of the panel.
+        QTimer.singleShot(50, self, self._reveal_check)
         return text
+
+    def _reveal_check(self) -> None:
+        self.panel.groups_scroll.ensureWidgetVisible(self.check_result)
 
     def _preview_toggled(self, on: bool) -> None:
         ShellForm.show_preview = on

@@ -12,8 +12,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import QPointF, Qt, Signal
+from PySide6.QtCore import QEvent, QPointF, Qt, Signal
 from PySide6.QtGui import (
+    QKeyEvent,
     QMouseEvent,
     QPaintEngine,
     QPaintEvent,
@@ -52,6 +53,7 @@ class ViewPane(QWidget):
         self._window: Any = None
         self._dpr = 1.0
         self._drag: str | None = None
+        self._hidden_lines_paused = False
         self._last = QPointF()
         self._press: QPointF | None = None
         #: The standard view to take when the kernel view first exists.
@@ -73,7 +75,7 @@ class ViewPane(QWidget):
         from OCP.Aspect import Aspect_NeutralWindow
 
         from fdcad.ui.viewport.native import set_native_handle
-        from fdcad.ui.viewport.widget import background
+        from fdcad.ui.viewport.widget import HIDDEN_LINE_STYLES, background
 
         view = self.main._viewer.CreateView()
         window = Aspect_NeutralWindow()
@@ -84,7 +86,7 @@ class ViewPane(QWidget):
         look.apply_rendering(view)
         view.SetBgGradientColors(*background(self.main._palette), False)
         look.show_triad(view, self.main._palette, self._dpr)  # D2822
-        view.SetComputedMode(self.main.display_style in ("hidden_lines", "hidden_lines_visible"))
+        view.SetComputedMode(self.main.display_style in HIDDEN_LINE_STYLES)
         self.set_view(self.pending_view)
 
     def _sync_size(self) -> None:
@@ -106,6 +108,14 @@ class ViewPane(QWidget):
         """Follow the pane's size."""
         super().resizeEvent(event)
         self._sync_size()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
+        """Escape does here what it does in the main view (D2968)."""
+        if event.key() == Qt.Key.Key_Escape:
+            self.main.escape_pressed.emit()
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     def close_view(self) -> None:
         """Remove the kernel view from the viewer (the pane is going away)."""
@@ -165,6 +175,18 @@ class ViewPane(QWidget):
 
     # Mouse ------------------------------------------------------------------------
 
+    def event(self, event: QEvent) -> bool:
+        """Restore the drawing if a turn loses its mouse release."""
+        if event.type() in keynav.TURN_INTERRUPTED and self._drag == "rotate":
+            self._drag, self._press = None, None
+            self._end_rotation()
+        return super().event(event)
+
+    def _end_rotation(self) -> None:
+        if self._hidden_lines_paused and self._view is not None:
+            self._hidden_lines_paused = False
+            self.main.resume_hidden_lines(self._view)
+
     def _px(self, pos: QPointF) -> tuple[int, int]:
         return round(pos.x() * self._dpr), round(pos.y() * self._dpr)
 
@@ -194,6 +216,8 @@ class ViewPane(QWidget):
             return
         pos = event.position()
         if self._drag == "rotate":
+            if not self._hidden_lines_paused:
+                self._hidden_lines_paused = self.main.pause_hidden_lines(self._view)
             self._view.Rotation(*self._px(pos))
         elif self._drag == "pan":
             d = pos - self._last
@@ -202,13 +226,15 @@ class ViewPane(QWidget):
             self._zoom_at(self._press, keynav.zoom_factor(pos.y() - self._press.y()))
         elif self._drag is None:
             x, y = self._px(pos)
-            self.main._context.MoveTo(x, y, self._view, True)
+            self.main.detect(x, y, self._view)
+            self._view.RedrawImmediate()
             self.main.sync_hover_rim()
         self._last = pos
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802
         """A left click picks, as in the main view; the selection is shared."""
         drag, self._drag = self._drag, None
+        self._end_rotation()
         if drag != "pick" or self._view is None or self._press is None:
             return
         if (event.position() - self._press).manhattanLength() > _DRAG_PX:
@@ -225,7 +251,7 @@ class ViewPane(QWidget):
             return
         ctx = self.main._context
         x, y = self._px(pos)
-        ctx.MoveTo(x, y, self._view, False)
+        self.main.detect(x, y, self._view)
         ctx.SelectDetected(AIS_SelectionScheme_XOR if add else AIS_SelectionScheme_Replace)
         ctx.UpdateCurrentViewer()
         self.main.selection_changed.emit(self.main.selected())

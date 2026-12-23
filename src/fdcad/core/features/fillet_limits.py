@@ -2,7 +2,7 @@
 
 Edges to keep (``refs.keep_edges``): after rounding, every kept edge must still be
 in the part (found again by its middle point). When a round swallows one, the
-fillet fails, names the edges and offers the largest radius that keeps them.
+fillet fails, names the edges and offers a verified radius when one was found.
 
 Limiting plane (``refs.limit_plane``, one reference plane or flat face, and
 ``limit_flip``): the rounds stop at the plane. Each edge keeps the part behind the
@@ -54,14 +54,11 @@ def swallowed(result: NamedShape, points: list[tuple[str, gp_Pnt]]) -> list[str]
 def keep_error(
     feature: Feature,
     lost: list[str],
-    largest: float | None,
+    value: float | None,
 ) -> FeatureError:
     """The error naming swallowed kept edges, with the radius fix when one was found."""
     fixes: list[Fix] = []
-    if largest is not None:
-        from fdcad.core.features.fillet import _round_down
-
-        value = _round_down(largest)
+    if value is not None:
         fixes.append(
             Fix(
                 f"Reduce the radius to {value:g} mm",
@@ -72,7 +69,8 @@ def keep_error(
     count = len(lost)
     return FeatureError(
         f"{feature.name}: the round swallows {count} edge{'s' if count != 1 else ''} to keep "
-        f"({', '.join(lost)}). Reduce the radius, or remove the edge from Edges to Keep.",
+        f"({', '.join(lost)}). Edit the fillet and reduce the radius, "
+        "or remove the edge from Edges to Keep.",
         fixes=fixes,
         highlight=lost,
     )

@@ -10,13 +10,13 @@ Branch `phase7d` (DECISIONS D1033, D1034, D1035). What to try, in the order that
 
 ## 2. Colours and shape
 
-* [ ] Preferences, Theme: try Light Gray, Dark Grey, Beige and Stealth. Each should read as the same design in another colour.
-* [ ] The command tools sit on a rounded card; the chosen tab is a white (or lighter) pill.
+* [ ] Preferences, Theme: try Light Gray, Dark Grey, Beige, Stealth and the four Colourful themes. Each should read as the same design in another colour.
+* [ ] The command tools sit on a rounded card. The chosen tab is gold in the Colourful themes and lighter than the tab row in the others.
 * [ ] Preferences now fits the screen and its pages scroll.
 
 ## 3. Icons
 
-* [ ] Features tab: tools that add material are blue, tools that remove material are orange. Extruded Boss and Extruded Cut should be impossible to mix up.
+* [ ] On the Features tab, check green for adding material and red for removing it in the Colourful themes. Check blue and orange in the other themes. Extruded Boss and Extruded Cut should be impossible to mix up.
 * [ ] The same colours show beside each feature in the tree.
 * [ ] The main tools look like small lit solids, not wire drawings.
 * [ ] Look through the other tabs for any icon that looks wrong or unclear and note its name.

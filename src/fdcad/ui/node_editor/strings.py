@@ -27,7 +27,10 @@ GRAPH_ROW_ERROR = "{graph} failed: {error} Open it in the node editor to fix it.
 PASTE_DAMAGED = "The copied nodes could not be read. Copy the nodes again, then paste."
 WIRE_REFUSED = "Cannot wire these ports: {reason}"
 POSITION_SET = "{graph} now runs after {feature}."
-POSITION_NEEDS_FEATURE = "Select a feature in the feature tree first."
+POSITION_NEEDS_FEATURE = (
+    "Select a feature in the feature tree first. The graph runs after it. "
+    "Then click Set Graph Position again."
+)
 GRAPH_BODY_NAME = "Graph Body {n}"
 # The title bar's two buttons (D2745). Each word is the accessible name and starts
 # the tooltip.

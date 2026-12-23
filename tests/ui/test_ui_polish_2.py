@@ -5,6 +5,8 @@ Each test pins one thing the pass changed, in FDCAD's own style.
 
 from __future__ import annotations
 
+import sys
+
 import pytest
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QAction, QColor
@@ -29,7 +31,7 @@ from tests.ui.test_workflow import (  # noqa: F401  (fixtures)
     window,
 )
 
-THEMES = [Theme.LIGHT, Theme.BEIGE, Theme.DARK, Theme.STEALTH]
+THEMES = list(theme.SCHEMES)
 
 
 # P1, D2700: the information bar's edge ------------------------------------------------
@@ -129,7 +131,8 @@ def test_panel_help_and_pin_are_icons_with_names(
     assert help_button.text() == "" and pin.text() == ""
     assert _same(help_button.icon(), icons.icon("help.tool"))
     assert help_button.accessibleName() == strings_help.PANEL_HELP == "Help"
-    assert "Help" in help_button.toolTip() and "F1" in help_button.toolTip()
+    key = "\u2318?" if sys.platform == "darwin" else "F1"  # Command ? is the Mac's help key
+    assert "Help" in help_button.toolTip() and key in help_button.toolTip()
     assert pin.accessibleName() == strings.PANEL_PIN == "Pin"
     assert pin.toolTip().startswith("Pin")
     for button in (help_button, pin):

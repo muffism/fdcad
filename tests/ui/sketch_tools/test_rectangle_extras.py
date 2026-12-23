@@ -62,3 +62,14 @@ def test_centre_rectangle_keeps_its_own_diagonals() -> None:
     tool.lines = "diagonals"
     _draw(tool)
     assert len(_lines(edit, True)) == 2
+
+
+def test_a_radius_that_fits_only_some_corners_makes_no_rectangle() -> None:
+    """8 mm fits one corner of a 20 by 10 side, not the next: it was left sharp."""
+    edit = edit_of()
+    tool = CornerRectangleTool(edit)
+    tool.round = 8.0
+    tool.click(Snap("free", 0.0, 0.0))
+    assert not tool.click(Snap("free", 20.0, 10.0))
+    assert not [e for e in edit.sketch.entities.values() if isinstance(e, Line)]
+    assert "corner radius is too large" in edit.take_note()

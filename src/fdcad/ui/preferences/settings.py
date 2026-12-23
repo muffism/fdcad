@@ -23,6 +23,12 @@ class Theme(Enum):
     LIGHT = "light"  # Light Gray
     DARK = "dark"  # Dark Grey
     STEALTH = "stealth"  # black
+    PRO_LIGHT = "pro_light"  # Professional Light
+    PRO_DARK = "pro_dark"
+    COLOUR_LIGHT = "colour_light"  # Kiddo Light (D2947)
+    COLOUR_DARK = "colour_dark"
+    COLOUR_CLASSIC_LIGHT = "colour_classic_light"  # Classic Light
+    COLOUR_CLASSIC_DARK = "colour_classic_dark"
     #: The system's contrast colours (TR378): used while a Windows contrast theme is on,
     #: never chosen in Preferences.
     CONTRAST = "contrast"
@@ -72,12 +78,12 @@ class Settings:
 
     @property
     def theme(self) -> Theme:
-        """Light, dark or follow the system. Default light (owner request, D434)."""
+        """The chosen theme. Default Professional Light (owner request, D2947)."""
         try:
-            chosen = Theme(self._get("appearance/theme", "light"))
+            chosen = Theme(self._get("appearance/theme", Theme.PRO_LIGHT.value))
         except ValueError:
-            return Theme.LIGHT
-        return Theme.LIGHT if chosen is Theme.CONTRAST else chosen
+            return Theme.PRO_LIGHT
+        return Theme.PRO_LIGHT if chosen is Theme.CONTRAST else chosen
 
     @theme.setter
     def theme(self, value: Theme) -> None:
@@ -111,7 +117,7 @@ class Settings:
 
     @property
     def turn_style(self) -> str:
-        """How the view turns (TR415, D1001): "free", "turntable" (the model's Z stays
+        """How the view turns (TR415, D1001): "free", "turntable" (the model stays
         upright, TR209) or "arcball". Settings from before keep their upright choice."""
         style = self._get("view/turn_style", "")
         if style in ("free", "turntable", "arcball"):

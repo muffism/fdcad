@@ -22,7 +22,7 @@ Tip: STL and OBJ files have no units, so FDCAD reads them as millimetres. If the
 **Import STEP Body** adds the body from a STEP or IGES file to the part that is open. It keeps the colours from a STEP file.
 
 1. Open the part you want to add to.
-2. Click **Import STEP Body** on the Bodies tab, or choose Insert, Import STEP Body.
+2. Click **Import STEP Body** on the Bodies tab, or choose Insert, Import, Import STEP Body.
 3. Pick a `.step`, `.stp`, `.igs` or `.iges` file.
 4. The import appears in the feature tree as one feature. Undo removes it in one step.
 5. Read the status bar for the import report.
@@ -46,7 +46,7 @@ Common errors:
 
 ## Pick Bodies
 
-When a STEP or IGES file holds more than one body, Insert, STEP opens a list of its bodies after the file is read. Each row gives the body's number, volume and size, and the ticked bodies are drawn in the view.
+When a STEP or IGES file holds more than one body, Import STEP Body opens a list of its bodies after the file is read. Each row gives the body's number, volume and size, and the ticked bodies are drawn in the view.
 
 1. Untick the bodies you do not want.
 2. Click OK. The import keeps only the ticked bodies.
@@ -72,7 +72,7 @@ Right click the feature and choose **Break Link** to keep the bodies as they are
 
 **Import Mesh** adds an STL, 3MF or OBJ mesh to the open part. By default the mesh is a reference body: it is drawn in the view but is not part of the solid.
 
-1. Click **Import Mesh** on the Bodies tab, or choose Insert, Import Mesh.
+1. Click **Import Mesh** on the Bodies tab, or choose Insert, Import, Import Mesh.
 2. Pick an `.stl`, `.3mf` or `.obj` file.
 3. The mesh appears in the feature tree and in the view.
 4. Double click the feature to see its panel. It shows the file name and the number of triangles.
@@ -230,7 +230,7 @@ File, Save Image saves the 3D view of the active part as a PNG picture. Choose t
 **Split for Printing** cuts the part into pieces that fit your printer. It can add alignment pins or dovetail keys so the pieces line up when you glue them.
 
 1. Build the part.
-2. Click **Split for Printing** on the 3D Print tab, or choose Insert, Split for Printing.
+2. Click **Split for Printing** on the 3D Print tab, or choose Insert, 3D Print, Split for Printing.
 3. Choose how to cut in the Cuts group.
 4. Choose a connector in the Connectors group and set its sizes.
 5. Click OK. The pieces and connectors appear as separate bodies.

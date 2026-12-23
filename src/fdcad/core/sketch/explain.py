@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from fdcad.core.sketch.model import (
     Arc,
     Circle,
@@ -25,13 +27,25 @@ _KINDS = (
 )
 
 
+def item_number(eid: str) -> str:
+    """The number of a sketch item as the user sees it: "4" for ``e4``."""
+    return eid[1:] if eid[:1] == "e" and eid[1:].isdigit() else eid
+
+
+def item_names(sketch: Sketch, ids: Iterable[str]) -> str:
+    """The items ``ids`` for a list row: "line 4, point 7"."""
+    return ", ".join(item_name(sketch, e) for e in ids)
+
+
 def item_name(sketch: Sketch, eid: str) -> str:
-    """ "line e4", or "missing item e4" for one that is gone."""
+    """ "line 4", or "missing item 4" for one that is gone. The number is the item's id
+    without its letter, so the same item has the same number everywhere (D2941)."""
+    number = item_number(eid)
     entity = sketch.entities.get(eid)
     for kind, word in _KINDS:
         if isinstance(entity, kind):
-            return f"{word} {eid}"
-    return f"missing item {eid}"
+            return f"{word} {number}"
+    return f"missing item {number}"
 
 
 def _join(names: list[str]) -> str:

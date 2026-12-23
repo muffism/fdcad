@@ -66,3 +66,25 @@ def test_keep_relation_makes_it_strong(qtbot: QtBot, window: MainWindow) -> None
     assert not canvas.edit.sketch.relations[index].weak
     canvas.run(lambda: _rise(canvas, lid))
     assert canvas.edit.result is not None and canvas.edit.result.conflicting  # stays
+
+
+def test_a_spare_direction_leaves_a_parallel_group_as_it_was(qtbot: QtBot) -> None:
+    """The new line joined the group, so it was not seen as added (D2952)."""
+    sk = Sketch()
+    first, second = sk.add_line(0, 40, 20, 60), sk.add_line(0, 50, 20, 70)
+    sk.relate("fixed", first)
+    sk.relate("parallel", first, second)
+    ends = [sk.add_point(0, 0), sk.add_point(20, 20)]
+    for pid in ends:
+        sk.relate("fixed", pid)
+    canvas, _panel = canvas_of(qtbot, sk)
+    tool = LineTool(canvas.edit)
+    a, b = (Snap("point", *sk.xy(p), [("coincident", [p])], target=p) for p in ends)
+    tool.click(a)
+    tool.click(b)
+    assert tool.direction == ("parallel", [first])
+    canvas.changed()
+    result = canvas.edit.result
+    assert result is not None and not result.redundant
+    groups = [r.entities for r in canvas.edit.sketch.relations if r.type == "parallel"]
+    assert groups == [[first, second]]

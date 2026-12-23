@@ -13,7 +13,16 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QComboBox,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from fdcad.core.lessons import BY_KEY, LESSONS, Context, Lesson, next_step, update
 
@@ -24,11 +33,14 @@ TITLE = "Lessons"
 MENU = "&Lessons"
 START_LESSONS = "Start Lessons"
 CHOOSE = "Lesson"
-INTRO = "Do each step in your own way. A step is ticked when the part shows it."
+INTRO = (
+    "Lessons check the active part. Opening a finished part can tick steps. "
+    "For practice, choose File > New Part. Use Start Over to clear ticks."
+)
 RESUME_LATER = "Resume Later"
 START_OVER = "Start Over"
 FINISHED = "Lesson done. Pick another lesson, or close this window."
-NO_PART = "Open or make a part to start. Use File, New Part."
+NO_PART = "Open or create a part to start."
 RESUMED = "Lesson kept: use Help, Lessons to go on."
 TICK, NEXT, TODO = "☑", "▶", "☐"
 _PROGRESS = "help/lessons"
@@ -76,16 +88,27 @@ class LessonPanel(QWidget):
         self.choice.setCurrentIndex(max(0, self.choice.findData(current)))
         top.addWidget(self.choice, 1)
         layout.addLayout(top)
+        # Let the scroll area measure the wrapped page at the viewport width (D2893).
+        self.steps_scroll = QScrollArea()
+        self.steps_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.steps_scroll.setWidgetResizable(True)
+        self.steps_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        page = QWidget()
+        content = QVBoxLayout(page)
+        content.setContentsMargins(0, 0, 0, 0)
         intro = QLabel(INTRO)
         intro.setWordWrap(True)
-        layout.addWidget(intro)
+        content.addWidget(intro)
         self.step_labels: list[QLabel] = []
         self.steps_box = QVBoxLayout()
-        layout.addLayout(self.steps_box)
+        content.addLayout(self.steps_box)
         self.note = QLabel()
         self.note.setObjectName("lesson_note")
         self.note.setWordWrap(True)
-        layout.addWidget(self.note)
+        content.addWidget(self.note)
+        content.addStretch(1)
+        self.steps_scroll.setWidget(page)
+        layout.addWidget(self.steps_scroll, 1)
         buttons = QHBoxLayout()
         self.resume_button = QPushButton(RESUME_LATER)
         self.resume_button.setObjectName("lesson_resume_later")
@@ -95,13 +118,13 @@ class LessonPanel(QWidget):
         buttons.addStretch(1)
         buttons.addWidget(self.resume_button)
         layout.addLayout(buttons)
-        layout.addStretch(1)
         self.choice.currentIndexChanged.connect(lambda _i: self._chosen())
         self.resume_button.clicked.connect(self.resume_later)
         self.over_button.clicked.connect(self.start_over)
         self._watched: set[int] = set()
         window.tabs.currentChanged.connect(lambda _i: self.check())
         self._fill()
+        self.resize(400, 344)
 
     @property
     def lesson(self) -> Lesson:
@@ -114,6 +137,7 @@ class LessonPanel(QWidget):
 
     def _chosen(self) -> None:
         self.store.setValue(_CURRENT, self.lesson.key)
+        self.steps_scroll.verticalScrollBar().setValue(0)
         self._fill()
         self.check()
 
@@ -143,6 +167,7 @@ class LessonPanel(QWidget):
             self.note.setText(NO_PART)
         else:
             self.note.setText("")
+        self.note.setVisible(bool(self.note.text()))
 
     def _watch(self, tab: DocumentTab) -> None:
         session = tab.session
@@ -170,6 +195,7 @@ class LessonPanel(QWidget):
         """Clear the ticks of the lesson shown."""
         self.progress.pop(self.lesson.key, None)
         save_progress(self.store, self.progress)
+        self.steps_scroll.verticalScrollBar().setValue(0)
         self._show()
 
     def resume_later(self) -> None:

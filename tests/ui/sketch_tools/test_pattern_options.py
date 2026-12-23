@@ -6,7 +6,9 @@ import math
 
 import pytest
 
-from fdcad.core.sketch.model import Line
+from fdcad.core.document.model import Param
+from fdcad.core.sketch.model import Circle, Line
+from fdcad.core.sketch.solver import SketchStatus
 from fdcad.ui.sketch_tools.pattern_tools import CircularPatternTool, LinearPatternTool
 from tests.ui.sketch_tools.p2_helpers import edit_of
 
@@ -48,3 +50,27 @@ def test_circular_radius_and_angle_move_the_centre() -> None:
     tool.option_changed("radius")
     assert "greater than zero" in tool.message
     assert tool.radius == pytest.approx(4.0)
+
+
+def test_a_pattern_on_a_dimensioned_circle_is_not_over_defined() -> None:
+    """Holes on a bolt circle: the pattern's own radius dimension only measures."""
+    edit = edit_of()
+    sk = edit.sketch
+    centre = sk.add_point(0.0, 0.0, construction=True)
+    sk.relate("fixed", centre)
+    ring, seed = sk.add_circle(0.0, 0.0, 22.0), sk.add_circle(0.0, 22.0, 5.0)
+    ring_circle, hole = sk.entities[ring], sk.entities[seed]
+    assert isinstance(ring_circle, Circle) and isinstance(hole, Circle)
+    sk.relate("coincident", ring_circle.center, centre)
+    sk.relate("coincident", hole.center, ring)
+    sk.dimension("radius", [ring], Param("22", 22.0))
+    sk.dimension("radius", [seed], Param("5", 5.0))
+    tool = CircularPatternTool(edit)
+    tool.picks = [seed]
+    tool.count, tool.centre_point = 8, centre
+    assert tool.option_changed("make")
+    edit.refresh()
+    assert edit.result is not None and edit.result.status is not SketchStatus.OVER
+    reference = [d for d in sk.dimensions if not d.driving]
+    assert [d.type for d in reference] == ["distance"]
+    assert "already gives 1 of its sizes" in tool.message

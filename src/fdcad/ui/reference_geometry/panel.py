@@ -13,7 +13,8 @@ import copy
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -30,10 +31,14 @@ from PySide6.QtWidgets import (
 from fdcad.core.document.model import Feature, Param
 from fdcad.core.features.datum import REFERENCE_TYPES, Vec3, pick_kind
 from fdcad.core.features.ref_plane import SCREEN_KEYS, screen_normal
+from fdcad.core.naming.plain import owners
+from fdcad.core.sketch.explain import item_number
 from fdcad.core.units import Kind, UnitSystem
 from fdcad.ui import strings
+from fdcad.ui.layout_items import take_widgets
 from fdcad.ui.property_panel.header import PanelHeader
 from fdcad.ui.property_panel.panel import ValueField, feature_icon_name
+from fdcad.ui.property_panel.scroll import PanelScroll
 from fdcad.ui.reference_geometry.specs import GUESS, METHODS, PICK_KEYS, SPECS, MethodSpec
 from fdcad.ui.themes.style import unit
 
@@ -42,14 +47,15 @@ _DEFAULTS = {"distance": "10", "angle": "45", "percent": "50", "crossing": "1"}
 
 
 def describe(ref: dict[str, Any], names: dict[str, str]) -> str:
-    """Short text for a picked reference."""
+    """Short text for a picked reference. ``names`` holds the feature names by id."""
     if "feature" in ref:
         name = names.get(str(ref["feature"]), str(ref["feature"]))
         if "sketch_entity" in ref:
-            return f"{name}: {ref['sketch_entity']}"
+            return f"{name}: item {item_number(str(ref['sketch_entity']))}"
         return name
-    kind = str(ref.get("kind", "")).capitalize()
-    return f"{kind} {ref.get('name', '')}".strip()
+    makers = [names[i] for i in owners(str(ref.get("name", ""))) if i in names]
+    label = strings.PICK_LABELS.get(str(ref.get("kind")), "{feature}")
+    return label.format(feature=" and ".join(makers) or strings.THE_PART)
 
 
 class ReferencePanel(QWidget):
@@ -90,6 +96,7 @@ class ReferencePanel(QWidget):
         self.active = 0
         self.preview_ok = False
         self.preview_message = ""
+        self._accept_soon = False  # Enter came before the preview was ready
         self.fields: dict[str, ValueField] = {}
         self.checks: dict[str, QCheckBox] = {}
         #: The view direction of a Parallel to screen plane (D526), and where to read it.
@@ -111,10 +118,11 @@ class ReferencePanel(QWidget):
         self.ok_button.clicked.connect(self.accept)
         self.cancel_button.clicked.connect(self.rejected.emit)
         outer.addWidget(self.header)
-        layout = QVBoxLayout()
+        body = QWidget()
+        layout = QVBoxLayout(body)
         layout.setContentsMargins(3 * u, 3 * u, 3 * u, 3 * u)  # 12 px, as the header
         layout.setSpacing(2 * u)
-        outer.addLayout(layout, 1)
+        outer.addWidget(PanelScroll(body), 1)  # Coordinate System has many rows (D2933)
         layout.addWidget(QLabel(strings.REF_METHOD))
         self.method = QComboBox()
         for m in METHODS[self.feature.type]:
@@ -193,7 +201,7 @@ class ReferencePanel(QWidget):
             label = labels.get(type(ent))
             if label is None:
                 continue
-            action = menu.addAction(label.format(id=eid))
+            action = menu.addAction(label.format(id=item_number(eid)))
             ref = {"feature": sketch.id, "sketch_entity": eid}
             action.triggered.connect(lambda _c=False, r=ref, i=index: self.set_pick(i, r))
         menu.setEnabled(not menu.isEmpty())
@@ -272,11 +280,8 @@ class ReferencePanel(QWidget):
     # Values --------------------------------------------------------------------------
 
     def _build_values(self) -> None:
-        while self.values_box.count():
-            item = self.values_box.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.deleteLater()
+        for widget in take_widgets(self.values_box):
+            widget.deleteLater()
         self.fields, self.checks = {}, {}
         for name, kind in self.spec.values:
             current = self.feature.params.get(name)
@@ -369,7 +374,10 @@ class ReferencePanel(QWidget):
     def set_preview(self, ok: bool, message: str) -> None:
         """The background preview finished: ``message`` is its error, if any."""
         self.preview_ok, self.preview_message = ok, message
+        soon, self._accept_soon = self._accept_soon, False
         self._refresh()
+        if soon:
+            self.accept()
 
     @property
     def fully_defined(self) -> bool:
@@ -378,6 +386,7 @@ class ReferencePanel(QWidget):
 
     def _changed(self) -> None:
         self.preview_ok, self.preview_message = False, ""
+        self._accept_soon = False
         self._refresh()
         self.changed.emit(self.current_feature())
 
@@ -400,6 +409,22 @@ class ReferencePanel(QWidget):
             text = strings.REF_FULLY_DEFINED
         self.message.setText(text)
         self.ok_button.setEnabled(self.fully_defined)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
+        """Enter is OK and Escape is Cancel, as in the other panels."""
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.enter()
+        elif event.key() == Qt.Key.Key_Escape:
+            self.rejected.emit()
+        else:
+            super().keyPressEvent(event)
+
+    def enter(self) -> None:
+        """OK by key. Right after the last digit it waits for the preview."""
+        if self.fully_defined:
+            self.accept()
+        elif self.missing() is None and not self.preview_message:
+            self._accept_soon = True
 
     def accept(self) -> None:
         """OK: only when fully defined (P2.10 item 1)."""

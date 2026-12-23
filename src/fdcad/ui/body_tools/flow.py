@@ -116,6 +116,9 @@ _BODY_SEEDED |= {"offset_body", "lattice_fill", "linked_copy"}
 _BODY_SEEDED |= {"bend", "twist", "taper", "stretch", "flow"}
 _BODY_SEEDED |= {"deform_point", "deform_curve", "surface_push"}  # TR67 (D2412)
 
+#: Types whose first pick is a direction, an axis or a plane.
+_PLACED = {"linear_pattern", "circular_pattern", "mirror"}
+
 
 def default_name(doc: Document, ftype: str) -> str:
     """The next free name, such as "Move Face 2" (D110 item 4)."""
@@ -158,11 +161,6 @@ def start(window: MainWindow, cid: str, face: Any = None, body_index: int | None
     tab, panel = window.current, window.panel
     if tab is None or panel is None:
         return False
-    if window.sketch_mode is not None and window.sketch_mode.is_open:
-        window.status.setText("Exit the sketch first.")
-        return False
-    if panel.is_editing:
-        panel.reject()
     ftype, preset = COMMAND_TYPES[cid]
     session = tab.session
     report = session.report
@@ -178,6 +176,12 @@ def start(window: MainWindow, cid: str, face: Any = None, body_index: int | None
     elif body is None:
         window.status.setText(text.NEEDS_BODY.format(tool=label))
         return False
+    from fdcad.ui.main_window.new_feature import leave_sketch
+
+    if not leave_sketch(window):  # an open sketch closes, as for Fillet or Shell (D2971)
+        return False
+    if panel.is_editing:
+        panel.reject()
     refs: dict[str, Any] = {}
     shapes = [face] if face is not None else list(tab.selection)
     picked = _face_refs(body, shapes)
@@ -192,6 +196,9 @@ def start(window: MainWindow, cid: str, face: Any = None, body_index: int | None
             picked = picked or _body_refs(window, body, shapes, body_index)
         if picked:
             refs["bodies"] = picked
+    seeds = _tree_seeds(window, session.document, ftype)
+    if seeds:
+        refs["features"] = seeds
     feature = new_feature(session.document, ftype, preset, refs)
     if session.document.units is UnitSystem.IN:
         inch_defaults(feature, preset)
@@ -208,7 +215,26 @@ def start(window: MainWindow, cid: str, face: Any = None, body_index: int | None
     panel.begin(session, feature, is_new=True, preset=True)  # TR326
     window._left_tab(1)
     _connect_form(window, tab)
+    if ftype in _PLACED and shapes and body_index is None:
+        # A face or edge selected first is the axis, direction or mirror plane (D2963).
+        form = getattr(panel, "body_form", None)
+        if form is not None:
+            form.take_pick(shapes[:1])
+        clear = getattr(tab.viewport, "clear_selection", None)
+        if clear is not None:
+            clear()  # the pick box holds it now, or it does not fit
     return True
+
+
+def _tree_seeds(window: MainWindow, doc: Document, ftype: str) -> list[dict[str, str]]:
+    """The features selected in the tree, for a tool that copies features (D2963)."""
+    from fdcad.ui.body_tools.form_widget import copyable
+
+    form = form_for(ftype)
+    if window.tree is None or form is None or all(f.kind != "features" for f in form.fields()):
+        return []
+    chosen = set(window.tree.selected_features())
+    return [{"feature": f.id} for f in doc.features if f.id in chosen and copyable(f)]
 
 
 def inch_defaults(feature: Feature, preset: dict[str, Any]) -> None:
@@ -389,7 +415,6 @@ def _connect_form(window: MainWindow, tab: DocumentTab) -> None:
     form = getattr(panel, "body_form", None)
     if form is None:
         return
-    form.highlight.connect(window.highlight_names)
     form.face_added.connect(lambda face: _offer_helpers(window, tab, face))
     _connect_deform(window, tab, form)
 
@@ -427,9 +452,9 @@ def _offer_helpers(window: MainWindow, tab: DocumentTab, face: Any) -> None:
             form.add_faces(faces)
 
     def highlight(faces: list[Any]) -> None:
-        show = getattr(tab.viewport, "highlight", None)
-        if show is not None:
-            show(faces)
+        marks = getattr(tab.viewport, "pick_marks", None)
+        if marks is not None:
+            marks.hover(faces)
 
     bar.offer(report.body.shape, face, add, highlight, QCursor.pos())
 

@@ -138,7 +138,14 @@ class LoftForm(FeatureForm):
         self.close.setChecked(f.params.get("close_loft") is True)
         options.form.addRow(self.close)
         self.merge = merge_box(self, options)
-        self.field(options, "show_section", Kind.NUMBER, strings.SHOW_SECTION_TIP, ("0", 0.0))
+        self.field(
+            options,
+            "show_section",
+            Kind.NUMBER,
+            strings.SHOW_SECTION_TIP,
+            ("0", 0.0),
+            label=strings.SHOW_SECTION,
+        )
 
         self.thin: ThinControls | None = None
         if f.params.get("operation", "boss") == "boss":

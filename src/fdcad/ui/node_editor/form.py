@@ -243,6 +243,8 @@ class NodeForm(QWidget):
             chosen = str(node.params.get("kind", "number")) if name == "value" else setting.kind
             kind = _SETTING_KIND.get(chosen, Kind.NUMBER)
             text = stored.expr if isinstance(stored, Param) else ""
+            if node.type == "slider" and name == "value":
+                text = _slider_text(node)
             return ValueField(text, self._typed(nid, name, kind, doc, variables))
         if setting.kind == "variable":
             combo = QComboBox()
@@ -273,7 +275,7 @@ class NodeForm(QWidget):
             combo.currentTextChanged.connect(lambda text: self.change(nid, name, text, None))
             return combo
         if setting.kind == "ref":
-            button = QPushButton(_ref_text(stored))
+            button = QPushButton(_ref_text(stored, doc))
             button.setObjectName("use_selection")
 
             def pick() -> None:
@@ -290,29 +292,64 @@ class NodeForm(QWidget):
         return edit
 
     def _slider_row(self, node: Node) -> None:
-        low = float(node.params.get("min", 0.0) or 0.0)
-        high = float(node.params.get("max", 10.0) or 10.0)
-        step = float(node.params.get("step", 1.0) or 0.0)
-        value = node.params.get("value")
-        current = value.value if isinstance(value, Param) else low
         slider = QSlider(Qt.Orientation.Horizontal)
         slider.setObjectName("node_slider")
         slider.setRange(0, SLIDER_TICKS)
-        span = high - low
-        slider.setValue(round((current - low) / span * SLIDER_TICKS) if span > 0 else 0)
+        slider.setValue(_slider_tick(node))
 
         def moved(tick: int) -> None:
-            v = snap(low + span * tick / SLIDER_TICKS, low, high, step)
+            now = self.node if self.node is not None else node  # its range may have changed
+            low, high, step = _slider_range(now)
+            v = snap(low + (high - low) * tick / SLIDER_TICKS, low, high, step)
             self.change(node.id, "value", Param(f"{v:g}", v), f"slider:{node.id}")
 
         slider.valueChanged.connect(moved)
         self.fields["slider"] = slider
         self.layout_.addRow("", slider)
 
+    def follow(self, node: Node | None) -> None:
+        """The shown node changed from this form: the slider and its Value field follow
+        each other, and the slider takes a new minimum or maximum."""
+        if node is None or self.node is None or node.id != self.node.id:
+            return
+        self.node = node
+        slider, field = self.fields.get("slider"), self.fields.get("value")
+        if not isinstance(slider, QSlider):
+            return
+        if not slider.isSliderDown():
+            slider.blockSignals(True)
+            slider.setValue(_slider_tick(node))
+            slider.blockSignals(False)
+        if isinstance(field, QLineEdit) and not field.hasFocus():
+            field.setText(_slider_text(node))
 
-def _ref_text(stored: Any) -> str:
-    if isinstance(stored, dict):
-        name = stored.get("name") or stored.get("feature")
-        if name:
-            return f"{name} (use selection to change)"
+
+def _slider_range(node: Node) -> tuple[float, float, float]:
+    """Minimum, maximum and step of a slider node."""
+    low, high, step = (
+        float(raw) if isinstance(raw := node.params.get(name, default), int | float) else default
+        for name, default in (("min", 0.0), ("max", 10.0), ("step", 1.0))
+    )
+    return low, high, step
+
+
+def _slider_tick(node: Node) -> int:
+    """Where the handle of a slider node stands."""
+    low, high, _step = _slider_range(node)
+    value = node.params.get("value")
+    current = value.value if isinstance(value, Param) else low
+    return round((current - low) / (high - low) * SLIDER_TICKS) if high > low else 0
+
+
+def _slider_text(node: Node) -> str:
+    """The value of a slider node as typed. One saved without a value gives its minimum."""
+    value = node.params.get("value")
+    return value.expr if isinstance(value, Param) else f"{_slider_range(node)[0]:g}"
+
+
+def _ref_text(stored: Any, doc: Document) -> str:
+    if isinstance(stored, dict) and (stored.get("name") or stored.get("feature")):
+        from fdcad.ui.body_tools.form_widget import ref_label
+
+        return f"{ref_label(doc, stored)} (use selection to change)"
     return "Use Selection"

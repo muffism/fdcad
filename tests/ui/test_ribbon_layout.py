@@ -6,8 +6,8 @@ from itertools import combinations, pairwise
 
 import pytest
 from PySide6.QtCore import QPoint, QRect, Qt
-from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QWidget
+from PySide6.QtGui import QAction, QColor
+from PySide6.QtWidgets import QApplication, QWidget
 from pytestqt.qtbot import QtBot
 
 from fdcad.ui import strings, strings_import, strings_phase3
@@ -25,9 +25,11 @@ from fdcad.ui.command_tabs.tabs import (
     build_panel,
 )
 from fdcad.ui.main_window.window import MainWindow
+from fdcad.ui.themes.theme import chrome
 from tests.ui.test_main_window import _folders, window
+from tests.ui.test_ui_polish_controls import styled
 
-__all__ = ["_folders", "window"]
+__all__ = ["_folders", "styled", "window"]
 
 #: R1 item 1: tools most parts use, each with its own visible button.
 OWN_BUTTON = ("feature.draft", "feature.shell", "feature.rib", "feature.mirror", "feature.hole")
@@ -288,6 +290,55 @@ def test_group_titles_are_centred(qtbot: QtBot, window: MainWindow) -> None:
             right = max(r.right() for r in rects)
             middle = caption.geometry().center().x()
             assert abs((left + right) / 2 - middle) <= 3, caption.text()
+
+
+@pytest.mark.parametrize("large", [True, False])
+def test_split_button_focus(qtbot: QtBot, styled: QApplication, large: bool) -> None:
+    """The ring covers the menu strip without moving it or hiding the checked fill."""
+    panel = RibbonPanel()
+    qtbot.addWidget(panel)
+    group = panel.add_group("Tools")
+    first = group.add_large(QAction("First", panel))
+    group.add_large(QAction("Unavailable", panel)).setEnabled(False)
+    actions = [QAction(name, panel) for name in ("Fillet", "Chamfer")]
+    actions[0].setCheckable(True)
+    actions[0].setChecked(True)
+    button = group.add_large(*actions) if large else group.add_column([actions])[0]
+    panel.show()
+    panel.activateWindow()
+    qtbot.waitExposed(panel)
+    first.setFocus()
+    qtbot.waitUntil(first.hasFocus)
+
+    def layout() -> tuple[object, ...]:
+        return (
+            button.sizeHint(),
+            button.geometry(),
+            button.label_rect(),
+            button.arrow_rect(),
+            button.menu_rect(),
+        )
+
+    before = layout()
+    qtbot.keyClick(first, Qt.Key.Key_Tab)
+    styled.processEvents()
+    assert button.hasFocus() and button.property("keyfocus")
+    assert layout() == before
+    image = button.grab().toImage()
+    scale = image.devicePixelRatio()
+    x, y = image.width() // 2, image.height() // 2
+    accent = QColor(chrome().accent)
+    for i in range(int(2 * scale)):
+        assert image.pixelColor(x, i) == accent
+        assert image.pixelColor(i, y) == accent
+    # At fractional scales the last device pixel may only be partly covered.
+    assert image.pixelColor(x, int(button.height() * scale) - 1) == accent
+    assert image.pixelColor(int(button.width() * scale) - 1, y) == accent
+    assert image.pixelColor(x, round(3 * scale)) == QColor(chrome().pressed)
+    qtbot.mouseClick(button, Qt.MouseButton.LeftButton, pos=QPoint(button.width() // 2, 4))
+    assert not button.property("keyfocus")
+    assert button.grab().toImage().pixelColor(x, 0) != accent
+    assert layout() == before
 
 
 def test_dropdown_list_marks_the_shown_tool(qtbot: QtBot) -> None:

@@ -33,6 +33,7 @@ def test_the_new_feature_is_described() -> None:
     change = describe(doc, engine.rebuild(doc))
     assert change is not None and change.name == doc.feature(fid).name
     assert change.added == pytest.approx(200.0) and change.faces == 6
+    assert change.fid == fid and change.bodies == 2  # it stands clear of the first
 
 
 def test_a_failed_feature_is_marked_failed() -> None:

@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from fdcad.ui import icons, strings
+from fdcad.ui.layout_items import take_widgets
 from fdcad.ui.themes import theme
 
 if TYPE_CHECKING:
@@ -292,11 +293,8 @@ class HoverList(QFrame):
         self._watch.start()
 
     def _fill(self) -> None:
-        while self._layout.count():
-            item = self._layout.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.deleteLater()
+        for widget in take_widgets(self._layout):
+            widget.deleteLater()
         for action in self.rows():
             if action is None:
                 line = QFrame(self)

@@ -11,7 +11,7 @@ from fdcad.ui.sketch_tools.status_style import POINT_SHAPES, line_style
 from fdcad.ui.themes import theme
 from fdcad.ui.themes.contrast import MARK, failures, ratio
 
-FOUR = [Theme.BEIGE, Theme.LIGHT, Theme.DARK, Theme.STEALTH]
+THEMES = list(theme.SCHEMES)
 
 
 def test_each_sketch_status_has_its_own_line() -> None:
@@ -28,7 +28,7 @@ def test_points_have_a_shape_per_status() -> None:
     assert len(set(POINT_SHAPES.values())) == 3
 
 
-@pytest.mark.parametrize("choice", FOUR)
+@pytest.mark.parametrize("choice", THEMES)
 @pytest.mark.parametrize("safe", [False, True])
 def test_selection_hover_focus_and_sketch_lines_read_at_three_to_one(
     choice: Theme, safe: bool

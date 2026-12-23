@@ -115,6 +115,16 @@ def _dependents(doc: Document, names: set[str]) -> set[str]:
     return found
 
 
+def _row_above(doc: Document, feature: Feature) -> Feature:
+    """The feature above ``feature`` in the tree, past the sketches it uses: the tree
+    shows those inside its row."""
+    index = doc.features.index(feature) - 1
+    used = {r.get("feature") for r in feature.refs.values() if isinstance(r, dict)}
+    while index > 0 and doc.features[index].type == "sketch" and doc.features[index].id in used:
+        index -= 1
+    return doc.features[max(index, 0)]
+
+
 def cycle_problems(doc: Document) -> dict[str, str]:
     """Features that break the cycle rule, with the message to show (PLAN Phase 7).
 
@@ -127,26 +137,39 @@ def cycle_problems(doc: Document) -> dict[str, str]:
         ds = drives(graph)
         variables = _dependents(doc, {d.variable for d in ds if d.variable})
         params = {(d.feature, d.param) for d in ds if d.feature}
+        found: list[tuple[Feature, str]] = []
         for f in doc.features[: last + 1]:
             used = sorted(set().union(*(_names_in(t) for t in _expressions(f))) & variables)
             if used:
-                problems[f.id] = (
-                    f"{f.name} uses {used[0]}, which {graph.name} sets, but {f.name} is above "
-                    f"{graph.name} in the tree. Move {graph.name} above {f.name} or stop using "
-                    f"{used[0]} there."
+                found.append(
+                    (
+                        f,
+                        f"{f.name} uses {used[0]}, which {graph.name} sets, but {f.name} is "
+                        f"above {graph.name} in the tree.",
+                    )
                 )
             hit = sorted(str(p) for fid, p in params if fid == f.id)
             if hit:
-                problems[f.id] = (
-                    f"{graph.name} sets {f.name} {hit[0]}, but {f.name} is above "
-                    f"{graph.name} in the tree. Move {graph.name} above {f.name}."
+                found.append(
+                    (
+                        f,
+                        f"{graph.name} sets {f.name} {hit[0]}, but {f.name} is above "
+                        f"{graph.name} in the tree.",
+                    )
                 )
             ref = f.refs.get("graph") if f.type == "graph_body" else None
             if isinstance(ref, dict) and ref.get("graph") == graph.id:
-                problems[f.id] = (
-                    f"{f.name} uses {graph.name}, so it must be below the graph in the tree. "
-                    f"Move {graph.name} above {f.name}."
+                found.append(
+                    (f, f"{f.name} uses {graph.name}, so it must be below the graph in the tree.")
                 )
+        if found:
+            # One move that serves them all: just above the first of them.
+            above = _row_above(doc, found[0][0]).name
+            fix = (
+                f"To move {graph.name} up, select {above} in the feature tree and click Set "
+                "Graph Position on the Graph tab."
+            )
+            problems.update({f.id: f"{why} {fix}" for f, why in found})
     return problems
 
 

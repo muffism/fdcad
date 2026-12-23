@@ -19,10 +19,13 @@ from __future__ import annotations
 
 import copy
 import math
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QKeyEvent
+from PySide6.QtGui import QFocusEvent, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractButton,
     QCheckBox,
@@ -34,6 +37,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QStyle,
+    QTabBar,
     QVBoxLayout,
     QWidget,
 )
@@ -45,14 +49,18 @@ from fdcad.core.features.extrude_end import END_CONDITIONS
 from fdcad.core.features.preview import body_before
 from fdcad.core.features.revolve_end import ENDS1, ENDS2, revolve_ends
 from fdcad.core.rebuild.engine import document_variables
+from fdcad.core.sketch.explain import item_number
 from fdcad.core.sketch.model import Line, sketch_from_data
 from fdcad.core.units import ExpressionError, Kind, UnitSystem, evaluate
 from fdcad.ui import strings
 from fdcad.ui.commands.document import AddFeature
 from fdcad.ui.icons import icon
+from fdcad.ui.layout_items import take_widgets
+from fdcad.ui.property_panel.columns import with_label
 from fdcad.ui.property_panel.end_group import EndControls, ThinControls
 from fdcad.ui.property_panel.groups import Group, tool_button, with_icon
 from fdcad.ui.property_panel.region_group import RegionControls
+from fdcad.ui.property_panel.scroll import SteadyScroll
 from fdcad.ui.property_panel.start_group import StartControls
 from fdcad.ui.property_panel.stepping import Stepper
 from fdcad.ui.session import DocumentSession
@@ -60,11 +68,18 @@ from fdcad.ui.themes.style import unit
 from fdcad.ui.themes.typography import Role, tabular, type_font
 
 if TYPE_CHECKING:
+    from fdcad.core.features.base import Fix
     from fdcad.ui.body_tools.form_widget import FeatureForm as BodyForm
     from fdcad.ui.property_panel.tabs import PanelTabs
 
 _DECIMALS = {UnitSystem.MM: 2, UnitSystem.IN: 3}  # PLAN 8 item 13
 _TIP = strings.PANEL_TIPS
+_VALUE_LABELS = {
+    "depth": strings.FIELD_DEPTH,
+    "depth2": strings.FIELD_DEPTH2,
+    "end_scale": strings.FIELD_END_SCALE,
+    "profile_offset": strings.FIELD_PROFILE_OFFSET,
+}
 #: Defaults for Phase 2 extrude fields that are not stored yet: (text, mm or radians).
 _FIELD_DEFAULTS = {
     "end_twist": ("0", 0.0),  # TR240
@@ -172,9 +187,12 @@ class ValueField(QWidget):
         variables: dict[str, tuple[Kind, float]],
         param: Param | None,
         parent: QWidget | None = None,
+        optional: bool = False,
     ) -> None:
         super().__init__(parent)
         self.kind, self.units, self.variables = kind, units, variables
+        #: Leaving the box empty is an answer too, not an error.
+        self.optional = optional
         self.edit = QLineEdit(param.expr if param else "")
         self.info = QLabel()
         self.info.setWordWrap(True)
@@ -202,6 +220,13 @@ class ValueField(QWidget):
         super().setToolTip(text)
         self.edit.setToolTip(text)
 
+    def row(self, icon_name: str, tooltip: str, label: str = "") -> QWidget:
+        """Keep the lead and the value together when a mode hides the row."""
+        self.setToolTip(tooltip)
+        if not label:
+            return with_icon(icon_name, tooltip, self)
+        return with_label(label, self, self.edit, tooltip)
+
     def param(self) -> Param | None:
         """The value as a parameter, or None when the text is wrong."""
         try:
@@ -212,7 +237,15 @@ class ValueField(QWidget):
         except ExpressionError:
             return None
 
+    def left_empty(self) -> bool:
+        """True when the value may be left out and the user left it out."""
+        return self.optional and not self.edit.text().strip()
+
     def _check(self) -> None:
+        if self.left_empty():
+            self.info.setText(strings.VALUE_NOT_SET)
+            self._mark(False)
+            return
         try:
             value = evaluate(self.edit.text(), self.kind, self.units, self.variables)
         except ExpressionError as exc:
@@ -244,8 +277,61 @@ class _Message(QLabel):
         self.hide()
 
 
+def _default_help_keys() -> list[str]:
+    """The default keys of Help for This Tool on this platform, as shown (D2896)."""
+    import sys
+
+    from fdcad.ui.input.commands import ShortcutMap
+
+    native = QKeySequence.SequenceFormat.NativeText
+    keys = ShortcutMap({}, mac=sys.platform == "darwin").default("help.tool")
+    return [k for k in (QKeySequence(key).toString(native) for key in keys) if k]
+
+
+#: The groups are drawn again once their rows have fitted for this many turns of the
+#: event loop, and in any case after this many seconds and turns (D2913): on a busy
+#: computer a few slow turns can use up the time.
+_SETTLE_TURNS = 3
+_HOLD_S = 0.2
+_HOLD_TURNS = 40
+
+
+@dataclass
+class OkApplied:
+    """What OK applied: the part, the feature as applied, whether it was new, and the
+    undo stack's index before and after its command (D2876)."""
+
+    session: DocumentSession
+    feature: Feature
+    is_new: bool
+    before: int
+    after: int
+    #: Puts back what the next new feature starts with, for one that did not build (D2966).
+    forget: Callable[[], None] = lambda: None
+
+
+def _settings_kept(ftype: str) -> Callable[[], None]:
+    """Note what new ``ftype`` features start with now. Calling the answer puts that back."""
+    from fdcad.ui.preferences import phase4_settings as prefs
+    from fdcad.ui.property_panel.forms.base import REMEMBERED
+
+    session, stored = copy.deepcopy(REMEMBERED.get(ftype)), prefs.last_used(ftype)
+
+    def put_back() -> None:
+        if session is None:
+            REMEMBERED.pop(ftype, None)
+        else:
+            REMEMBERED[ftype] = session
+        prefs.set_last_used(ftype, stored)
+
+    return put_back
+
+
 class PropertyPanel(QWidget):
     """Edits one feature at a time."""
+
+    #: The last feature OK applied, until the window has checked its build (D2876).
+    last_ok: OkApplied | None = None
 
     finished = Signal()
     #: The panel's help button: open the guide at this tool (TR291 item 1, D2018).
@@ -325,7 +411,7 @@ class PropertyPanel(QWidget):
         self.help_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.help_button.setIconSize(QSize(4 * u, 4 * u))
         self.help_button.setMinimumSize(6 * u, 6 * u)  # 24 px target size (U3.3)
-        self.help_button.setToolTip(strings_help.PANEL_HELP_TIP)
+        self.show_help_keys(_default_help_keys())  # the window keeps it current
         self.help_button.setAccessibleName(strings_help.PANEL_HELP)
         self.help_button.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         self.help_button.clicked.connect(self.help_requested.emit)
@@ -344,6 +430,24 @@ class PropertyPanel(QWidget):
         self.hint.hide()
         #: Where the seen tools and the hint switch are kept (the window sets it).
         self.hint_store: Any = None
+        from fdcad.ui.property_panel.forms.base import CheckBox
+
+        #: What fails and its fixes, for every feature, above the scrolling groups so it
+        #: is always in view (D2910).
+        self.failure = CheckBox()
+        #: True after OK on a feature that failed, until a value changes (D2876).
+        self._not_applied = False
+        #: What a new feature still needs picked (D2962), and whether that is up to date.
+        self._request, self._request_fresh = "", False
+        #: The feature last given to the preview.
+        self._sent: Feature | None = None
+        failure_box = QWidget()
+        failure_layout = QVBoxLayout(failure_box)
+        failure_layout.setContentsMargins(3 * u, 0, 3 * u, 0)
+        failure_layout.addWidget(self.failure)
+        self.failure_box = failure_box
+        self.failure.shown.connect(failure_box.setVisible)
+        failure_box.hide()
         self.message = _Message()
         self.message.setWordWrap(True)
         self.message.setObjectName("panel_message")
@@ -353,7 +457,7 @@ class PropertyPanel(QWidget):
         self.groups_layout.setContentsMargins(3 * u, 0, 3 * u, 3 * u)
         self.groups_layout.setSpacing(4 * u)  # groups 16 px apart
         self.groups_layout.addStretch(1)
-        scroll = QScrollArea()
+        scroll = SteadyScroll()
         scroll.setWidgetResizable(True)
         # Sideways only as a last resort: the rows are fitted to the panel (D2791), and
         # a row that cannot be can still be reached.
@@ -365,6 +469,7 @@ class PropertyPanel(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(3 * u)
         layout.addWidget(header_box)
+        layout.addWidget(self.failure_box)
         layout.addWidget(self.hint)
         layout.addWidget(self.message)
         #: The tab bar of a panel with tabs sits here, above the scrolling groups (D2790).
@@ -374,6 +479,9 @@ class PropertyPanel(QWidget):
         self.tab_bar_box.hide()
         layout.addWidget(self.tab_bar_box)
         self.groups_scroll = scroll
+        self._opening = QTimer(self)
+        self._opening.setSingleShot(True)
+        self._opening.timeout.connect(self._show_initial_field)
         self.page_tabs: PanelTabs | None = None
         self._tab_of: dict[str, str] = {}
         self._other_tab = ""
@@ -393,6 +501,11 @@ class PropertyPanel(QWidget):
         self.body_form: BodyForm | None = None  # Phase 3 types (ui/body_tools)
         self.bodies_box: Any = None  # the Bodies box (TR33)
         self.value_names: dict[str, str] = {}  # value names set here (TR32)
+        #: When the groups stopped being drawn (0 when they are), and for how many turns
+        #: of the event loop their rows have fitted since.
+        self._held_since = 0.0
+        self._held_turns = 0
+        self._settled_turns = 0
         self.setEnabled(False)
 
     @staticmethod
@@ -401,12 +514,24 @@ class PropertyPanel(QWidget):
         button.setToolTip(tip)
         return button
 
+    def show_help_keys(self, keys: list[str]) -> None:
+        """Name the current keys of Help for This Tool in the Help tooltip (D2896)."""
+        from fdcad.ui import strings_help
+
+        tip = strings_help.PANEL_HELP_TIP
+        if keys:
+            tip = strings_help.PANEL_HELP_TIP_KEYS.format(keys=", ".join(keys))
+        self.help_button.setToolTip(tip)
+
     def refresh_icons(self) -> None:
         """Help and Pin in the current theme's colours (again after the theme changes).
         While Pin is on, the pin is drawn pushed in, in the accent (D2701)."""
         self.help_button.setIcon(icon("help.tool"))
         pinned = icon("ui.pin_on")
         self.pin_button.setIcon(pinned if self.pin_button.isChecked() else icon("ui.pin"))
+        if hasattr(self, "failure"):
+            self.failure.restyle()
+            self.set_incomplete(self.incomplete)
 
     @property
     def is_editing(self) -> bool:
@@ -447,12 +572,35 @@ class PropertyPanel(QWidget):
         self.setEnabled(True)
         self.started.emit()
         self._changed()
-        first = self.values.get(self.active_param)
-        if first is None and self.form is not None:
-            first = self.form.fields.get(self.active_param)
+        first = self._active_field()
         if first is not None:
             first.edit.setFocus()
             first.edit.selectAll()
+        # The window queues a width fit on started. Let it place the rows first.
+        self._opening.start(0)
+
+    def _active_field(self) -> ValueField | None:
+        field = self.values.get(self.active_param)
+        if field is None and self.form is not None:
+            field = self.form.fields.get(self.active_param)
+        if field is None or not field.edit.isVisibleTo(self) or not field.edit.isEnabled():
+            return None
+        return field
+
+    def _show_initial_field(self) -> None:
+        """Start at the first group. A feature opened for editing scrolls only as far as
+        its active field needs (D2880); a new one stays at the top, where its picks are
+        (D2912)."""
+        scroll = self.groups_scroll
+        scroll.verticalScrollBar().setValue(0)
+        scroll.horizontalScrollBar().setValue(0)
+        if not self.is_new:
+            self._reveal_active_field()
+
+    def _reveal_active_field(self) -> None:
+        field = self._active_field()
+        if field is not None:
+            self.groups_scroll.ensureWidgetVisible(field)
 
     def align_columns(self) -> int:
         """One label column for the whole panel (D2742): the fields of every row, in
@@ -487,6 +635,7 @@ class PropertyPanel(QWidget):
         group.form.addRow(self.presets_box)
 
     def _clear(self) -> None:
+        self._opening.stop()
         for group in self.groups.values():
             self.groups_layout.removeWidget(group)
             group.hide()  # out of the label column at once (D2742), deleted a turn later
@@ -498,6 +647,10 @@ class PropertyPanel(QWidget):
                 self.groups_layout.removeWidget(page)
             self.page_tabs.discard()
             self.page_tabs = None
+        else:  # a form's own tab bar (D2892)
+            for bar in take_widgets(self.tab_bar_layout):
+                bar.hide()
+                bar.deleteLater()
         self._tab_of, self._other_tab = {}, ""
         self.tab_bar_box.hide()
         self.sketch_box = QComboBox()
@@ -507,12 +660,6 @@ class PropertyPanel(QWidget):
         self.ends = {}
         self.thin = None
         if self.form is not None:
-            # The pre check box lives in the panel, not in the form, so deleting the
-            # form left it: a cancelled feature's note showed in every later panel (D1042).
-            check = self.form.check
-            self.groups_layout.removeWidget(check)
-            check.hide()
-            check.deleteLater()
             self.form.deleteLater()
         self.form = None
         if self.body_form is not None:
@@ -522,6 +669,10 @@ class PropertyPanel(QWidget):
         #: Value names set in this panel (TR32), stored on OK.
         self.value_names = {}
         self.message.clear()
+        # A closed feature's note never shows in the next panel (D1042).
+        self._not_applied = False
+        self._request, self._request_fresh = "", False
+        self.failure.show_result("", [])
 
     def _show_hint(self, kind: str) -> None:
         """The tool's one line hint, once per tool, unless hints are turned off."""
@@ -547,11 +698,44 @@ class PropertyPanel(QWidget):
             turn_off(self.hint_store)
             self.hint.hide()
 
+    def _hold_frames(self) -> None:
+        """Keep the last whole frame of the groups on screen while new rows find their
+        height, which takes a few turns of the event loop (D2913). Rows not yet fitted to
+        the panel are too wide for it, and the sideways bar flashed under them."""
+        self._settled_turns = 0
+        if not self._held_since:
+            self._held_turns = 0
+            self._held_since = time.monotonic()
+            self.groups_box.setUpdatesEnabled(False)
+            self.groups_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            QTimer.singleShot(0, self._release_frames)
+
+    def _release_frames(self) -> None:
+        if any(g.isVisible() and g.is_squeezed() for g in self.groups.values()):
+            self._settled_turns = 0
+        else:
+            self._settled_turns += 1
+        self._held_turns += 1
+        late = self._held_turns >= _HOLD_TURNS and time.monotonic() - self._held_since >= _HOLD_S
+        if self._settled_turns < _SETTLE_TURNS and not late:
+            QTimer.singleShot(0, self._release_frames)
+            return
+        self._held_since = 0.0
+        self.groups_box.setUpdatesEnabled(True)
+        self.groups_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+
     def _add_group(self, key: str, group: Group) -> Group:
         self.groups[key] = group
+        group.squeezed.connect(self._hold_frames)
         if not self._on_tab(key, group):
             self.groups_layout.insertWidget(self.groups_layout.count() - 1, group)
         return group
+
+    def use_tab_bar(self, bar: QTabBar) -> None:
+        """Keep the tabs above the scrolling groups, even on forms without pages."""
+        self.tab_bar_layout.addWidget(bar)
+        self.tab_bar_box.show()
+        bar.currentChanged.connect(self._tab_changed)
 
     def use_tabs(
         self, tabs: list[tuple[str, str, str]], where: dict[str, str], other: str
@@ -566,15 +750,11 @@ class PropertyPanel(QWidget):
 
         self.page_tabs = PanelTabs(tabs, self)
         self._tab_of, self._other_tab = dict(where), other
-        self.tab_bar_layout.addWidget(self.page_tabs.bar)
-        self.tab_bar_box.show()
+        self.use_tab_bar(self.page_tabs.bar)
         index = self.groups_layout.count() - 1
-        if self.form is not None:
-            index = max(0, self.groups_layout.indexOf(self.form.check))
         for page in self.page_tabs.pages.values():
             self.groups_layout.insertWidget(index, page)
             index += 1
-        self.page_tabs.changed.connect(self._tab_changed)
         return self.page_tabs
 
     def _on_tab(self, key: str, group: Group) -> bool:
@@ -584,7 +764,8 @@ class PropertyPanel(QWidget):
         self.page_tabs.add(self._tab_of.get(key, self._other_tab), group)
         return True
 
-    def _tab_changed(self, _key: str) -> None:
+    def _tab_changed(self) -> None:
+        self._opening.stop()
         self.groups_scroll.verticalScrollBar().setValue(0)  # a new page starts at its top
         self.align_columns()
 
@@ -615,8 +796,6 @@ class PropertyPanel(QWidget):
         if form_class is not None:
             self._variables = variables
             self.form = form_class(self, feature)
-            self.form.check.setParent(self.groups_box)
-            self.groups_layout.insertWidget(self.groups_layout.count() - 1, self.form.check)
             self.form.build()
             self.form.changed.connect(self._changed)
             return
@@ -633,7 +812,13 @@ class PropertyPanel(QWidget):
         if current is not None:
             self.sketch_box.setCurrentIndex(max(self.sketch_box.findData(current), 0))
         self.sketch_box.setToolTip(_TIP["sketch"])
-        source.form.addRow(with_icon("field.sketch", _TIP["sketch"], self.sketch_box))
+        source.form.addRow(
+            with_icon("field.sketch", _TIP["sketch"], self.sketch_box)
+            if revolve
+            else with_label(strings.FIELD_SKETCH, self.sketch_box)
+        )
+        if revolve:  # first: the preview reads the axis of the new sketch (D2961)
+            self.sketch_box.currentIndexChanged.connect(self._fill_axes)
         self.sketch_box.currentIndexChanged.connect(self._changed)
         if not revolve:
             self.start = StartControls(
@@ -649,7 +834,6 @@ class PropertyPanel(QWidget):
             self.axis_box.setToolTip(_TIP["axis"])
             self.axis_box.setPlaceholderText(strings.CHOOSE_AXIS)
             axis.form.addRow(with_icon("field.axis", _TIP["axis"], self.axis_box))
-            self.sketch_box.currentIndexChanged.connect(self._fill_axes)
             self._fill_axes()
             self.axis_box.currentIndexChanged.connect(self._changed)
 
@@ -781,14 +965,12 @@ class PropertyPanel(QWidget):
         self._update_visibility()
 
     def add_form_group(self, key: str, group: Group) -> Group:
-        """Add a group for a feature form (``forms``), above the pre check box."""
+        """Add a group for a feature form (``forms``)."""
         self.groups[key] = group
+        group.squeezed.connect(self._hold_frames)
         if self._on_tab(key, group):
             return group
-        index = self.groups_layout.count() - 1
-        if self.form is not None:
-            index = max(0, self.groups_layout.indexOf(self.form.check))
-        self.groups_layout.insertWidget(index, group)
+        self.groups_layout.insertWidget(self.groups_layout.count() - 1, group)
         return group
 
     def make_field(self, kind: Kind, param: Param | None) -> ValueField:
@@ -797,13 +979,58 @@ class PropertyPanel(QWidget):
         return ValueField(kind, units, getattr(self, "_variables", {}), param)
 
     def preview_checked(self, geometry: Any) -> None:
-        """A preview finished: let the form show its pre check (PLAN 5A items 4 and 5).
-        The title is red while the feature cannot be built yet (TR314)."""
-        self.set_incomplete(getattr(geometry, "shape", None) is None)
+        """A preview finished: show what fails under OK and Cancel, with its fixes
+        (PLAN 5A items 4 and 5, D2910). The title is red while the feature cannot be
+        built yet (TR314), also when some of its picks could be built. A new feature that
+        only waits for a pick asks for it in the message line, as Fillet does: nothing is
+        wrong yet (D2962)."""
+        asks_for = getattr(geometry, "asks_for", "")
+        asked_by = getattr(geometry, "asked_by", None)
+        if asked_by is not None and asked_by != self._sent:
+            return  # begun before the last pick or value; the preview of that one comes
+        waits = bool(asks_for) and self.is_new and not self._not_applied
+        if self.message.text() in ("", self._request):
+            self.message.setText(asks_for if waits else "")
+        self._request, self._request_fresh = (asks_for if waits else ""), True
+        if waits:
+            geometry = replace(geometry, error=None)
+        error = getattr(geometry, "error", None)
+        empty = getattr(geometry, "shape", None) is None and getattr(geometry, "has_preview", True)
+        self.set_incomplete(not waits and (bool(error) or empty))
         if self.form is not None:
             self.form.preview_checked(geometry)
+        else:
+            self._show_failure(error, list(getattr(geometry, "fixes", None) or []))
         if self.body_form is not None:
             self.body_form.preview_checked(geometry)
+        if error and self._not_applied:
+            self.failure.add_lead(self._not_applied_lead())
+
+    def _show_failure(self, error: str | None, fixes: list[Fix]) -> None:
+        """The failure of a feature without a form of its own, with the fixes that fill in
+        one of its value fields."""
+        from functools import partial
+
+        buttons: list[tuple[str, Callable[[], None]]] = [
+            (fix.label, partial(self._apply_value_fix, fix))
+            for fix in fixes
+            if fix.action == "set_param" and fix.data.get("param") in self.values
+        ]
+        self.failure.show_result(error or "", buttons)
+
+    def _apply_value_fix(self, fix: Fix) -> None:
+        self.set_value(str(fix.data["param"]), float(fix.data["value"]))
+
+    def show_not_applied(self, error: str) -> None:
+        """OK was pressed and the feature failed to build (D2876): say so in the failure
+        box, until a value changes."""
+        self._not_applied = True
+        self.set_incomplete(True)
+        self.failure.show_result(error, [])
+        self.failure.add_lead(self._not_applied_lead())
+
+    def _not_applied_lead(self) -> str:
+        return strings.OK_NOT_APPLIED.format(name=self.title.text())
 
     def _extrude_ends(self, stored: str, first: bool) -> list[str]:
         """Extrude end conditions in list order (T16 item 1). The ones that need a
@@ -878,7 +1105,6 @@ class PropertyPanel(QWidget):
             primary = self.feature.params.get(name.rstrip("2"))
             current = primary if isinstance(primary, Param) else None
         field = ValueField(kind, units, variables, current)
-        field.setToolTip(_TIP[name])
         field.edit.textChanged.connect(self._changed)
         field.edit.returnPressed.connect(self.accept)
         field.tools.create = self._create_variable
@@ -886,7 +1112,7 @@ class PropertyPanel(QWidget):
         field.edit.setProperty("param_name", name)
         self.values[name] = field
         icon_name = "field.angle" if kind is Kind.ANGLE else "field.depth"
-        group.form.addRow(with_icon(icon_name, _TIP[name], field))
+        group.form.addRow(field.row(icon_name, _TIP[name], _VALUE_LABELS.get(name, "")))
         return field
 
     def _fill_axes(self) -> None:
@@ -901,7 +1127,7 @@ class PropertyPanel(QWidget):
             lines.sort(key=lambda e: not e.construction)
             for ent in lines:
                 text = strings.SKETCH_CENTERLINE if ent.construction else strings.SKETCH_LINE
-                self.axis_box.addItem(text.format(id=ent.id), ent.id)
+                self.axis_box.addItem(text.format(id=item_number(ent.id)), ent.id)
             centerlines = [e.id for e in lines if e.construction]
             self._add_axis_features()
             stored = self.feature.refs.get("axis", {})
@@ -913,7 +1139,9 @@ class PropertyPanel(QWidget):
                     if self.axis_box.itemData(i) == stored:
                         self.axis_box.setCurrentIndex(i)
             else:
-                current = stored.get("sketch_entity")
+                own = self.feature.refs.get("sketch", {}).get("feature") == sketch_id
+                # Another sketch's line can have the same id: do not take that one.
+                current = stored.get("sketch_entity") if own else None
                 if current is None and len(centerlines) == 1:
                     current = centerlines[0]
                 self.axis_box.setCurrentIndex(self.axis_box.findData(current))
@@ -1158,14 +1386,25 @@ class PropertyPanel(QWidget):
     def _changed(self) -> None:
         if self._loading or self.feature is None:
             return
+        self._hold_frames()
+        self._request_fresh = False
+        if self._not_applied:
+            self._not_applied = False
+            self.failure.add_lead("")
         feature = self.current_feature()
+        if feature is None:
+            self.failure.show_result("", [])  # the message says what is missing or wrong
         if feature is not None and self.form is not None:
             feature = self.form.for_preview(feature)
+            if feature is None:  # no preview was asked for, so nothing is checked
+                self.failure.show_result("", [])
+                self.set_incomplete(False)
         elif feature is not None and feature.type == "extrude" and PropertyPanel.detailed_preview:
             import copy
 
             feature = copy.deepcopy(feature)  # the flag is on the preview copy only
             feature.data["preview_detailed"] = True
+        self._sent = feature
         self.values_changed.emit(feature)
 
     def _sketch_changed(self) -> None:
@@ -1200,6 +1439,12 @@ class PropertyPanel(QWidget):
             name = watched.property("param_name")
             if isinstance(name, str):
                 self._set_active(name)
+                # Qt reveals only the text box when tabbing between rows.
+                if isinstance(event, QFocusEvent) and event.reason() in (
+                    Qt.FocusReason.TabFocusReason,
+                    Qt.FocusReason.BacktabFocusReason,
+                ):
+                    self._reveal_active_field()
         return super().eventFilter(watched, event)
 
     def ask_value_name(self, target: str, name: str | None = None) -> str:
@@ -1433,7 +1678,7 @@ class PropertyPanel(QWidget):
             if edited is None:
                 self.message.setText(problem or strings.FIX_ERRORS)
                 return None
-            self.message.clear()
+            self.message.setText(self._request)  # until the next preview has checked (D2962)
             return edited
         sketch_id = self.sketch_box.currentData()
         if not isinstance(sketch_id, str):
@@ -1583,16 +1828,22 @@ class PropertyPanel(QWidget):
         feature = self.current_feature()
         if feature is None:
             return
+        same_picks = self._sent is not None and self._sent.refs == feature.refs
+        if self._request and self._request_fresh and same_picks:
+            self.message.setText(self._request)
+            return  # nothing is picked yet: the message line says what to pick (D2962)
         session = self.session
         if not self.is_new and all(f.id != feature.id for f in session.document.features):
             # Undo took the feature out while it was open (bug hunt E7).
             self.message.setText(strings.FEATURE_UNDONE.format(name=feature.name))
             return
-        if self.form is not None:
-            self.form.accepted(feature)
         many = pattern_instances(feature)
         if many > LARGE_PATTERN and not self.confirm_large_pattern(feature.name, many):
             return  # TR142 (D962): the panel stays open to change the count
+        before = session.undo.index()
+        forget = _settings_kept(feature.type)
+        if self.form is not None:
+            self.form.accepted(feature)
         if self.is_new:
             import contextlib
 
@@ -1609,6 +1860,11 @@ class PropertyPanel(QWidget):
             fields = {**self.values, **getattr(self.form, "fields", {})}
             push_edit(session, feature, fields)  # configuration scopes (P4.10)
         self.accepted = True
+        # What OK applied, so a feature that then fails to build can come back to the
+        # panel with its values (D2876).
+        self.last_ok = OkApplied(
+            session, copy.deepcopy(feature), self.is_new, before, session.undo.index(), forget
+        )
         applied = (feature.id, self.is_new)
         self._close()
         self.applied.emit(*applied)  # TR221: recently edited, name a new one

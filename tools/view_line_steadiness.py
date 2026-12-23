@@ -4,8 +4,8 @@
         [--samples 4,8] [--scales 1,1.25,1.5,2] [--style wireframe]
 
 Run by hand on a real screen, like ``tools/view_review_shots.py``. Each setting runs in
-a process of its own. A small window shows a box from three sides, in Light and in
-Dark. For every slanted edge of the box the ink of each pixel column across the line
+a process of its own. A small window shows a box from three sides, in each built-in
+theme. For every slanted edge of the box the ink of each pixel column across the line
 is added up (how far the pixels are from the empty view). A steady line has the same
 ink all along it; a line that looks beaded does not. The figure printed is the spread
 of that ink, its standard deviation over its mean, averaged over the edges: lower is
@@ -40,7 +40,7 @@ def child(samples: int, scale: float, style: str) -> int:
     from fdcad.ui.themes import theme
     from fdcad.ui.viewport import look
 
-    look.msaa_samples = lambda *_a, **_k: samples  # type: ignore[assignment]
+    look.msaa_samples = lambda *_a, **_k: samples
     from fdcad.ui.viewport.widget import ViewportWidget
 
     app = QApplication(sys.argv)
@@ -75,7 +75,8 @@ def child(samples: int, scale: float, style: str) -> int:
         if sum(p != q for p, q in zip(a, b, strict=True)) == 1
     ]
     out: dict[str, Any] = {"samples": samples, "scale": scale}
-    for tag, pal in (("light", theme.LIGHT), ("dark", theme.DARK)):
+    for choice, (pal, _, _) in theme.SCHEMES.items():
+        tag = choice.value
         view.set_palette(pal)
         view.show_part(None)
         empty = shot("empty")
@@ -128,7 +129,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.child:
         return child(int(args.samples), float(args.scales), args.style)
-    print("scale  samples  spread in Light  spread in Dark  edges")
+    print("scale  samples  theme           spread  edges")
     for scale in [s.strip() for s in args.scales.split(",") if s.strip()]:
         for samples in [s.strip() for s in args.samples.split(",") if s.strip()]:
             command = [
@@ -144,10 +145,10 @@ def main() -> int:
             if "error" in r:
                 print(f"{scale}  {samples}: {r['error']}")
                 continue
-            print(
-                f"{scale:<5}  {samples:>7}  {r['light']:>15.3f}  {r['dark']:>14.3f}  "
-                f"{r['light_edges']:>5}"
-            )
+            for key, edges in r.items():
+                if key.endswith("_edges"):
+                    name = key.removesuffix("_edges")
+                    print(f"{scale:<5}  {samples:>7}  {name:<14}  {r[name]:>6.3f}  {edges:>5}")
     return 0
 
 

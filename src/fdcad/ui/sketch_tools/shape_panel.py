@@ -28,9 +28,10 @@ from PySide6.QtWidgets import (
 from fdcad.core.sketch.model import Arc, Circle, Line, Point
 from fdcad.core.units import ExpressionError, Kind, UnitSystem, evaluate
 from fdcad.ui import strings
+from fdcad.ui.layout_items import take_form_widgets
 from fdcad.ui.sketch_tools.canvas import SketchCanvas
 from fdcad.ui.sketch_tools.tools import ORIENTATIONS, CornerRectangleTool, LineTool, Tool
-from fdcad.ui.sketch_tools.typed_size import THREE_POINT
+from fdcad.ui.sketch_tools.typed_size import RECTANGLES, THREE_POINT, opposite_sides
 
 #: Tools that draw nothing but points or are always construction: no construction tick.
 _NO_CONSTRUCTION = ("point", "centerline")
@@ -158,13 +159,9 @@ class ShapeValues(QGroupBox):
                 field.setProperty("error", False)
 
     def _build(self) -> None:
-        while self.form.rowCount():
-            row = self.form.takeRow(0)
-            for item in (row.labelItem, row.fieldItem):
-                widget = item.widget() if item is not None else None
-                if widget is not None:
-                    widget.hide()
-                    widget.deleteLater()
+        for widget in take_form_widgets(self.form):
+            widget.hide()
+            widget.deleteLater()
         self.fields = {}
         if self.target is None:
             return
@@ -195,8 +192,22 @@ class ShapeValues(QGroupBox):
             assert isinstance(ent, Circle | Arc)
             cx, cy = sk.xy(ent.center)
             return {"cx": length(cx), "cy": length(cy), "radius": length(sk.radius(ent.id))}
-        width, height = (self._line_length(i) for i in ids[:2])
+        width, height = (self._line_length(i) + self._rounds(i) for i in ids[:2])
         return {"width": length(width), "height": length(height)}
+
+    def _rounds(self, lid: str) -> float:
+        """What the rounded corners add to side ``lid`` of the rectangle (D2955)."""
+        sk = self.canvas.edit.sketch
+        tool = self.canvas.tool
+        assert self.target is not None
+        sides = self.target[1]
+        if tool is None or tool.name not in RECTANGLES:
+            return 0.0
+        a, b = (sk.entities[i] for i in opposite_sides(sides)[sides.index(lid)])
+        assert isinstance(a, Line) and isinstance(b, Line)
+        (x1, y1), (x2, y2), (px, py) = sk.xy(a.p1), sk.xy(a.p2), sk.xy(b.p1)
+        outer = abs((x2 - x1) * (py - y1) - (y2 - y1) * (px - x1)) / math.hypot(x2 - x1, y2 - y1)
+        return outer - self._line_length(lid)
 
     def _line_length(self, lid: str) -> float:
         sk = self.canvas.edit.sketch
@@ -224,7 +235,8 @@ class ShapeValues(QGroupBox):
             return False
         change = self._change(key, value)
         if change is None:
-            self._error(field, strings.SHAPE_VALUE_POSITIVE)
+            small = strings.SHAPE_VALUE_POSITIVE if value <= 0 else strings.SHAPE_VALUE_ROUNDS
+            self._error(field, small)
             return False
         if not canvas.apply_shape_value(change):
             self._error(field, strings.SHAPE_VALUE_HELD)
@@ -260,7 +272,8 @@ class ShapeValues(QGroupBox):
             cx, cy = (value, cy) if key == "cx" else (cx, value)
             return lambda: edit.set_point(ent.center, cx, cy)
         lid = ids[0] if key == "width" else ids[1]
-        return lambda: edit.set_length(lid, value)
+        straight = value - self._rounds(lid)
+        return (lambda: edit.set_length(lid, straight)) if straight > 0 else None
 
     def _error(self, field: QLineEdit, message: str) -> None:
         field.setToolTip(message)

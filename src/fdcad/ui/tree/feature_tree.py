@@ -40,7 +40,9 @@ from fdcad.ui.commands.document import (
 from fdcad.ui.main_window import visibility
 from fdcad.ui.session import DocumentSession
 from fdcad.ui.themes.theme import chrome, palette
+from fdcad.ui.themes.typography import Role, type_font
 from fdcad.ui.tree import problems
+from fdcad.ui.tree.open_rows import open_rows, reopen
 from fdcad.ui.tree.row_icons import ROW_ICON_SIZE, icon_name, row_icon
 
 FID_ROLE = Qt.ItemDataRole.UserRole
@@ -164,6 +166,9 @@ class FeatureTree(QTreeWidget):
         #: Select the rollback bar row after the next refresh (arrow keys keep it).
         self._bar_wanted = False
         self._refresh_queued = False
+        #: The part the rows are of and how many bodies they list.
+        self._rows_of: DocumentSession | None = None
+        self._body_rows = 0
         self.setDropIndicatorShown(True)
         # Ctrl and Shift click pick several rows, for Add to New Folder (TR23).
         self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -345,6 +350,12 @@ class FeatureTree(QTreeWidget):
         index = item.data(0, BODY_ROLE) if item is not None else None
         return index if isinstance(index, int) and index >= 0 else None
 
+    def _select_body(self, index: int) -> None:
+        for item in self.all_items():
+            if item.data(0, BODY_ROLE) == index:
+                self.setCurrentItem(item)
+                return
+
     def hidden_bodies(self) -> set[int]:
         """Indices of the bodies hidden on purpose (D410)."""
         from fdcad.core.body_visibility import hidden_indices, hidden_names
@@ -515,8 +526,13 @@ class FeatureTree(QTreeWidget):
         on_bar = current is not None and current.data(0, FID_ROLE) == ROLLBACK_MARK
         keep_bar = self._bar_wanted or (on_bar and selected is None)
         self._wanted = None
-        self.clear()
         session = self.session
+        same_part = session is not None and self._rows_of is session
+        opened = open_rows(self) if same_part else set()
+        body_row = self.selected_body() if same_part and selected is None else None
+        bodies_before = self._body_rows
+        self._rows_of, self._body_rows = session, 0
+        self.clear()
         if session is None:
             self._filling = False
             self.refreshed.emit()  # no rows is news too: the filter shows its empty state
@@ -637,9 +653,10 @@ class FeatureTree(QTreeWidget):
         built_in_rows = [f.id for f in display_order(doc.features) if f.id in _BUILT_IN]
         bar_after = built_in_rows[-1] if place in _BUILT_IN and built_in_rows else place
         warned_parents = problems.warned_parents(doc, report) if report is not None else set()
+        all_users = visibility.sketch_users(doc)
         users = {
             sid: uid
-            for sid, uid in visibility.sketch_users(doc).items()
+            for sid, uid in all_users.items()
             if sid in ids[:cut] and uid in ids[:cut] and ids.index(sid) < ids.index(uid)
         }
         if self.flat:
@@ -696,7 +713,7 @@ class FeatureTree(QTreeWidget):
                 item.setToolTip(0, f"{item.toolTip(0)}\n{note}" if item.toolTip(0) else note)
             if feature.id not in _BUILT_IN or feature.type == "plane":
                 item.setFlags(item.flags() | Qt.ItemFlag.ItemIsEditable)  # planes too (T9.5)
-            shared = visibility.shared_sketch(doc, feature)
+            shared = visibility.shared_sketch(doc, feature, all_users)
             if shared is not None:
                 item.addChild(_link_row(shared))  # a shared sketch (T5.3.5)
             if feature.id in users:
@@ -731,6 +748,9 @@ class FeatureTree(QTreeWidget):
             if bar_after == feature.id:
                 bar = QTreeWidgetItem([strings.ROLLBACK_BAR])
                 bar.setData(0, FID_ROLE, ROLLBACK_MARK)
+                bar.setIcon(0, row_icon("tree.rollback"))
+                bar.setFont(0, type_font(Role.TITLE, self.font()))
+                bar.setBackground(0, QBrush(QColor(chrome().raised)))
                 bar.setForeground(0, QBrush(QColor(colors.state_warning)))
                 # Selectable and draggable: arrows or a drag move it (T14.5.1).
                 bar.setFlags(
@@ -744,6 +764,10 @@ class FeatureTree(QTreeWidget):
                     self.setCurrentItem(bar)
                 rolled_back = True
         self._bar_wanted = False
+        self._body_rows = count
+        reopen(self, opened)
+        if body_row is not None and count == bodies_before:  # else the numbers moved
+            self._select_body(body_row)
         self._filling = False
         self.refreshed.emit()
 

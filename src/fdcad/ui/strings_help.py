@@ -16,7 +16,9 @@ WHATS_NEW = "&What's New"  # TR291 item 3 (D2018)
 WHATS_NEW_TITLE = "What's New"
 WHATS_NEW_MISSING = "The list of changes was not found. Reinstall FDCAD to get it back."
 PANEL_HELP = "Help"  # the button's name for screen readers; it shows an icon (D2701)
-PANEL_HELP_TIP = "Help: open the user guide at this tool's page (F1)."  # TR291 item 1
+PANEL_HELP_TIP = "Help: open the user guide at this tool's page."
+#: The same, with the keys of Help for This Tool (D2896).
+PANEL_HELP_TIP_KEYS = "Help: open the user guide at this tool's page ({keys})."  # TR291 item 1
 HINT_SHOW_ME = "Show Me"
 HINT_TURN_OFF = "Turn off hints"
 
@@ -83,43 +85,37 @@ SHORTCUTS_EDIT = "Change Shortcuts"
 # First run welcome -----------------------------------------------------------------------
 
 WELCOME_TITLE = "Welcome to FDCAD"
+WELCOME_FIRST_PART = "Make your first part"
 WELCOME_INTRO = (
-    "FDCAD builds a part from sketches and features. Any value can be changed later, "
-    "and the part rebuilds from its feature tree."
+    "Choose New Part and confirm the units. Skip this step if a part is open. "
+    "Press S for Sketch and pick a plane or a flat face."
 )
 #: (heading, text) pairs shown as short sections in the welcome.
 WELCOME_SECTIONS: tuple[tuple[str, str], ...] = (
     (
         "Start a sketch",
-        "Click Sketch on the Features tab, or press S. Click one of the three planes or a "
-        "flat face. Draw with Line (L), Corner Rectangle or Circle, add dimensions with "
-        "Smart Dimension (D), then click Exit Sketch in the top right corner. Extruded "
-        "Boss turns the sketch into a solid.",
+        "Draw with Line (L), Corner Rectangle or Circle. Add dimensions with Smart "
+        "Dimension (D). Choose Exit Sketch at the upper left or the check at the "
+        "upper right. Choose Extruded Boss to make a solid.",
     ),
     (
         "The command tabs",
-        "The tabs at the top hold the tools: Features, Sketch, Bodies, 3D Print, Sheet "
-        "Metal, Evaluate and Graph. Hover a button to read what it does and its key. A "
-        "button with a small arrow holds more tools.",
+        "Find tools across the top. Hover for a description and a shortcut. "
+        "Use the small arrow on a tool to see its other commands.",
     ),
     (
         "The left panel",
-        "The icons down the left side switch the left panel between the Feature Tree, "
-        "Properties, Variables, Errors and Configurations. Hover an icon to see its name. "
-        "The Errors icon shows how many errors the part has.",
+        "Hover over a tab to see its name. The Errors count includes warnings.",
     ),
     (
         "Preferences and themes",
-        "Tools, Preferences (Ctrl+,) holds units, keys, mouse or trackpad navigation, "
-        "autosave and the colour theme: Beige, Light Gray, Dark Grey, Stealth or Follow "
-        "system.",
+        "Open Tools > Preferences to set units, navigation, keys and colours.",
     ),
     (
         "The user guide",
-        "Help, Open User Guide shows the guide inside FDCAD, with tutorials built on the "
-        "sample parts in File, Open Sample. It needs no internet connection.",
+        "Open Help > Open User Guide for offline tutorials with sample parts.",
     ),
 )
 WELCOME_AGAIN = "Show this again from Help, Welcome."
 WELCOME_OPEN_GUIDE = "Open User Guide"
-WELCOME_START = "Start Modeling"
+WELCOME_CLOSE = "Close Welcome"

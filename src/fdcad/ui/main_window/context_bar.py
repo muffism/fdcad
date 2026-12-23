@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QToolButton
 
 from fdcad.ui import strings
 from fdcad.ui import strings_extra as text
+from fdcad.ui.layout_items import take_widgets
 from fdcad.ui.strings_phase3 import HIDE_BODY
 
 if TYPE_CHECKING:
@@ -186,11 +187,8 @@ class ContextBar(QFrame):
         from fdcad.ui.command_tabs.ribbon import small_icon_size
         from fdcad.ui.icons import icon
 
-        while self.row.count():
-            item = self.row.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.deleteLater()
+        for widget in take_widgets(self.row):
+            widget.deleteLater()
         self.buttons = {}
         for key, label, slot in items:
             button = QToolButton(self)

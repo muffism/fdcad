@@ -199,7 +199,7 @@ def test_lost_edge_is_listed() -> None:
         doc, {"chamfer_type": "distance_distance", "distance": length(1)}, edges=[ref]
     )
     res = rebuild(doc)[fid]
-    assert res.state is FeatureState.ERROR and "were lost" in messages(res)
+    assert res.state is FeatureState.ERROR and "1 picked item was lost" in messages(res)
     assert res.issues[0].highlight == ["edge(f77/a|f77/b)"]
 
 

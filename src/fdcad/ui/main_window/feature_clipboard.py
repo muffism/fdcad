@@ -218,8 +218,7 @@ class FeatureClipboard(QObject):
         def picked(ref: dict[str, Any], plane: SketchPlane | None) -> None:
             self.paste_on(tab, clip, ref, plane)
 
-        w.sketch_mode.picker.start(tab, picked)
-        w.status.setText(PICK.format(name=clip[0].name))
+        w.sketch_mode.picker.start(tab, picked, prompt=PICK.format(name=clip[0].name))
         return True
 
     def paste_on(

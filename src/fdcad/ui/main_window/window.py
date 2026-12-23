@@ -32,6 +32,7 @@ from PySide6.QtGui import (
     QCursor,
     QGuiApplication,
     QKeySequence,
+    QStatusTipEvent,
     QUndoGroup,
 )
 from PySide6.QtWidgets import (
@@ -60,18 +61,19 @@ from fdcad.core.io.export import ExportError
 from fdcad.core.io.fdef import PART_SUFFIX
 from fdcad.core.io.migrations import FileFormatError
 from fdcad.core.kernel import kernel_job
-from fdcad.ui import strings, strings_a11y, strings_extra
+from fdcad.ui import closing, strings, strings_a11y, strings_extra
 from fdcad.ui import strings_feedback as feedback
 from fdcad.ui import strings_phase3 as text3
+from fdcad.ui.background import start_job
 from fdcad.ui.errors.message import show_error
-from fdcad.ui.main_window.actions import CommandActions
+from fdcad.ui.main_window import last_good, stale_links
+from fdcad.ui.main_window.actions import PART_REQUIRED, CommandActions
 from fdcad.ui.main_window.phase4_features import PHASE4_INSERTS
 from fdcad.ui.main_window.view_bar import DISPLAY_STYLES
 from fdcad.ui.preferences.settings import Settings
 from fdcad.ui.themes import motion
 from fdcad.ui.themes.style import unit
 from fdcad.ui.themes.theme import apply_theme, palette
-from fdcad.ui.themes.typography import tabular
 
 if TYPE_CHECKING:
     from fdcad.core.document.model import Document
@@ -243,6 +245,10 @@ class DocumentTab(QWidget):
         from fdcad.ui.main_window.recovery import Autosaver
 
         self.session = session
+        self.rebuilt_index = session.undo.index()
+        #: The part from the last rebuild that made a body, and whether it is shown (D2975).
+        self.last_good: Any = None
+        self.last_good_shown = False
         self.autosaver: Autosaver = Autosaver()
         self.selection: list[Any] = []  # picked faces, edges and vertices (TopoDS_Shape)
         #: Sketch of the feature open in the panel, kept visible under the preview.
@@ -337,6 +343,8 @@ class DocumentTab(QWidget):
             return False
         cells = split.cells(layout)
         starts = split.start_views(layout)
+        if any(pane.hasFocus() for pane in self.panes):
+            self.viewport.setFocus()  # keys such as Escape went nowhere after the pane left
         for pane in self.panes:
             self.view_grid.removeWidget(pane)
             pane.close_view()
@@ -677,7 +685,14 @@ class MainWindow(QMainWindow):
         self.tabs.setDocumentMode(True)
         self.setCentralWidget(self.tabs)
         self.undo_group = QUndoGroup(self)
-        self.status = QLabel(strings.READY)
+        from fdcad.ui.main_window.status_bar import (
+            MessageLabel,
+            SketchStatusLabel,
+            StillLabel,
+            UnitSelector,
+        )
+
+        self.status = MessageLabel(strings.READY, self.statusBar())
         #: A status note to show instead of the next "Rebuilt in" (D708).
         self.note_after_rebuild = ""
         self.progress = QProgressBar()
@@ -687,19 +702,16 @@ class MainWindow(QMainWindow):
         # the status text beside it already names the step.
         self.progress.setTextVisible(False)
         self.progress.hide()
-        from fdcad.ui.main_window.status_bar import SketchStatusLabel, UnitSelector
-
         self.unit_button = UnitSelector()
         self.unit_button.unit_chosen.connect(self.set_units)
         self.unit_button.hide()
         self.sketch_status = SketchStatusLabel()
-        self.coords = QLabel()
+        self.coords = StillLabel(figures=True)  # digits don't jump (U2.4)
         self.coords.setObjectName("cursor_coordinates")
-        self.coords.setFont(tabular(self.coords.font()))  # digits don't jump (U2.4)
         self.bodies = QLabel()
         # Left: messages. Right, in order: bodies, progress, sketch status,
         # cursor coordinates and the unit selector at the far right (L6).
-        self.statusBar().addWidget(self.status, 1)
+        self.statusBar().addWidget(self.status.place, 1)
         self.statusBar().addPermanentWidget(self.bodies)
         self.statusBar().addPermanentWidget(self.progress)
         from fdcad.ui.main_window.feedback import StatusFeedback
@@ -708,7 +720,7 @@ class MainWindow(QMainWindow):
         self.feedback = StatusFeedback(self)
         self.statusBar().addPermanentWidget(self.feedback.cancel_button)
         self.statusBar().addPermanentWidget(self.sketch_status)
-        self.statusBar().addPermanentWidget(self.coords)
+        self.statusBar().addPermanentWidget(self.coords.place)
         self.statusBar().addPermanentWidget(self.unit_button)
         self.tree: FeatureTree | None = None
         self.panel: PropertyPanel | None = None
@@ -799,12 +811,18 @@ class MainWindow(QMainWindow):
         self.panel.finished.connect(lambda: self._left_tab(0))
         self.panel.finished.connect(self.update_corner)
         self.panel.started.connect(self.update_corner)
+        self.panel.started.connect(self.model_dims.refresh)
+        self.panel.finished.connect(self.model_dims.refresh)
         self.panel.started.connect(self._undo_for_editing)
         self.panel.finished.connect(self._undo_for_editing)
+        from fdcad.ui.main_window.shown_picks import ShownPicks
+
+        self.shown_picks = ShownPicks(self)  # D2943
         from fdcad.ui.viewport.preview import FeaturePreview
 
         self.preview = FeaturePreview(self)
         self.preview.bind(self.panel, lambda: self.current.viewport if self.current else None)
+        self.preview.working.connect(self._preview_working)
         self.variables = VariablesPanel()
         from fdcad.ui.main_window.left_tabs import LeftTabs
 
@@ -871,6 +889,7 @@ class MainWindow(QMainWindow):
         self.appearance_tool = AppearanceTool(self)
         self._build_menus()
         self._build_command_tabs()
+        self._update_command_availability()
         self.tabs.currentChanged.connect(self._tab_changed)
         self.tabs.tabCloseRequested.connect(self.close_tab)
         self.autosave_timer.start(self.settings.autosave_minutes * 60_000)
@@ -914,6 +933,7 @@ class MainWindow(QMainWindow):
 
         file.addAction(a.add("file.save_image", lambda: save_image(self)))  # TR24
         export = file.addMenu(strings.MENU_EXPORT)
+        self._export_action = export.menuAction()
         self._action(export, strings.EXPORT_STEP, lambda: self.export("step"))
         self._action(export, strings.EXPORT_STL, lambda: self.export("stl"))
         self._action(export, strings.EXPORT_3MF, lambda: self.export("3mf"))
@@ -1148,6 +1168,9 @@ class MainWindow(QMainWindow):
         insert.addSeparator()
         for cid in sheet_metal.COMMANDS:
             insert.addAction(self.commands.actions[cid])
+        from fdcad.ui.main_window import insert_menu
+
+        insert_menu.arrange(insert, self.commands.actions)  # D2974
         tools = bar.addMenu(strings.MENU_TOOLS)
         tools.addAction(a.add("ui.shortcut_bar", self.show_shortcut_bar))
         tools.addAction(a.add("tools.stats", self.show_stats))
@@ -1191,6 +1214,9 @@ class MainWindow(QMainWindow):
         from fdcad.ui.main_window import manufacturing_tool
 
         self.manufacturing = manufacturing_tool.install(self)  # TR295
+        from fdcad.ui.main_window.tool_windows import ToolWindows
+
+        self.tool_windows = ToolWindows(self)  # D2973
         tools.addSeparator()
         preferences = a.add("ui.preferences", self.preferences)
         preferences.setMenuRole(QAction.MenuRole.PreferencesRole)  # TR376
@@ -1206,6 +1232,7 @@ class MainWindow(QMainWindow):
         if self.panel is not None:  # TR291 item 1 (D2018): the panel's help and hints
             self.panel.help_requested.connect(lambda: self.help.help_for_tool())
             self.panel.hint_store = self.settings.store
+            self._show_panel_help_keys()
         from fdcad.ui.main_window.menu_keys import MenuLetters
 
         #: Letter keys inside open menus (TR205, D916).
@@ -1267,16 +1294,18 @@ class MainWindow(QMainWindow):
         tabs.refresh()
         tabs.icons_changed.connect(self._icons_changed)
         from fdcad.ui.input.commands import search_words
-        from fdcad.ui.main_window.command_search import CommandSearch
+        from fdcad.ui.main_window.command_search import CommandSearch, menu_entries
 
         actions = self.commands.actions
+        # Now, while the lists that fill when they open (recent files, samples) are empty.
+        extra = menu_entries(self.menuBar(), list(actions.values()))
 
         def words() -> dict[int, str]:
             overrides = self.settings.search_words
             return {id(a): search_words(c, overrides) for c, a in actions.items()}
 
         # Find any command by name or search word, at the top right (owner request).
-        self.command_search = CommandSearch(lambda: list(actions.values()), words, self)
+        self.command_search = CommandSearch(lambda: [*actions.values(), *extra], words, self)
         self.command_search.setAccessibleName(strings_a11y.NAME_SEARCH)
         tabs.setCornerWidget(self.command_search, Qt.Corner.TopRightCorner)
         tabs.setMaximumHeight(tabs.sizeHint().height())
@@ -1361,8 +1390,10 @@ class MainWindow(QMainWindow):
             viewport.turn_ms = self.view_turn_ms()
             viewport.gesture_tracker.source = lambda: self.commands.gesture_labels("part")
             viewport.lock_up = self.settings.lock_up  # TR209
+            viewport.up_axis = lambda: part_up(tab.session.document.extra)  # D2930
             viewport.arcball = self.settings.turn_style == "arcball"  # TR415
             from fdcad.ui.main_window import view_prefs
+            from fdcad.ui.main_window.view_frame import part_up
 
             view_prefs.apply_to(viewport, self.settings.store)  # round 12 view options
             viewport.turn_centre_changed.connect(
@@ -1598,6 +1629,28 @@ class MainWindow(QMainWindow):
             update_title(self, tab.session)  # name, unsaved mark, FDCAD (U9.3)
             self._update_unit_button()
 
+    def _show_panel_help_keys(self) -> None:
+        """Keep the panel's Help tooltip in step with the keys of Help for This Tool."""
+        if self.panel is None:
+            return
+        from PySide6.QtGui import QKeySequence
+
+        native = QKeySequence.SequenceFormat.NativeText
+        keys = [QKeySequence(k).toString(native) for k in self.commands.shortcuts.keys("help.tool")]
+        self.panel.show_help_keys([k for k in keys if k])
+
+    def _update_command_availability(self) -> None:
+        opened = self.current is not None
+        if not self.commands.set_part_open(opened):
+            return
+        # The Export submenu also holds file formats without a command id.
+        self._export_action.setEnabled(opened)
+        self._export_action.setToolTip("" if opened else PART_REQUIRED)
+        for menu in self.menuBar().findChildren(QMenu):
+            menu.setToolTipsVisible(not opened)
+        if self.command_search.popup.isVisible():
+            self.command_search.refresh()
+
     def _tab_changed(self, _index: int) -> None:
         mode = self.sketch_mode
         leaving = mode is not None and mode.is_open and mode.tab is not self.current
@@ -1608,6 +1661,9 @@ class MainWindow(QMainWindow):
             self.tabs.blockSignals(False)
             return
         tab = self.current
+        if mode is not None and mode.picker.active and mode.picker.tab is not tab:
+            mode.picker.cancel()
+        self._update_command_availability()
         session = tab.session if tab else None
         if tab is not None:
             self.undo_group.setActiveStack(tab.session.undo)
@@ -1632,6 +1688,16 @@ class MainWindow(QMainWindow):
         if stats is not None:
             stats.set_session(session)
         self._update_unit_button()
+        self._show_body_count(session.report if session is not None else None)
+
+    def _show_body_count(self, report: RebuildReport | None) -> None:
+        """The number of bodies of the part in front, nothing for none."""
+        count = report.body_count if report is not None else 0
+        self.bodies.setText(
+            strings.BODY_COUNT.get(count, strings.BODY_COUNT_MANY.format(count=count))
+            if count
+            else ""
+        )
 
     def _update_unit_button(self) -> None:
         tab = self.current
@@ -1664,6 +1730,14 @@ class MainWindow(QMainWindow):
         if tab is self.current:
             self.feedback.begin("rebuild", tab.session.cancel_rebuild)
 
+    def _preview_working(self, on: bool) -> None:
+        """A preview that takes a while shows the progress bar, as a rebuild does: the old
+        preview stays in the view until then and looked like the answer."""
+        if not on:
+            self.feedback.end("preview")
+        elif not self.feedback.busy:
+            self.feedback.begin("preview")
+
     def _progress(self, tab: DocumentTab, index: int, total: int, name: str) -> None:
         if tab is self.current:
             self.feedback.step(index, total)
@@ -1671,17 +1745,21 @@ class MainWindow(QMainWindow):
 
     def _rebuilt(self, tab: DocumentTab, report: RebuildReport) -> None:
         self.feedback.end("rebuild")  # even when another tab is active now
+        preview = tab.session.from_cache and not tab.session.not_rebuilt
+        previous_index = tab.rebuilt_index
+        if not preview:
+            tab.rebuilt_index = tab.session.undo.index()
+            stale_links.show(self, tab)  # D2945
+            last_good.show(tab, report)  # D2975
         if tab is not self.current:
             return
-        count = report.body_count
-        self.bodies.setText(
-            strings.BODY_COUNT.get(count, strings.BODY_COUNT_MANY.format(count=count))
-            if count
-            else ""
-        )
+        self._show_body_count(report)
         self.model_dims.refresh()
+        self.shown_picks.follow()
+        self._offer_axes(tab)
         held = getattr(self, "note_after_rebuild", "")
-        self.note_after_rebuild = ""
+        if not preview:
+            self.note_after_rebuild = ""
         if report.variable_error:
             self.status.setText(strings.VARIABLE_ERROR.format(reason=report.variable_error))
         elif report.variable_warnings:  # TR274
@@ -1690,16 +1768,22 @@ class MainWindow(QMainWindow):
             self.status.setText(strings.REBUILD_STOPPED)  # was "Rebuilt in" (D710)
         elif held:
             self.status.setText(held)  # a note that asks for something, kept (D708)
-        elif getattr(tab.session, "not_rebuilt", False):
+        elif tab.session.not_rebuilt:
             self.status.setText(strings.SHOWN_SAVED)  # D1106
+        elif preview:
+            self.status.setText(strings.SAVED_PREVIEW)
         else:
             from fdcad.ui.main_window.expected_values import status_suffix
 
             self.status.setText(
-                (change_text(report, tab) or strings.REBUILT.format(seconds=report.seconds))
+                (
+                    _failure_text(report, tab, previous_index)
+                    or change_text(report, tab)
+                    or strings.REBUILT.format(seconds=report.seconds)
+                )
                 + status_suffix(report)  # TR359
             )
-            announce(self.status)
+        announce(self.status)
         graph = getattr(self, "curvature_graph", None)
         if graph is not None:
             graph.refresh()
@@ -1894,7 +1978,9 @@ class MainWindow(QMainWindow):
         if tab is None or not self._finish_sketch(tab):
             return False
         default = self._default_name(tab, PART_SUFFIX)
-        path, _ = QFileDialog.getSaveFileName(self, strings.SAVE_AS, default, strings.FILTER_FDEF)
+        path, _ = QFileDialog.getSaveFileName(
+            self, strings.SAVE_AS_TITLE, default, strings.FILTER_FDEF
+        )
         if not path:
             return False
         target = self._named(Path(path), PART_SUFFIX)
@@ -2058,7 +2144,9 @@ class MainWindow(QMainWindow):
             strings.FILTER_OBJ: "obj",  # TR336 (D995)
             strings.FILTER_DXF3D: "dxf3d",  # TR369 (D1010)
         }
-        path, chosen = QFileDialog.getSaveFileName(self, strings.SAVE_AS, default, ";;".join(kinds))
+        path, chosen = QFileDialog.getSaveFileName(
+            self, strings.SAVE_AS_TITLE, default, ";;".join(kinds)
+        )
         if not path:
             return False
         target = Path(path)
@@ -2240,10 +2328,11 @@ class MainWindow(QMainWindow):
         tab = self.tabs.widget(index)
         assert isinstance(tab, DocumentTab)
         self.tabs.setCurrentIndex(index)
+        text = feedback.UNSAVED if tab.session.path is not None else feedback.UNSAVED_NEW
         return QMessageBox.question(
             self,
             strings.UNSAVED_TITLE,
-            feedback.UNSAVED.format(name=tab.session.title.rstrip("*")),
+            text.format(name=tab.session.title.rstrip("*")),
             QMessageBox.StandardButton.Save
             | QMessageBox.StandardButton.Discard
             | QMessageBox.StandardButton.Cancel,
@@ -2266,13 +2355,17 @@ class MainWindow(QMainWindow):
             if answer == QMessageBox.StandardButton.Save and not self.save():
                 return False
         tab.session.cancel_rebuild()
-        tab.session.wait(10000)
         tab.autosaver.discard()
         self.undo_group.removeStack(tab.session.undo)
         self.tabs.removeTab(index)
         # Sections are kept by id(tab); a later part could get the same id (round 10c).
         self.section_tool.states.pop(id(tab), None)
-        tab.session.close()  # free shapes and undo history (PLAN 11.4 item 6, D633)
+        if tab.session.is_rebuilding:
+            self.feedback.end("rebuild")  # its own end is not heard any more
+            self.status.setText(strings.READY)
+        # Free shapes and undo history (PLAN 11.4 item 6, D633), when its rebuild has
+        # stopped: that can take as long as the feature it is in (D2984).
+        closing.release(tab.session)
         tab.release_views()  # before Qt destroys the view's window (D2780)
         tab.deleteLater()
         return True
@@ -2368,7 +2461,7 @@ class MainWindow(QMainWindow):
         answer = QMessageBox.question(
             self,
             strings.RECOVERY_TITLE,
-            strings.RECOVERY.format(count=len(found)),
+            strings.recovery(len(found)),
             buttons,
             QMessageBox.StandardButton.Yes,
         )
@@ -2422,7 +2515,7 @@ class MainWindow(QMainWindow):
             ending = ".dxf" if kind == "dxf3d" else "." + kind
             default = self._default_name(tab, ending)
             chosen, _ = QFileDialog.getSaveFileName(
-                self, strings.MENU_EXPORT, default, filters[kind]
+                self, strings.EXPORT_TITLE, default, filters[kind]
             )
             if not chosen:
                 return
@@ -2435,7 +2528,7 @@ class MainWindow(QMainWindow):
                 # added (audit D3 item 17, D744).
                 answer = QMessageBox.question(
                     self,
-                    strings.MENU_EXPORT,
+                    strings.EXPORT_TITLE,
                     strings.EXPORT_REPLACE.format(name=typed.name),
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                     QMessageBox.StandardButton.No,
@@ -2548,13 +2641,13 @@ class MainWindow(QMainWindow):
                     more_formats.export_dxf3d(shape, path)
                 else:
                     more_formats.export_glb(shape, path, settings)
-                return f"{strings.EXPORT_DONE.format(name=Path(path).name)} {warn}".strip()
+                return strings.with_notes(strings.EXPORT_DONE.format(name=Path(path).name), warn)
             if kind == "step":
                 assert step_options is not None
                 done = _write_step_files(
                     shape, Path(path), step_options, step_bodies, color, faces, notes
                 )
-                return f"{done} {warn}".strip()
+                return strings.with_notes(done, warn)
             if kind == "stl":
                 mesh_shape, note = printed()  # STL and 3MF follow the print orientation
                 mesh_shape, overlap_note = overlap_rule(_only(mesh_shape, keep))
@@ -2584,12 +2677,12 @@ class MainWindow(QMainWindow):
                 )
                 note = " ".join(t for t in (note, status_line(settings.slicer, roles)) if t)
             done = strings.EXPORT_DONE.format(name=Path(path).name)
-            return " ".join(t for t in (done, note, warn) if t)
+            return strings.with_notes(done, note, warn)
 
         job = _Job(work)
         self.feedback.begin("export")
         job.signals.done.connect(self._export_finished)  # a QObject slot: queued to this thread
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
 
     def _step_options(self, tab: DocumentTab, ask: bool) -> Any:
         """The STEP options (TR302, D1202): asked when ``ask``, else the ones kept in the
@@ -2711,19 +2804,73 @@ class MainWindow(QMainWindow):
         tab, panel = self.current, self.panel
         if tab is None or panel is None or panel.feature is None:
             return
-        sid = sketch_of(panel.feature)
-        tab.editing_sketch = sid
+        tab.editing_sketch = sketch_of(panel.feature)
         tab.refresh_sketches()
+        self._offer_axes(tab)
+        if panel.feature.type in ("extrude", "revolve"):
+            panel.sketch_box.currentIndexChanged.connect(lambda _i: self._other_sketch(tab))
+
+    def _offer_axes(self, tab: DocumentTab) -> None:
+        """Offer the lines of the open revolve's sketch as its axis. A sketch closed by
+        Revolved Boss itself has its lines only after the rebuild, so this runs again then
+        (D2961)."""
+        panel = self.panel
         offer = getattr(tab.viewport, "show_axis_choices", None)
-        if offer is not None and panel.feature.type == "revolve" and sid is not None:
+        if offer is None or panel is None or panel.session is not tab.session:
+            return
+        if panel.feature is None or panel.feature.type != "revolve":
+            return
+        sid = panel.sketch_box.currentData()
+        if isinstance(sid, str):
             offer(tab.axis_lines(sid))
+
+    def _other_sketch(self, tab: DocumentTab) -> None:
+        """Another sketch was chosen in the panel: show that one, and its lines."""
+        if self.panel is None or self.panel.feature is None:
+            return
+        sid = self.panel.sketch_box.currentData()
+        if isinstance(sid, str):
+            tab.editing_sketch = sid
+            tab.refresh_sketches()
+            self._offer_axes(tab)
+
+    def show_prompt(self, text: str) -> None:
+        """Say in the status bar what a command waits for. The description of the button
+        that started it goes away, since it covers the prompt (D2914)."""
+        self.statusBar().clearMessage()
+        self.status.setText(text)
+
+    def is_prompting(self) -> bool:
+        """True while a command waits for a click: a plane pick or a sketch tool."""
+        mode = self.sketch_mode
+        if mode is None:
+            return False
+        canvas = mode.canvas
+        return mode.picker.active or (
+            canvas is not None and (canvas.tool is not None or canvas.dimension_mode)
+        )
+
+    def event(self, event: QEvent) -> bool:
+        """The description of a button or menu entry under the cursor does not cover the
+        prompt of a command that waits for a click (D2914). Its tooltip still shows it."""
+        if event.type() == QEvent.Type.StatusTip:
+            if self.is_prompting():
+                return True
+            if isinstance(event, QStatusTipEvent):
+                self.status.tip = event.tip()
+        return super().event(event)
 
     def _feature_applied(self, fid: str, was_new: bool) -> None:
         """Note a feature for Recently Edited; a new one gets its name typed at once
         when the preference asks for it (TR221, D963)."""
+        from fdcad.ui.main_window import failed_ok
+
+        failed_ok.watch(self)  # a feature that fails comes back to the panel (D2876)
         tab = self.current
         if tab is None:
             return
+        if was_new and self.tree is not None:
+            self.tree.select(fid)  # so the next command starts from it (D2963)
         session = tab.session
         recent = [f for f in getattr(session, "recent_edits", []) if f != fid]
         session.recent_edits = [fid, *recent][:RECENT_EDITS]  # type: ignore[attr-defined]
@@ -2740,6 +2887,11 @@ class MainWindow(QMainWindow):
         session.rebuilt.connect(rename)  # the row exists once the tree is filled again
 
     def _feature_finished(self) -> None:
+        shown = self.current
+        if self.panel is not None and not self.panel.accepted and shown is not None:
+            clear = getattr(shown.viewport, "clear_selection", None)
+            if clear is not None:
+                clear()  # the picks of a cancelled command are not for the next one (D2944)
         for i in range(self.tabs.count()):
             tab = self.tabs.widget(i)
             if isinstance(tab, DocumentTab) and tab.editing_sketch is not None:
@@ -2776,6 +2928,9 @@ class MainWindow(QMainWindow):
         section = getattr(self, "section_tool", None)
         if section is not None and section.panel not in (None, widget):
             section.accept()
+        reference = getattr(self, "reference_tool", None)
+        if reference is not None and reference.panel not in (None, widget):
+            reference.close()
         if self.properties is not None:
             self.properties.addWidget(widget)
             self.properties.setCurrentWidget(widget)
@@ -2813,12 +2968,18 @@ class MainWindow(QMainWindow):
         section = getattr(self, "section_tool", None)
         if section is not None and section.panel is not None:
             section.accept()
+        self.context_bar.hide()  # it hung over the panel until the cursor moved away
         reference = getattr(self, "reference_tool", None)
         if reference is not None and reference.panel is not None:
             reference.close()
         if self.properties.currentWidget() is not self.panel:
             self.properties.setCurrentWidget(self.panel)
         self._left_tab(1)
+        # A panel with no value field takes no focus, and the field of the panel before it
+        # is gone: without this Esc and Enter reach nothing until a click in the view.
+        tab = self.current
+        if tab is not None and isinstance(tab.viewport, QWidget):
+            tab.viewport.setFocus()
 
     def _fill_view_bar(self, tab: DocumentTab) -> None:
         """The view toolbar at the top centre of the view, and the confirmation corner (L5)."""
@@ -2922,30 +3083,35 @@ class MainWindow(QMainWindow):
         """Enter in the view: OK while a feature is open (W6.5), else repeat the last command."""
         if self.editing == "feature":
             self.confirm_ok()
+        elif self.reference_tool.panel is not None:  # it began the command again, empty
+            self.reference_tool.panel.enter()
         else:
             self.commands.repeat()
 
     def _escape(self) -> None:
         """Escape in the 3D view stops a running rebuild or slow preview after a confirm
         (TR126, D814), else cancels an open feature (W6.5), else leaves Isolate (T12.4,
-        audit D11 item 3, D719)."""
+        audit D11 item 3, D719), else drops the selection."""
         if self.stop_long_work():
             return
         if self.editing == "feature":
             self.confirm_cancel()
             return
+        if self.reference_tool.is_open:
+            self.reference_tool.cancel()
+            return
         tab = self.current
         if tab is not None and tab.isolated is not None:
             self.body_display.isolate()  # pressing I again leaves isolate
+        elif tab is not None and tab.selection:
+            tab.viewport.clear_selection()  # D2968
 
     def stop_long_work(self) -> bool:
-        """Esc while a rebuild or a feature preview is running: ask, then stop it (TR126).
+        """Esc while a rebuild or a slow feature preview is running: ask, then stop it (TR126).
         The part keeps its last finished state. True when something was running."""
         tab = self.current
         rebuilding = tab is not None and tab.session.is_rebuilding
-        previewing = (
-            self.editing == "feature" and self.preview is not None and self.preview.is_running
-        )
+        previewing = self.editing == "feature" and self.preview is not None and self.preview.is_slow
         if not rebuilding and not previewing:
             return False
         answer = QMessageBox.question(
@@ -4035,6 +4201,7 @@ class MainWindow(QMainWindow):
             self.empty_tree_hint.restyle()
             self.autosave_timer.start(self.settings.autosave_minutes * 60_000)
             self.commands.reload()
+            self._show_panel_help_keys()
             tabs = getattr(self, "command_tabs", None)
             if tabs is not None:
                 tabs.theme_changed()  # new icon colours everywhere, shortcuts in tooltips
@@ -4147,6 +4314,41 @@ def _unused_blank(session: Any) -> bool:
     return bool(getattr(session, "auto_blank", False) and unused and session.path is None)
 
 
+def _failure_text(report: RebuildReport, tab: DocumentTab, previous_index: int) -> str:
+    """Name the failure even on a full build or when no solid was made (D2883)."""
+    from fdcad.core.features.base import FeatureState
+    from fdcad.ui.commands.document import ReplaceFeature, SetParam
+
+    session = tab.session
+    fid = report.failed_at
+    if fid is None:  # A sketch or reference can fail without a failed solid.
+        fid = next(
+            (key for key, result in report.results.items() if result.state is FeatureState.ERROR),
+            None,
+        )
+    if fid is None:
+        return ""
+    name = session.document.feature(fid).name
+    # A dirty tab can also be rebuilding unchanged inputs, or undoing a fix.
+    stack = session.undo
+    if stack.index() > previous_index:
+        command = stack.command(stack.index() - 1)
+        changed: set[str] = set()
+        if isinstance(command, SetParam) and command.before != command.after:
+            changed = {command.name}
+        elif isinstance(command, ReplaceFeature):
+            before, after = command.before.params, command.after.params
+            changed = {
+                key for key in before.keys() | after.keys() if before.get(key) != after.get(key)
+            }
+        if changed:
+            what = strings.RADIUS_CHANGED if changed == {"radius"} else strings.INPUT_CHANGED
+            return strings.EDIT_FAILED.format(name=name, what=what)
+    return strings.CHANGE_ERROR.format(name=name) + strings.REBUILD_TIME.format(
+        seconds=report.seconds
+    )
+
+
 def change_text(report: RebuildReport, tab: DocumentTab) -> str:
     """The result line for the changed feature, in the part's units (TR290), or ""."""
     from fdcad.core.units import UnitSystem
@@ -4156,6 +4358,13 @@ def change_text(report: RebuildReport, tab: DocumentTab) -> str:
         return ""
     if getattr(change, "failed", False):  # D1041: not "built; the solid did not change"
         return strings.CHANGE_ERROR.format(name=change.name)
+    flat = report.results.get(change.fid) if change.fid else None
+    from fdcad.core.features.sheetmetal.flat_pattern import FlatResult
+
+    if isinstance(flat, FlatResult) and flat.size is not None:  # its size is the news
+        from fdcad.ui.sheet_metal.flow import flat_size_text
+
+        return strings.CHANGE_FLAT.format(name=change.name, size=flat_size_text(flat))
     inch = tab.session.document.units is UnitSystem.IN
     scale, unit = (1 / 16387.064, "in3") if inch else (1 / 1000.0, "cm3")
     parts = []
@@ -4163,12 +4372,22 @@ def change_text(report: RebuildReport, tab: DocumentTab) -> str:
         parts.append(strings.CHANGE_ADDED.format(v=change.added * scale, unit=unit))
     if change.removed > 1e-6:
         parts.append(strings.CHANGE_REMOVED.format(v=change.removed * scale, unit=unit))
+    volume = bool(parts)
     if change.faces:
-        key = "CHANGE_FACES_MORE" if change.faces > 0 else "CHANGE_FACES_LESS"
-        parts.append(getattr(strings, key).format(n=abs(change.faces)))
+        line = strings.CHANGE_FACES_MORE if change.faces > 0 else strings.CHANGE_FACES_LESS
+        n = abs(change.faces)
+        parts.append(line.format(n=n, faces="face" if n == 1 else "faces"))
+    if change.bodies:
+        count = strings.BODY_COUNT.get(
+            change.bodies, strings.BODY_COUNT_MANY.format(count=change.bodies)
+        )
+        parts.append(strings.CHANGE_BODIES.format(count=count))
     if not parts:
         return strings.CHANGE_NONE.format(name=change.name)
-    return strings.CHANGE_LINE.format(name=change.name, what=strings.CHANGE_AND.join(parts))
+    what = strings.CHANGE_AND.join(parts)
+    if not volume:
+        what = strings.CHANGE_PART.format(what=what)
+    return strings.CHANGE_LINE.format(name=change.name, what=what)
 
 
 def announce(label: object) -> None:

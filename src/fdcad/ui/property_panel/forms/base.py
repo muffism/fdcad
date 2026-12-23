@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QResizeEvent
 from PySide6.QtWidgets import (
+    QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -28,10 +29,15 @@ from PySide6.QtWidgets import (
 
 from fdcad.core.document.dependencies import referenced_ids
 from fdcad.core.document.model import Document, Feature, Param
+from fdcad.core.naming.plain import owners
 from fdcad.core.units import Kind
 from fdcad.ui import strings
-from fdcad.ui.property_panel.groups import Group, with_icon
-from fdcad.ui.themes.theme import chrome
+from fdcad.ui.layout_items import take_widgets
+from fdcad.ui.property_panel.groups import Group
+from fdcad.ui.property_panel.pick_rows import LABEL_ROLE, RowPointer, detail
+from fdcad.ui.themes.states import mix, radii
+from fdcad.ui.themes.style import unit
+from fdcad.ui.themes.theme import chrome, palette
 
 if TYPE_CHECKING:
     from fdcad.core.features.base import Fix
@@ -55,8 +61,8 @@ def remembered(ftype: str) -> dict[str, Any]:
 
 def ref_label(doc: Document, ref: dict[str, Any]) -> str:
     """Short text for a picked item: its kind and the feature that made it."""
-    owners = [f.name for f in doc.features if f.id in referenced_ids(ref)]
-    owner = ", ".join(owners) or strings.THE_PART
+    ids = set(owners(str(ref.get("name", "")))) or referenced_ids(ref)
+    owner = " and ".join(f.name for f in doc.features if f.id in ids) or strings.THE_PART
     if "rule" in ref:  # TR320 (D1408)
         label = strings.RULE_LABELS.get(str(ref["rule"]), "{feature}").format(
             feature=owner, axis=str(ref.get("axis", "z")).upper()
@@ -80,6 +86,8 @@ class PickList(QWidget):
     every lost item at once.
     """
 
+    #: The list grows to this many picks, then it scrolls (D2912).
+    MOST_ROWS = 6
     changed = Signal()
     #: The reference of the selected lost item, or None (draw where it was, TR125).
     lost_selected = Signal(object)
@@ -90,9 +98,6 @@ class PickList(QWidget):
         self.list = QListWidget()
         self.list.setToolTip(tooltip)
         self.list.setObjectName("pick_list")
-        lines = max(4, self.fontMetrics().height())
-        self.list.setMinimumHeight(5 * lines)
-        self.list.setMaximumHeight(9 * lines)
         self.remove = QPushButton(strings.PICK_REMOVE)
         self.remove.setToolTip(strings.PICK_REMOVE_TIP)
         self.remove.clicked.connect(self.remove_selected)
@@ -125,6 +130,7 @@ class PickList(QWidget):
         from fdcad.ui.body_tools.form_widget import pick_menu
 
         pick_menu(self.list, self.remove_selected, self.clear_all)  # TR206
+        self.pointer = RowPointer(self.list)  # row numbers and marks in the view (D2943)
         buttons.addStretch(1)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -132,6 +138,20 @@ class PickList(QWidget):
         layout.addLayout(buttons)
         if ordered:
             layout.addLayout(moves)
+        self.list.model().rowsInserted.connect(lambda *_a: self._fit_rows())
+        self.list.model().rowsRemoved.connect(lambda *_a: self._fit_rows())
+        self.list.model().modelReset.connect(self._fit_rows)
+        self._fit_rows()
+
+    def _fit_rows(self) -> None:
+        """One row while empty, then a row per pick up to ``MOST_ROWS`` (D2912), so the
+        first value field of the panel is in view when a command opens."""
+        count = self.list.count()
+        row = self.list.sizeHintForRow(0) if count else self.list.fontMetrics().height() + 8
+        frame = self.list.height() - self.list.viewport().height()
+        rows = min(max(count, 1), self.MOST_ROWS)
+        self.list.setFixedHeight(rows * max(row, 1) + max(frame, 8))
+        self.remove.setVisible(count > 0)
 
     # Contents ---------------------------------------------------------------------
 
@@ -153,11 +173,11 @@ class PickList(QWidget):
 
         While a lost item is selected, ``ref`` takes its place instead (Pick Again).
         """
-        if any(_same_pick(ref, listed) for listed in self.refs()):
+        if any(same_pick(ref, listed) for listed in self.refs()):
             return False
         item = QListWidgetItem(label or ref_label(self.doc, ref))
         item.setData(Qt.ItemDataRole.UserRole, copy.deepcopy(ref))
-        item.setToolTip(_key(ref))
+        item.setToolTip(detail(item.text(), ref, self.doc.units))
         current = self.list.currentItem()
         if current is not None and _item_key(current) in self.lost:
             row = self.list.row(current)
@@ -262,6 +282,7 @@ class PickList(QWidget):
         for item in first + rest:
             data = item.data(Qt.ItemDataRole.UserRole)
             label = ref_label(self.doc, data) if isinstance(data, dict) else item.text()
+            item.setData(LABEL_ROLE, None)
             if item in first:
                 item.setText(strings.PICK_LOST.format(item=label))
                 item.setForeground(QBrush(QColor(chrome().danger)))
@@ -295,7 +316,7 @@ def _place(ref: dict[str, Any]) -> list[float] | None:
     return None
 
 
-def _same_pick(a: dict[str, Any], b: dict[str, Any]) -> bool:
+def same_pick(a: dict[str, Any], b: dict[str, Any]) -> bool:
     """True when two references are the same pick: the same name and, when both say
     where they are, the same place (D1051). An edge is named by the two faces it lies
     between, and two faces can meet in more than one edge: a tube through a plate, a
@@ -341,38 +362,66 @@ class _FixButton(QPushButton):
         self._elide()
 
 
-class CheckBox(QWidget):
-    """The pre check result: what fails, and fix buttons the user may click."""
+class CheckBox(QFrame):
+    """What fails, and fix buttons the user may click. The panel has one, under OK and
+    Cancel, for every feature (D2910)."""
+
+    #: True when the box starts to show, False when it goes.
+    shown = Signal(bool)
 
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("check_box")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self._lead, self._text = "", ""
         self.label = QLabel()
         self.label.setWordWrap(True)
         self.label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.label.setObjectName("panel_message")
+        u = unit(self.font())
         self.buttons = QVBoxLayout()
         self.buttons.setContentsMargins(0, 0, 0, 0)
+        self.buttons.setSpacing(u)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(3 * u, 2 * u, 2 * u, 2 * u)
+        layout.setSpacing(2 * u)
         layout.addWidget(self.label)
         layout.addLayout(self.buttons)
+        self.restyle()
         self.hide()
+
+    def restyle(self) -> None:
+        """The error colours of the current theme: a tinted card with an error edge, as a
+        message bar has, and the words in the text colour so they are easy to read."""
+        u = unit(self.font())
+        edge, raised = palette().state_error, chrome().raised
+        self.setStyleSheet(
+            f"QFrame#check_box {{ background: {mix(raised, edge, 0.08)}; border: 1px solid "
+            f"{mix(raised, edge, 0.45)}; border-left: {u}px solid {edge}; "
+            f"border-radius: {radii(u, chrome().crisp)[0]}px; }}"
+            f"QFrame#check_box QLabel {{ background: transparent; padding: 0; "
+            f"color: {chrome().text}; }}"
+        )
 
     def show_result(self, text: str, fixes: list[tuple[str, Callable[[], None]]]) -> None:
         """Show ``text`` and one button per fix; an empty text hides the box."""
-        while self.buttons.count():
-            child = self.buttons.takeAt(0)
-            widget = child.widget() if child is not None else None
-            if widget is not None:
-                widget.deleteLater()
-        self.label.setText(_soft_breaks(text))
+        for widget in take_widgets(self.buttons):
+            widget.deleteLater()
+        self._lead, self._text = "", _soft_breaks(text)
+        self.label.setText(self._text)
         for label, action in fixes:
             button = _FixButton(label)
             button.setObjectName("fix_button")
             button.clicked.connect(action)
             self.buttons.addWidget(button)
         self.setVisible(bool(text))
+        self.shown.emit(bool(text))
+
+    def add_lead(self, lead: str) -> None:
+        """Put a sentence before the text, for example that OK did not apply it, or take
+        it away with an empty one."""
+        self._lead = lead
+        self.label.setText(f"{lead} {self._text}".strip())
 
 
 class FeatureForm(QObject):
@@ -392,7 +441,8 @@ class FeatureForm(QObject):
         self.doc = panel.session.document
         self.feature = feature
         self.fields: dict[str, ValueField] = {}
-        self.check = CheckBox()
+        #: The panel's own box under OK and Cancel (D2910).
+        self.check: CheckBox = panel.failure
 
     # Helpers ----------------------------------------------------------------------
 
@@ -408,6 +458,8 @@ class FeatureForm(QObject):
         tooltip: str,
         default: tuple[str, float],
         icon_name: str = "",
+        *,
+        label: str = "",
     ) -> ValueField:
         """A typed value field for parameter ``name``, filled from the feature or ``default``."""
         current = self.feature.params.get(name)
@@ -415,14 +467,13 @@ class FeatureForm(QObject):
             text, value = default
             current = Param(text, value)
         field = self.panel.make_field(kind, current)
-        field.setToolTip(tooltip)
         field.edit.textChanged.connect(lambda _t: self.changed.emit())
         field.edit.returnPressed.connect(self.panel.accept)
         field.edit.setProperty("param_name", name)
         field.edit.installEventFilter(self.panel)
         self.fields[name] = field
         icon = icon_name or ("field.angle" if kind is Kind.ANGLE else "field.depth")
-        group.form.addRow(with_icon(icon, tooltip, field))
+        group.form.addRow(field.row(icon, tooltip, label))
         return field
 
     def write_fields(self, feature: Feature, names: list[str] | None = None) -> str | None:

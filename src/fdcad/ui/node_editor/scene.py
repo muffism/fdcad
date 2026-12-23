@@ -144,8 +144,20 @@ class NodeItem(QGraphicsItem):
         return self.ntype.title if self.ntype is not None else self.node.type
 
     def boundingRect(self) -> QRectF:  # noqa: N802  (Qt override)
+        if self.is_comment:
+            return self._card()
+        # With the line of the result under the card, or a new result leaves the old one.
+        return self._card().adjusted(0, 0, 0, ROW)
+
+    def _card(self) -> QRectF:
         w = COMMENT_SIZE[0] if self.is_comment else NODE_WIDTH
         return QRectF(-2, -2, w + 4, node_height(self.ntype) + 4)
+
+    def shape(self) -> QPainterPath:
+        """A click takes the card, not the line of the result under it."""
+        path = QPainterPath()
+        path.addRect(self._card())
+        return path
 
     def paint(
         self, painter: QPainter, _option: QStyleOptionGraphicsItem, _widget: QWidget | None = None

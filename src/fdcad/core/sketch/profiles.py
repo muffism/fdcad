@@ -27,7 +27,15 @@ from OCP.TopoDS import TopoDS, TopoDS_Edge, TopoDS_Face, TopoDS_Vertex, TopoDS_W
 from fdcad.core.sketch.freeform import axes, bezier_poles
 from fdcad.core.sketch.model import Arc, Circle, Ellipse, EllipseArc, Line, Point, Sketch, Spline
 from fdcad.core.sketch.regions import HalfEdge, Region, Regions, compute
-from fdcad.core.sketch.topology import Loop, SketchIssue, check, crossings, find_loops, nest
+from fdcad.core.sketch.topology import (
+    Loop,
+    SketchIssue,
+    check,
+    crossings,
+    find_loops,
+    is_empty,
+    nest,
+)
 
 Vec3 = tuple[float, float, float]
 
@@ -256,6 +264,8 @@ def _curve_profile(sketch: Sketch, plane: SketchPlane, regions: Regions | None =
             )
         return Profile(first.faces + second.faces, first.edge_entities + second.edge_entities)
     loops = find_loops(sketch)
+    if is_empty(sketch):
+        raise ProfileError("The sketch is empty. Edit the sketch and draw a closed shape.")
     if not loops:
         raise ProfileError("The sketch has no closed contour. Draw a closed shape to use it.")
     maker = _EdgeMaker(sketch, plane)

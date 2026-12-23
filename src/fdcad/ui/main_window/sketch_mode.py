@@ -11,7 +11,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Callable
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup
@@ -237,6 +237,14 @@ def plane_of_feature(tab: DocumentTab, feature: Feature) -> SketchPlane | None:
     return None
 
 
+def upside_down(plane: SketchPlane) -> bool:
+    """True when the sketch Y axis points down the part, as on its back and left faces
+    (D74): the editor then shows the sketch half turned, so the part stays the right way
+    up (D2934). Planes near level keep their Top and Bottom look."""
+    (nx, _ny, nz), (xx, _xy, xz) = plane.normal, plane.x_dir
+    return nz * xx - nx * xz < -0.5  # the model Y part of normal x X
+
+
 class SketchMode:
     """Owns the Sketch command tab and the open sketch of the active document."""
 
@@ -261,6 +269,8 @@ class SketchMode:
         self.exit_nav = 0
         #: The 3D camera before the open sketch turned the view (T1.5.2).
         self.view_before: object | None = None
+        #: The plane of the open sketch, as it was opened.
+        self.plane: SketchPlane | None = None
         #: The last sketch tool used, for the right click menu (T9.2).
         self.last_tool = ""
         #: Sketch tools used lately, newest first, kept apart from part commands (TR204).
@@ -571,13 +581,15 @@ class SketchMode:
             if any(f.id == selected and f.type in ("plane", "ref_plane") for f in doc.features):
                 plane_id = selected
         if plane_id is None:
+            prompt = strings.SELECT_PLANE
+            if then_tool is not None:  # TR123 (D974): say what the pick is for
+                label = strings.SKETCH_TOOLS.get(then_tool, then_tool)
+                prompt = strings.SELECT_PLANE_FOR_TOOL.format(tool=label)
             self.picker.start(
                 tab,
                 lambda ref, placement: self._open_new(tab, ref, placement, then_tool, after_accept),
+                prompt=prompt,
             )
-            if then_tool is not None:  # TR123 (D974): say what the pick is for
-                label = strings.SKETCH_TOOLS.get(then_tool, then_tool)
-                w.status.setText(strings.SELECT_PLANE_FOR_TOOL.format(tool=label))
             return
         self._open_new(tab, {"feature": plane_id}, None, then_tool, after_accept)
 
@@ -658,12 +670,16 @@ class SketchMode:
         doc = tab.session.document
         edit.blocks = picture_blocks(doc, edit)
         canvas = SketchCanvas(edit, doc.units, document_variables(doc), palette())
+        from fdcad.core.sketch.text_fields import field_values
+
+        canvas.text_outlines.field_values = lambda sk: field_values(doc, sk)  # TR54
         options = w.settings.sketch_options
         canvas.set_options(options)
-        # Discarding the sketch puts the 3D view back where it was (T1.5.2).
+        # Leaving the sketch puts the 3D view back where it was (T1.5.2, D2932).
         pose = getattr(tab.viewport, "camera_pose", None)
         self.view_before = pose() if pose is not None else None
         self.tab, self.canvas, self.is_new = tab, canvas, is_new
+        self._show_crumbs(tab, [])  # the picked face is out of view, and not what is edited
         panel = SketchPanel(canvas)
         panel.accepted.connect(self._panel_ok)
         canvas.show_relations = self.relations_action.isChecked()
@@ -673,7 +689,7 @@ class SketchMode:
         panel.rejected.connect(self.cancel)
         self.panel = panel
         w.show_side_panel(panel)
-        canvas.status_message.connect(w.status.setText)
+        canvas.status_message.connect(w.show_prompt)
         canvas.cursor_moved.connect(self._cursor)
         canvas.edited.connect(self._edited)
         # TR120 (D941): leave after the event that asked, since leaving deletes the canvas.
@@ -683,13 +699,17 @@ class SketchMode:
         self._asked = set()
         canvas.gesture.connect(lambda dx, dy: w.commands.gesture("sketch", dx, dy))
         canvas.menu_handler = lambda pos: w.context_menus.sketch_menu(canvas, pos)
+        w.context_bar.hide()
         canvas.selection_changed.connect(lambda: w.context_bar.for_sketch(canvas))
+        # The bar offers actions on the selection, which a tool has taken over now.
+        canvas.tool_changed.connect(lambda name: w.context_bar.hide() if name else None)
         canvas.tool_changed.connect(w._filter_sketch)  # keep the filter cursor (T14.3.2)
         w._filter_sketch()
         canvas.gesture_tracker.source = lambda: w.commands.gesture_labels("sketch")
         w.command_tabs.setCurrentWidget(self.toolbar)
         w.undo_group.setActiveStack(None)  # type: ignore[arg-type]  # Qt allows no stack
-        plane = plane or plane_of_feature(tab, feature)
+        plane = self.plane = plane or plane_of_feature(tab, feature)
+        canvas.turned = plane is not None and upside_down(plane)
         # The 3D view turns to face the sketch (animated, W1.3), then the sketch
         # editor takes its place (D72).
         turn = getattr(tab.viewport, "animate_normal_to", None)
@@ -882,8 +902,13 @@ class SketchMode:
             return False
         feature = canvas.edit.to_feature()
         session = self.tab.session
-        after = self.after_accept
+        after, tab, before = self.after_accept, self.tab, self.view_before
+        placed = plane_of_feature(tab, feature) or self.plane
         self._close()
+        self._give_view_back(tab, before)
+        report = session.report
+        if placed is not None and (report is None or report.body is None):
+            self._frame_sketch(tab, feature, placed)
         if self.is_new:
             session.undo.push(with_pictures(session, AddFeature(session, feature), canvas.edit))
         elif canvas.edit.changed:
@@ -936,10 +961,43 @@ class SketchMode:
                 return False
         tab, before = self.tab, self.view_before
         self._close()
-        restore = getattr(tab.viewport, "restore_pose", None) if tab is not None else None
+        if tab is not None:
+            self._give_view_back(tab, before)
+            self._show_crumbs(tab, tab.selection)
+        return True
+
+    @staticmethod
+    def _show_crumbs(tab: DocumentTab, shapes: list[Any]) -> None:
+        """Show where ``shapes`` come from in the row above the view (TR20), or hide it."""
+        from fdcad.ui.main_window.breadcrumbs import chain_for
+
+        bar = getattr(tab, "breadcrumbs", None)
+        if bar is not None:
+            bar.set_chain(chain_for(tab, shapes))
+
+    @staticmethod
+    def _give_view_back(tab: DocumentTab, before: object | None) -> None:
+        """Put the 3D camera back where it was before the sketch turned it."""
+        restore = getattr(tab.viewport, "restore_pose", None)
         if restore is not None and before is not None:
             restore(before)
-        return True
+
+    @staticmethod
+    def _frame_sketch(tab: DocumentTab, feature: Feature, plane: SketchPlane) -> None:
+        """Zoom to a sketch in a part with no solid yet: the zoom from before knew only
+        the default planes, so the sketch could be outside it or a dot (D2932)."""
+        from fdcad.core.sketch.display import sketch_edges
+        from fdcad.core.sketch.model import sketch_from_data
+
+        zoom = getattr(tab.viewport, "zoom_to", None)
+        if zoom is None:
+            return
+        try:
+            shape = sketch_edges(sketch_from_data(feature.data), plane)
+        except Exception:  # a sketch that cannot be drawn: the view just stays
+            return
+        if shape is not None:
+            zoom([shape])
 
     def _close(self) -> None:
         w = self.window

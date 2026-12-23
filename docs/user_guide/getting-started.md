@@ -120,7 +120,7 @@ On a large part, the freeze bar saves rebuild time. Features above it are not re
 
 ### Property panel
 
-The property panel (the Properties tab) takes over the left panel while you edit a feature or a sketch tool. Its header has the feature name, the words OK and Cancel, and two small icon buttons: Help (the same icon as Help for This Tool) and Pin. Hover an icon to see its word. Below it are groups of options, such as Direction 1 and Direction 2. Every number field accepts units and formulas, see [Typing values](typing-values.md).
+The property panel (the Properties tab) takes over the left panel while you edit a feature or a sketch tool. Its header has the feature name, the words OK and Cancel, and two small icon buttons: Help (the book icon) and Pin. Hover an icon to see its word. Below it are groups of options, such as Direction 1 and Direction 2. Every number field accepts units and formulas, see [Typing values](typing-values.md).
 
 1. OK, or Enter, applies the feature.
 2. Cancel, or Esc, closes the panel without changing the part.
@@ -164,7 +164,8 @@ Press **Shortcut Bar** (Q) in the 3D view. A small bar opens at the cursor with 
 3. **Save** (Ctrl+S) saves the active part. The first save asks for a name.
 4. **Save As** (Ctrl+Shift+S) saves the part under a new name.
 5. **Close** (Ctrl+W) closes the active part. It asks first if there are unsaved changes.
-6. File, Open Recent lists the parts you used last. File, Open Sample opens the sample parts. On Windows the parts you open and save also show in the system's recent list (the FDCAD taskbar jump list and Start). On a Mac, right click FDCAD in the Dock for New Part and your recent parts. Double clicking a part while FDCAD is open opens it in that window instead of starting a second FDCAD.
+6. **File, Open Sample** opens a copy with no file of its own. Try **Bracket**, then choose **File, Save As** and save it in your own folder. The original sample stays unchanged.
+7. **File, Open Recent** lists the parts you used last. On Windows the parts you open and save also show in the system's recent list (the FDCAD taskbar jump list and Start). On a Mac, right click FDCAD in the Dock for New Part and your recent parts. Double clicking a part while FDCAD is open opens it in that window instead of starting a second FDCAD.
 
 **Tips**
 
@@ -246,25 +247,31 @@ A rebuild expected to take more than a few seconds runs in a separate helper pro
 
 **Preferences** (Ctrl+,) opens the preferences dialog. Its tabs are:
 
-1. General: default units for new parts, colour theme (Beige, Light Gray, Dark Grey, Stealth (black) or Follow system; Light Gray is the default; while a Windows contrast theme is on, FDCAD uses its colours instead), navigation (Mouse or Trackpad), Reduce motion (no view or interface animations) and the autosave interval.
+1. General: default units for new parts, colour theme, navigation (Mouse or Trackpad), Reduce motion (no view or interface animations) and the autosave interval.
 2. Sketch: snapping and sketch display options. See [Sketching](sketching.md).
 3. Shortcuts: change any key. Search for a command, click the shortcut field and press the new key. If the key is in use, FDCAD says which command loses it. Reset to Defaults puts back the original keys, or with All Input Settings also the search words, mouse gestures and shortcut bar. Theme, units, autosave and the other pages keep their settings.
 4. Gestures: choose the command for each right drag direction, with 4 or 8 directions.
 5. Shortcut Bar: choose the commands in the shortcut bar.
 6. Printing: printer profiles and material densities. See [Import, export and print](import-export-print.md).
 
+### Themes
+
+Choose **Preferences**, **General**, **Theme**. Professional Light is the default. You can also choose Professional Dark, Light Gray, Dark Grey, Beige, Stealth (black), Kiddo Light, Kiddo Dark, Classic Light or Classic Dark. **Follow system** switches between Light Gray and Dark Grey. A Windows contrast theme takes priority while it is on.
+
+In the Professional themes, panels are grey and icons are small 3D drawings that show what each tool does: the part is steel, new material is green, cuts are red, and edges and arrows are gold. The Kiddo themes are bright, with blue panels, gold selections and vivid icons. The Classic themes use the Kiddo colours with glossy, outlined icons. Turn on **Colour vision safe colours** to use blue and orange for sketch and feature states.
+
 ## Help menu
 
 The Help menu works without an internet connection.
 
-1. **Welcome** shows the short tour from the first start again: how to start a sketch, the command tabs, the left panel, Preferences and themes, and this guide. The tour shows by itself only once. Close it with Start Modeling or the window's close button, or click **Start Lessons**.
+1. **Welcome** shows the short tour from the first start again. It covers starting a sketch, the command tabs, the left panel, Preferences and themes, and this guide. The tour shows by itself only once. Choose **Close Welcome** to dismiss it, **Open User Guide** to read this guide or **Start Lessons** to practise.
 1. **Lessons** opens a small window with a short lesson, such as Your First Part or Cuts, Holes and Patterns. Do each step in your own way: a step is ticked when the part shows it, for example when the sketch is fully defined or the part has a fillet. **Resume Later** closes the window and keeps your ticks; choose Lessons again to go on. **Start Over** clears the ticks of the lesson shown.
-2. **Open User Guide** opens this guide inside FDCAD. Use Back, Forward and Contents at the top to move between pages. FDCAD does not open web pages from the guide. **Help for This Tool** opens it at the section for the panel that is open, the sketch tool in use or the last command you ran. It has no key yet; give it one in the shortcut editor.
+2. **Open User Guide** opens this guide inside FDCAD. Use Back, Forward and Contents at the top to move between pages. FDCAD does not open web pages from the guide. **Help for This Tool** opens it at the section for the panel that is open, the sketch tool in use or the last command you ran. Press F1 (Cmd+? on a Mac). On a Mac keyboard, F1 needs the fn key unless function keys are set as standard keys in System Settings.
 3. **Keyboard Shortcuts** lists every command with its group and its keys, including the keys you changed. Type in the box at the top to filter by command name or key. Change Shortcuts opens Preferences. On Windows the default keys never pair Ctrl with Alt (that pair is AltGr on many keyboards and types letters), never use the Windows key, and never use Alt with a letter that opens a menu, so keep to the same rules when you choose your own.
 4. **What's New** lists the newest changes to FDCAD, at any time.
 5. **About FDCAD** shows the version and the license. FDCAD is free software under the GNU General Public License, version 3 or later. The Licenses tab shows the FDCAD license, the third party notices and the license texts of the parts FDCAD uses.
 
-Every feature panel has a **?** button in its header that opens this guide at that tool's page. The first time you use a tool, its panel shows a one line hint with a **Show Me** link to the same page; **Turn off hints** stops them.
+Click the book icon (**Help**) in a feature panel's header to open this guide at that tool's page. The first time you use a tool, its panel shows a one line hint with a **Show Me** link to the same page; **Turn off hints** stops them.
 
 Error and warning messages always say what failed and what to do next, for example "Extrude 1: Depth must be greater than zero. Enter a positive depth." When a message is not enough, look up the tool's page in this guide.
 

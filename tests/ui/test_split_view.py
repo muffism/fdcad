@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtWidgets import QWidget
 from pytestqt.qtbot import QtBot
 
 from fdcad.ui.input.commands import BY_ID
@@ -59,3 +61,18 @@ def test_the_active_pane_takes_view_commands(qtbot: QtBot, window: MainWindow) -
     tab.active_pane = None
     window.set_view("front")
     assert pane.calls == ["top"]
+
+
+class _Main(QObject):
+    escape_pressed = Signal()
+
+
+def test_escape_in_a_pane_reaches_the_window(qtbot: QtBot) -> None:
+    """Escape drops the selection (D2968); with the cursor in a second view it did not."""
+    from fdcad.ui.viewport.view_pane import ViewPane
+
+    main, host = _Main(), QWidget()
+    qtbot.addWidget(host)
+    pane = ViewPane(main, host)  # type: ignore[arg-type]
+    with qtbot.waitSignal(main.escape_pressed, timeout=1000):
+        qtbot.keyClick(pane, Qt.Key.Key_Escape)

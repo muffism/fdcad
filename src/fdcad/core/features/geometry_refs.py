@@ -28,6 +28,7 @@ from OCP.GeomAbs import GeomAbs_Circle, GeomAbs_Cone, GeomAbs_Cylinder, GeomAbs_
 from fdcad.core.features.base import BuildContext, FeatureError, Issue, Vec3
 from fdcad.core.features.direct import outward_normal
 from fdcad.core.features.lookup import resolve_edge, resolve_face, resolve_vertex
+from fdcad.core.sketch.explain import item_number
 
 
 @dataclass
@@ -99,9 +100,8 @@ def _sketch_entity(ctx: BuildContext, ref: dict[str, Any], owner: str) -> Placem
             (pa.X(), pa.Y(), pa.Z()),
             _unit((pb.X() - pa.X(), pb.Y() - pa.Y(), pb.Z() - pa.Z())),
         )
-    raise FeatureError(
-        f"{owner}: sketch item {ref['sketch_entity']} was lost. Pick the reference again."
-    )
+    number = item_number(str(ref["sketch_entity"]))
+    raise FeatureError(f"{owner}: sketch item {number} was lost. Pick the reference again.")
 
 
 def _face(ctx: BuildContext, ref: dict[str, Any], owner: str, want: str) -> Placement:

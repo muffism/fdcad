@@ -27,13 +27,17 @@ class Change:
     faces: int
     #: The feature failed: the part after it is the part before it (D1041).
     failed: bool = False
+    #: The feature's id, and how many bodies the part has when it changed that number
+    #: (0 when it did not).
+    fid: str = ""
+    bodies: int = 0
 
 
 def describe(doc: Document, report: RebuildReport) -> Change | None:
     """The change made by the first rebuilt solid feature, or None when the whole part
     was built (opening a file) or nothing solid changed."""
     from fdcad.core.features.base import FeatureState
-    from fdcad.core.features.solids import volume_of
+    from fdcad.core.features.solids import solids, volume_of
     from fdcad.core.naming.names import faces_of
 
     if not report.reused or not report.rebuilt or report.cancelled:
@@ -50,8 +54,9 @@ def describe(doc: Document, report: RebuildReport) -> Change | None:
     if fid is None or fid not in order:
         return None
     after = report.results[fid].body
+    name = doc.feature(fid).name
     if report.results[fid].state is FeatureState.ERROR:
-        return Change(doc.feature(fid).name, 0.0, 0.0, 0, failed=True)
+        return Change(name, 0.0, 0.0, 0, failed=True, fid=fid)
     before = None
     for earlier in reversed(order[: order.index(fid)]):
         result = report.results.get(earlier)
@@ -60,16 +65,16 @@ def describe(doc: Document, report: RebuildReport) -> Change | None:
             break
     assert after is not None
     if before is None:
-        return Change(
-            doc.feature(fid).name, volume_of(after.shape), 0.0, len(faces_of(after.shape))
-        )
+        return Change(name, volume_of(after.shape), 0.0, len(faces_of(after.shape)), fid=fid)
     if before.shape.IsSame(after.shape):
-        return Change(doc.feature(fid).name, 0.0, 0.0, 0)
+        return Change(name, 0.0, 0.0, 0, fid=fid)
     # The net change: two volumes are cheap, where booleans would slow every rebuild.
     net = volume_of(after.shape) - volume_of(before.shape)
     added, removed = max(net, 0.0), max(-net, 0.0)
     faces = len(faces_of(after.shape)) - len(faces_of(before.shape))
-    return Change(doc.feature(fid).name, added, removed, faces)
+    count = len(solids(after.shape))
+    bodies = count if count != len(solids(before.shape)) else 0
+    return Change(name, added, removed, faces, fid=fid, bodies=bodies)
 
 
 def _solid(doc: Document, fid: str) -> bool:

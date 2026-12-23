@@ -56,8 +56,10 @@ def next_text_id(sketch: Sketch) -> str:
 class TextDialog(QDialog):
     """Edits the text items of one sketch."""
 
-    def __init__(self, sketch: Sketch, parent: QWidget | None = None) -> None:
+    def __init__(self, sketch: Sketch, parent: QWidget | None = None, angle: float = 0.0) -> None:
         super().__init__(parent)
+        #: The angle (radians) that new text starts with.
+        self.new_angle = angle
         self.setWindowTitle(text.TEXT_TITLE)
         self.sketch = sketch
         self.texts = copy.deepcopy(sketch.texts)
@@ -185,7 +187,7 @@ class TextDialog(QDialog):
         self.pick.blockSignals(False)
         self.current = tid if isinstance(tid, str) else None
         found = next((t for t in self.texts if t.id == self.current), None)
-        self.load(found or SketchText("", "", height=self.height_box.value()))
+        self.load(found or SketchText("", "", height=self.height_box.value(), angle=self.new_angle))
         self.delete.setEnabled(found is not None)
 
     def load(self, t: SketchText) -> None:
@@ -287,7 +289,9 @@ class TextDialog(QDialog):
 
 def edit_texts(canvas: SketchCanvas, parent: QWidget | None = None) -> bool:
     """Open the Text dialog on the canvas's sketch; OK is one undoable sketch change."""
-    dialog = TextDialog(canvas.edit.sketch, parent)
+    # The picture is turned half round on a back or left face, so text along the sketch's
+    # own X axis would stand upside down on the part (D2946).
+    dialog = TextDialog(canvas.edit.sketch, parent, math.pi if canvas.turned else 0.0)
     accepted = dialog.exec() == QDialog.DialogCode.Accepted
     texts = dialog.texts
     dialog.deleteLater()  # closed dialogs stayed alive (D637)

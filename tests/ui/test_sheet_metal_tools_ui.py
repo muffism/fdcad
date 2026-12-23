@@ -183,6 +183,12 @@ def test_a_second_sheet_start_asks_for_a_new_folder(
     tab = _sheet_part(qtbot, window)
     doc = tab.session.document
     assert len(flow.folders(doc)) == 1 and flow.free_folder(doc) is None
+    if ftype == "base_flange":  # without a sketch it asks for that first (D2971)
+        from fdcad.samples.builder import FRONT, SketchBuilder, add_sketch
+
+        profile = SketchBuilder()
+        profile.rectangle(200, 0, 260, 40)
+        add_sketch(doc, profile, {"feature": FRONT}, "Sketch 2")
     assert flow.start(window, ftype)
     assert len(flow.folders(doc)) == 2
     assert window.panel is not None and window.panel.feature is not None

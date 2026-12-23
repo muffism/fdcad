@@ -16,11 +16,12 @@ the icon says, and the icon would push that one field out of line.
 from __future__ import annotations
 
 import shiboken6
-from PySide6.QtCore import QCoreApplication, QEvent, QObject, QSize, QTimer
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, QSize, Qt, QTimer
 from PySide6.QtWidgets import (
     QBoxLayout,
     QComboBox,
     QFormLayout,
+    QHBoxLayout,
     QLabel,
     QSizePolicy,
     QStyle,
@@ -29,6 +30,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fdcad.ui.layout_items import item_at, reading, widget_at, widgets_in
 from fdcad.ui.property_panel.elide import elide_when_cut
 from fdcad.ui.themes.style import unit
 
@@ -50,6 +52,10 @@ NARROW_WORD_LETTERS = 8
 _NARROW_ROOT = "narrow_columns"
 #: Name of the label ``groups.icon_label`` makes.
 ICON_NAME = "field_icon"
+#: A short name in place of a value's icon (D2890).
+_VALUE_LABEL = "value_label"
+#: A value whose name sits above it still starts in the field column.
+_STACKED_VALUE = "stacked_value"
 #: Set on a lead row once a spacer follows its lead.
 _PADDED = "lead_padded"
 #: Set on a drop down once it may be narrower than its longest entry.
@@ -75,21 +81,58 @@ def _forms(root: QWidget) -> list[tuple[QWidget, QFormLayout]]:
     return [(g, g.form) for g in root.findChildren(Group) if g.isVisibleTo(root)]
 
 
+def with_label(
+    name: str, field: QWidget, editor: QWidget | None = None, tooltip: str = ""
+) -> QWidget:
+    """Keep a name and its field on one row. A value field has an editor inside it."""
+    row = QWidget()
+    layout = QHBoxLayout(row)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setSpacing(2 * unit(row.font()))
+    label = QLabel(name)
+    label.setToolTip(tooltip or field.toolTip())
+    add_value_label(layout, label, editor if editor is not None else field)
+    layout.addWidget(field, 1)
+    return row
+
+
+def add_value_label(layout: QBoxLayout, label: QLabel, editor: QWidget) -> None:
+    """Fit a short name beside its editor, or above it in a wide font (D2890)."""
+    label.setObjectName(_VALUE_LABEL)
+    label.setBuddy(editor)
+    label.setWordWrap(True)
+    metrics = label.fontMetrics()
+    # Leave two pixels for rounding. A wide font can have eight letters to
+    # the column and still leave too little room for the other rows' editors.
+    width = max(metrics.horizontalAdvance(word) for word in label.text().split()) + 2
+    step = unit(label.font())
+    if width > min(12 * step, NARROW_WORD_LETTERS * metrics.averageCharWidth()):
+        row = layout.parentWidget()
+        assert row is not None  # with_label gives the layout its widget first
+        row.setProperty(_STACKED_VALUE, True)
+        layout.setDirection(QBoxLayout.Direction.TopToBottom)
+        layout.setSpacing(step)
+        layout.addWidget(label)
+    else:
+        label.setFixedWidth(width)
+        # Line up with the input even when its feedback takes several lines.
+        label.setMinimumHeight(editor.sizeHint().height())
+        layout.addWidget(label, 0, Qt.AlignmentFlag.AlignTop)
+
+
 def _lead_of(row: QWidget | None) -> QWidget | None:
-    """The icon or small button a row starts with, when a field follows it."""
+    """The name, icon or small button a row starts with, when a field follows it."""
     layout = row.layout() if row is not None else None
     if not isinstance(layout, QBoxLayout) or layout.direction() not in (
         QBoxLayout.Direction.LeftToRight,
         QBoxLayout.Direction.RightToLeft,
     ):
         return None
-    items = [layout.itemAt(i) for i in range(layout.count())]
-    found = [item.widget() for item in items if item is not None]
-    widgets = [w for w in found if w is not None]
+    widgets = widgets_in(layout)
     if len(widgets) < 2:
         return None
     first, second = widgets[0], widgets[1]
-    if isinstance(first, QLabel) and first.objectName() == ICON_NAME:
+    if isinstance(first, QLabel) and first.objectName() in (ICON_NAME, _VALUE_LABEL):
         return first
     icon_only = isinstance(first, QToolButton) and not isinstance(second, QToolButton)
     return first if icon_only else None
@@ -103,9 +146,7 @@ def sole_box(field: QWidget | None) -> QComboBox | None:
     layout = field.layout() if field is not None else None
     if not isinstance(layout, QBoxLayout):
         return None
-    items = [layout.itemAt(i) for i in range(layout.count())]
-    found = [item.widget() for item in items if item is not None]
-    inside = [w for w in found if w is not None and w.objectName() != ICON_NAME]
+    inside = [w for w in widgets_in(layout) if w.objectName() != ICON_NAME]
     if len(inside) == 1 and isinstance(inside[0], QComboBox):
         return inside[0]
     return None
@@ -138,6 +179,13 @@ def settle_under(root: QWidget) -> None:
                 box.setProperty(UNDER_WORD, True)
 
 
+def _lead_width(lead: QWidget) -> int:
+    """A wrapped name asks for its longest word, not its full line."""
+    if lead.objectName() == _VALUE_LABEL:
+        return lead.minimumWidth()
+    return int(lead.sizeHint().width())
+
+
 class _Rows:
     """The rows of one form: those that lead with a word (the label and its field) and
     those that lead with an icon or a small button."""
@@ -146,17 +194,17 @@ class _Rows:
         self.form = form
         self.words: list[tuple[QLabel, QWidget | None]] = []
         self.leads: list[QWidget] = []
+        self.stacked: list[QWidget] = []
         for index in range(form.rowCount()):
-            label_item = form.itemAt(index, QFormLayout.ItemRole.LabelRole)
-            field_item = form.itemAt(index, QFormLayout.ItemRole.FieldRole)
-            span_item = form.itemAt(index, QFormLayout.ItemRole.SpanningRole)
-            label = label_item.widget() if label_item is not None else None
+            label = widget_at(form, index, QFormLayout.ItemRole.LabelRole)
             if isinstance(label, QLabel) and label.text():
-                field = field_item.widget() if field_item is not None else None
+                field = widget_at(form, index, QFormLayout.ItemRole.FieldRole)
                 self.words.append((label, field))
                 continue
-            row = span_item.widget() if span_item is not None else None
-            if row is not None and _lead_of(row) is not None:
+            row = widget_at(form, index, QFormLayout.ItemRole.SpanningRole)
+            if row is not None and row.property(_STACKED_VALUE):
+                self.stacked.append(row)
+            elif row is not None and _lead_of(row) is not None:
                 self.leads.append(row)
 
     def widths(self) -> list[int]:
@@ -170,7 +218,7 @@ class _Rows:
         for row in self.leads:
             lead = _lead_of(row)
             if lead is not None and not row.isHidden():
-                out.append(lead.sizeHint().width())
+                out.append(_lead_width(lead))
         return out
 
     def watched(self) -> list[QWidget]:
@@ -190,15 +238,17 @@ def _pad(row: QWidget, extra: int) -> None:
     """Put ``extra`` pixels between the lead of ``row`` and what follows it."""
     layout = row.layout()
     assert isinstance(layout, QBoxLayout)
-    item = layout.itemAt(1)
-    spacer = item.spacerItem() if item is not None else None
-    if row.property(_PADDED) and spacer is not None:
-        if spacer.sizeHint().width() == extra:
-            return
-        spacer.changeSize(extra, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
-    else:
-        layout.insertSpacing(1, extra)
-        row.setProperty(_PADDED, True)
+    with reading():
+        item = item_at(layout, 1)
+        spacer = item.spacerItem() if item is not None else None
+        if row.property(_PADDED) and spacer is not None:
+            if spacer.sizeHint().width() == extra:
+                return
+            fixed, least = QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum
+            spacer.changeSize(extra, 0, fixed, least)
+        else:
+            layout.insertSpacing(1, extra)
+            row.setProperty(_PADDED, True)
     layout.invalidate()
 
 
@@ -335,10 +385,12 @@ def align(root: QWidget) -> int:
             for box in boxes:
                 let_narrow(box)
         gap = form.horizontalSpacing()
+        for row in rows.stacked:
+            row.setContentsMargins(own + gap if own else 0, 0, 0, 0)
         for row in rows.leads:
             lead = _lead_of(row)
             assert lead is not None
-            _pad(row, max(0, own + gap - lead.sizeHint().width() - _row_spacing(row)))
+            _pad(row, max(0, own + gap - _lead_width(lead) - _row_spacing(row)))
     return width
 
 
@@ -370,8 +422,9 @@ class _Keeper(QObject):
     def run(self) -> None:
         """Line up now."""
         self._waiting = False
-        align(self.root)
-        self.watch()
+        with reading():
+            align(self.root)
+            self.watch()
 
 
 def keep_aligned(root: QWidget) -> int:
@@ -380,8 +433,9 @@ def keep_aligned(root: QWidget) -> int:
     keeper = root.findChild(_Keeper, "column_keeper")
     if keeper is None:
         keeper = _Keeper(root)
-    width = align(root)
-    keeper.watch()
+    with reading():  # one block for all the rows: half the time of one per row
+        width = align(root)
+        keeper.watch()
     return width
 
 

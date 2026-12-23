@@ -575,7 +575,7 @@ def main() -> int:
     """Open the main window offscreen and save the review screenshots."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=".shots/review", help="folder for the PNG files")
-    parser.add_argument("--themes", default="light,beige,dark,stealth")
+    parser.add_argument("--themes", help="comma-separated themes (default: all)")
     parser.add_argument("--scale", type=float, default=1.0, help="display scale, e.g. 1.5")
     parser.add_argument("--width", type=int, default=1440)
     parser.add_argument("--height", type=int, default=900)
@@ -595,7 +595,8 @@ def main() -> int:
     from PySide6.QtGui import QFont
     from PySide6.QtWidgets import QApplication
 
-    from fdcad.ui.preferences.settings import Settings, Theme
+    from fdcad.ui.preferences.settings import Settings
+    from fdcad.ui.themes.theme import SCHEMES
 
     app = QApplication(sys.argv)
     if sys.platform == "win32":
@@ -603,16 +604,11 @@ def main() -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     suffix = "" if args.scale == 1.0 else f"_{round(args.scale * 100)}"
-    themes = {
-        "light": Theme.LIGHT,
-        "beige": Theme.BEIGE,
-        "dark": Theme.DARK,
-        "stealth": Theme.STEALTH,
-    }
+    themes = {choice.value: choice for choice in SCHEMES}
     failed: list[str] = []
     size = (args.width, args.height)
     only = {n.strip() for n in args.only.split(",") if n.strip()}
-    for name in [n.strip() for n in args.themes.split(",") if n.strip()]:
+    for name in [n.strip() for n in (args.themes or ",".join(themes)).split(",") if n.strip()]:
         settings = Settings(
             QSettings(str(scratch / f"prefs_{name}.ini"), QSettings.Format.IniFormat)
         )

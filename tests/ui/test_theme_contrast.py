@@ -11,14 +11,38 @@ import dataclasses
 from collections.abc import Callable
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QPalette, QTextDocument
 from PySide6.QtWidgets import QApplication
 
 from fdcad.ui import icons, strings
+from fdcad.ui.command_tabs.ribbon import tooltip
+from fdcad.ui.icons.art import SETS
 from fdcad.ui.preferences.settings import Theme
 from fdcad.ui.themes import contrast, theme
 
 SCHEMES = list(theme.SCHEMES.items())
 IDS = [t.value for t, _ in SCHEMES]
+
+
+def test_tooltip_runs_follow_live_theme_changes(qapp: QApplication) -> None:
+    """A colour set in rich text bypasses the normal tooltip palette checks."""
+    doc = QTextDocument()
+    doc.setHtml(tooltip("feature.extrude", "Extruded Boss", ["F8"]))
+    assert "Shortcut: F8" in doc.toPlainText()
+    for fmt in doc.allFormats():
+        assert fmt.foreground().style() == Qt.BrushStyle.NoBrush
+    original = theme.current()
+    try:
+        for choice, (_, chrome, _) in SCHEMES:
+            theme.apply_theme(qapp, choice)
+            palette = qapp.palette()
+            ink = palette.color(QPalette.ColorRole.ToolTipText).name()
+            fill = palette.color(QPalette.ColorRole.ToolTipBase).name()
+            assert (ink, fill) == (chrome.text.lower(), chrome.raised.lower())
+            assert contrast.ratio(ink, fill) >= contrast.TEXT, choice
+    finally:
+        theme.apply_theme(qapp, original)
 
 
 @pytest.mark.parametrize(("name", "scheme"), SCHEMES, ids=IDS)
@@ -172,7 +196,7 @@ def test_selection_and_preselection_are_their_own_colours(
         assert contrast.hue_gap(colour, p.accent) >= 30, name
 
 
-def test_the_four_themes_are_one_family() -> None:
+def test_the_themes_are_one_family() -> None:
     """U1.8: one accent hue, the same state hues and steps, and no pure black chrome."""
     palettes = [p for p, _c, _d in theme.SCHEMES.values()]
     chromes = [c for _p, c, _d in theme.SCHEMES.values()]
@@ -193,23 +217,45 @@ def test_the_four_themes_are_one_family() -> None:
             assert c.window != "#000000", t
 
 
-def test_four_named_schemes_in_preferences() -> None:
+def test_named_schemes_in_preferences() -> None:
     labels = [label for label, _ in strings.THEME_CHOICES]
-    assert labels[:4] == ["Beige", "Light Gray", "Dark Grey", "Stealth (black)"]
+    assert labels == [
+        "Professional Light",
+        "Professional Dark",
+        "Light Gray",
+        "Dark Grey",
+        "Beige",
+        "Stealth (black)",
+        "Kiddo Light",
+        "Kiddo Dark",
+        "Classic Light",
+        "Classic Dark",
+        "Follow system",
+    ]
     # Contrast follows a Windows contrast theme and is never chosen (TR378, D768).
     assert {Theme(v) for _, v in strings.THEME_CHOICES} == set(Theme) - {Theme.CONTRAST}
 
 
-@pytest.mark.parametrize("choice", [Theme.BEIGE, Theme.LIGHT, Theme.DARK, Theme.STEALTH])
+@pytest.mark.parametrize("choice", list(theme.SCHEMES))
 def test_apply_theme_uses_the_chosen_scheme(qapp: QApplication, choice: Theme) -> None:
     theme.apply_theme(qapp, choice)
     try:
         assert theme.current() is choice
         assert theme.palette() is theme.SCHEMES[choice][0]
         assert theme.chrome() is theme.SCHEMES[choice][1]
-        assert theme.is_dark() == (choice in (Theme.DARK, Theme.STEALTH))
-        # One accent per light or dark family, the same as the icons (D111).
-        assert theme.chrome().accent == icons.ACCENT[theme.is_dark()]
+        assert theme.is_dark() == (
+            choice
+            in (
+                Theme.DARK,
+                Theme.STEALTH,
+                Theme.PRO_DARK,
+                Theme.COLOUR_DARK,
+                Theme.COLOUR_CLASSIC_DARK,
+            )
+        )
+        if choice not in SETS:
+            assert theme.chrome().accent == icons.ACCENT[theme.is_dark()]
+        assert theme.chrome().accent == icons.colours(choice)["#ACCENT"]
     finally:
         theme.apply_theme(qapp, Theme.LIGHT)
 

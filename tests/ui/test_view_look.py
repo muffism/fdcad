@@ -119,7 +119,7 @@ def _srgb(c: object) -> list[float]:
     return list(c.Values(Quantity_TOC_sRGB))  # type: ignore[attr-defined]
 
 
-@pytest.mark.parametrize("pal", [theme.LIGHT, theme.DARK])
+@pytest.mark.parametrize("pal", [p for p, _, _ in theme.SCHEMES.values()])
 def test_highlight_styles_follow_the_theme(viewport: object, pal: theme.Palette) -> None:
     from OCP.Prs3d import Prs3d_TypeOfHighlight as kind
 
@@ -232,7 +232,7 @@ def test_select_shapes_highlights_only_the_picked_item(
     viewport: object, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """D655: owners come from a decomposition, so only the face or edge lights up."""
-    from OCP import StdSelect
+    import OCP.StdSelect as StdSelect  # loaded before the patch, or it keeps the fake
     from OCP.AIS import AIS_Shape
     from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
 

@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+env:
+  # Prints the native stack when Python crashes while closing, after the tests (IDEAS 88).
+  PYTHONFAULTHANDLER: "1"
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -60,6 +64,12 @@ jobs:
         run: uv run ruff check
       - name: Type check
         run: uv run mypy
+      - name: Check Mac dialog shutdown after panel presets (D2887)
+        run: |
+          for attempt in 1 2 3; do
+            echo "Dialog shutdown check $attempt of 3"
+            uv run pytest -v tests/ui/test_panel_presets.py tests/ui/test_dialog_lifetime.py
+          done
       - name: Run tests
         run: uv run pytest
       - name: Keep the crash report

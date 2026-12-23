@@ -1103,6 +1103,8 @@ CHOICES = {
 
 DELETE_GREYED = "Delete without healing leaves an open surface body, which FDCAD does not have yet."
 NO_PLANE = "(none)"
+#: The same choice while the box below holds something picked in the view (D2943).
+PICKED_IN_VIEW = "(picked in the view)"
 #: The origin's axes in axis lists (D712).
 ORIGIN_AXES = {"x": "X Axis (origin)", "y": "Y Axis (origin)", "z": "Z Axis (origin)"}
 PICKED = "Picked: {name}"
@@ -1184,6 +1186,8 @@ SOLID_BODY = "Make Body Solid"
 SEE_THROUGH_ONE_UNDO = "See Through Body {index}"
 SOLID_ONE_UNDO = "Solid Body {index}"
 BODY_HIDDEN = "Body {index} is hidden. Press Ctrl+Shift+Tab to show all hidden bodies."
+BODY_SHOWN_ONE = "Body {index} is shown."
+BODIES_SHOWN_AGAIN = "{count} bodies are shown."
 BODIES_HIDDEN = "{count} bodies are hidden. Press Ctrl+Shift+Tab to show all hidden bodies."
 BODIES_SHOWN = "Showing {count} hidden bodies."
 BODY_SHOWN = "Showing the hidden body."

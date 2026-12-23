@@ -22,6 +22,7 @@ from fdcad.ui.session import DocumentSession
 from fdcad.ui.viewport.handles import boxes_overlap, label_box, spread_labels
 from fdcad.ui.viewport.preview import FeaturePreview, PreviewData
 from fdcad.ui.viewport.value_labels import (
+    _quiet,
     feature_labels,
     label_text,
     starts_typing,
@@ -81,10 +82,25 @@ class LabelView(QWidget):
         return QPoint(10, 20 + 30 * names.index(param)) if param in names else None
 
 
+@pytest.fixture(autouse=True)
+def _nothing_remembered(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without the fillet settings another test file accepted in this process."""
+    monkeypatch.setattr("fdcad.ui.property_panel.forms.base.REMEMBERED", {})
+
+
 def _new(doc: Any, ftype: str) -> Feature:
     if ftype in BODY_FORMS:
         return new_feature(doc, ftype, {})
     return Feature(doc.new_feature_id(), ftype, ftype, params={}, refs={})
+
+
+#: The only values that may go without a label when a panel opens. The test must not ask the
+#: app for these: a depth or a radius without its label has to fail here.
+MAY_HIDE = {
+    *("tolerance", "angle_tolerance", "k_factor", "relief_ratio", "overlap_ratio", "ratio"),
+    *("low", "high", "rib_length", "barb_diameter"),  # empty until the user sets them
+    *("scale_start", "scale_end", "show_section", "sections"),  # say nothing at 1, 1, 0 and 4
+}
 
 
 @pytest.mark.parametrize("ftype", _TYPES)
@@ -99,7 +115,10 @@ def test_every_value_of_every_panel_gets_a_label(qtbot: QtBot, ftype: str) -> No
         assert fields, f"{ftype} shows no value to type"
     geometry = PreviewGeometry(None, anchor=(1.0, 2.0, 3.0))
     labels = feature_labels(panel, geometry)
-    assert [label.param for label in labels] == list(fields)
+    # Fields that say nothing while they keep their plain value have no label (D816).
+    loud = [name for name, field in fields.items() if not _quiet(name, field)]
+    assert [label.param for label in labels] == loud
+    assert set(fields) - set(loud) <= MAY_HIDE
     for label in labels:
         assert label.point == (1.0, 2.0, 3.0)
         assert label.text == label_text(fields[label.param])
@@ -277,3 +296,64 @@ def test_labels_move_down_until_clear() -> None:
         assert all(not boxes_overlap(a, b) for b in placed[i + 1 :])
     far = label_box((400.0, 400.0), "1", 14.0)
     assert spread_labels([far], taken) == [0.0]
+
+
+def test_a_label_keeps_clear_of_its_edge() -> None:
+    """D2916: the label sat on the middle of the edge and took the click meant for it."""
+    from fdcad.ui.viewport.handles import crosses_box, label_box, place_labels
+
+    for ends in (((0, 0), (400, 200)), ((0, 100), (400, 100)), ((200, 0), (200, 300))):
+        a, b = ((float(x), float(y)) for x, y in ends)
+        middle = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        box = label_box(middle, "9.60 mm", 14.0)
+        assert crosses_box(box, a, b)
+        other = label_box(middle, "45.00 deg", 14.0)
+        moves = place_labels([box, other], [[a, b]])
+        placed = [
+            (r[0] + dx, r[1] + dy, r[2] + dx, r[3] + dy)
+            for r, (dx, dy) in zip((box, other), moves, strict=True)
+        ]
+        assert not any(crosses_box(r, a, b) for r in placed)
+        assert not boxes_overlap(*placed)
+        assert max(abs(v) for v in moves[0]) < 100  # still beside its edge
+
+
+def test_with_no_clear_place_labels_stay_apart() -> None:
+    from fdcad.ui.viewport.handles import label_box, place_labels
+
+    box = label_box((0.0, 0.0), "5.00 mm", 14.0)
+    grid = [[(-900.0, float(y)), (900.0, float(y))] for y in range(-900, 900, 5)]
+    first, second = place_labels([box, box], grid)
+    assert first == (0.0, 0.0) and second[1] >= box[3] - box[1]
+    assert place_labels([box, box], []) == [(0.0, 0.0), (0.0, second[1])]
+
+
+def test_a_fillet_preview_names_the_edges_near_its_label(qtbot: QtBot) -> None:
+    panel, preview, view = _fillet(qtbot)
+    assert preview.data is not None
+    lines = preview.data.geometry.near_edges
+    assert len(lines) == 7  # the picked edge and the others of the two faces beside it
+    assert all(len(line) == 2 for line in lines)  # straight edges: the ends only
+    label = next(label for label in view.labels if label.param == "radius")
+    assert len(label.avoid) == 7
+    (ax, ay, az), (bx, by, bz) = lines[0]
+    assert label.point == pytest.approx(((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2))
+    panel.reject()
+
+
+@pytest.mark.parametrize("ftype", ["edge_flange", "lip_groove"])
+def test_no_labels_lie_on_the_part_before_the_first_pick(qtbot: QtBot, ftype: str) -> None:
+    """Six labels lay on the middle of the part and took the click meant for it (D2972)."""
+    doc, _ext = plate()
+    session = _session(qtbot, doc)
+    panel = PropertyPanel()
+    qtbot.addWidget(panel)
+    view = LabelView()
+    qtbot.addWidget(view)
+    preview = FeaturePreview()
+    preview.bind(panel, lambda: view)
+    with qtbot.waitSignal(preview.checked, timeout=20000) as checked:
+        panel.begin(session, _new(doc, ftype), is_new=True)
+    assert checked.args is not None and checked.args[0].error
+    assert value_fields(panel) and view.labels == []
+    panel.reject()

@@ -11,14 +11,35 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QSize, Qt
-from PySide6.QtGui import QAction, QKeyEvent, QKeySequence, QShortcut
-from PySide6.QtWidgets import QLineEdit, QListWidget, QListWidgetItem, QWidget
+from PySide6.QtGui import QAction, QIcon, QKeyEvent, QKeySequence, QPixmap, QShortcut
+from PySide6.QtWidgets import QLineEdit, QListWidget, QListWidgetItem, QMenuBar, QStyle, QWidget
 
 from fdcad.ui import strings
-from fdcad.ui.main_window.shortcut_bar import match_actions
+from fdcad.ui.main_window.shortcut_bar import match_actions, shown_name
 
 #: Matches listed under the box.
 MAX_LISTED = 12
+
+
+def menu_entries(bar: QMenuBar, known: list[QAction]) -> list[QAction]:
+    """The entries of the menus that are no registered command, such as File, Export, STL
+    and Help, Keyboard Shortcuts. One in a submenu is listed with the submenu's name."""
+    seen = {id(action) for action in known}
+    found: list[QAction] = []
+
+    def walk(actions: list[QAction], path: list[str]) -> None:
+        for action in actions:
+            text = action.text().replace("&", "")
+            menu = action.menu()
+            if menu is not None:
+                walk(menu.actions(), [*path, text])  # type: ignore[attr-defined]
+            elif text and id(action) not in seen:
+                if len(path) > 1:  # not for the entries of File, Edit and so on
+                    action.setProperty("searchName", ", ".join([*path[1:], text]))
+                found.append(action)
+
+    walk(bar.actions(), [])
+    return found
 
 
 class CommandSearch(QLineEdit):
@@ -68,10 +89,18 @@ class CommandSearch(QLineEdit):
         """List the commands matching the box's text."""
         self.matches = match_actions(self.text(), self._actions(), self._words(), MAX_LISTED)
         self.popup.clear()
+        empty_space = QPixmap(
+            self.popup.style().pixelMetric(QStyle.PixelMetric.PM_SmallIconSize), 1
+        )
+        empty_space.fill(Qt.GlobalColor.transparent)
+        blank = QIcon(empty_space)  # names without an icon stand in line with the others
         for action in self.matches:
-            label = action.text().replace("&", "")
+            label = shown_name(action)
             shortcut = action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
-            item = QListWidgetItem(action.icon(), f"{label}    {shortcut}" if shortcut else label)
+            icon = blank if action.icon().isNull() else action.icon()
+            item = QListWidgetItem(icon, f"{label}    {shortcut}" if shortcut else label)
+            if not action.isEnabled():
+                item.setFlags(Qt.ItemFlag.NoItemFlags)
             tip = action.toolTip()
             if tip and tip != label:
                 item.setToolTip(tip)
@@ -106,6 +135,8 @@ class CommandSearch(QLineEdit):
         if not 0 <= index < len(self.matches):
             return False
         action = self.matches[index]
+        if not action.isEnabled():
+            return False
         self.clear()  # hides the list
         self.clearFocus()
         action.trigger()

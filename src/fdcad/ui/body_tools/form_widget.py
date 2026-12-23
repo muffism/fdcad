@@ -15,7 +15,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QEvent, QObject, QRunnable, Qt, QThreadPool, Signal
-from PySide6.QtGui import QKeyEvent, QStandardItemModel
+from PySide6.QtGui import QKeyEvent, QShowEvent, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -32,6 +32,9 @@ from PySide6.QtWidgets import (
 
 from fdcad.core.document.model import Document, Feature, Param
 from fdcad.core.kernel import kernel_job
+from fdcad.core.naming.plain import owner_text, owners
+from fdcad.core.sketch.explain import item_name, item_number
+from fdcad.core.sketch.model import sketch_from_data
 from fdcad.core.units import Kind
 from fdcad.ui import strings_phase3 as text
 from fdcad.ui.background import start_job
@@ -43,6 +46,8 @@ from fdcad.ui.body_tools.forms import (
     parse_skip,
 )
 from fdcad.ui.property_panel.groups import Group
+from fdcad.ui.property_panel.pick_rows import RowPointer, detail, label_of
+from fdcad.ui.strings import PICK_LABELS
 
 if TYPE_CHECKING:
     from fdcad.ui.property_panel.panel import PropertyPanel
@@ -76,14 +81,26 @@ def copyable(f: Feature) -> bool:
 def ref_label(doc: Document, ref: dict[str, Any], body_index: int | None = None) -> str:
     """Short text for a stored pick."""
     if "sketch_entity" in ref:
-        return f"{_feature_name(doc, ref.get('feature'))} {ref['sketch_entity']}"
+        return f"{_feature_name(doc, ref.get('feature'))} {_sketch_item(doc, ref)}"
     if isinstance(ref.get("axis"), str) and ref["axis"] in text.ORIGIN_AXES:
         return text.ORIGIN_AXES[ref["axis"]]
     if isinstance(ref.get("feature"), str) and "kind" not in ref:
         return _feature_name(doc, ref["feature"])
     if body_index is not None:
         return text.PICK_BODY.format(index=body_index + 1)
-    return str(ref.get("name", "?"))
+    ids = owners(str(ref.get("name", "")))
+    label = PICK_LABELS.get(str(ref.get("kind")), "{feature}")
+    return label.format(feature=owner_text(ids, doc))
+
+
+def _sketch_item(doc: Document, ref: dict[str, Any]) -> str:
+    """The picked item of a sketch in words: "line 4"."""
+    eid = str(ref["sketch_entity"])
+    try:
+        sketch = sketch_from_data(doc.feature(str(ref.get("feature"))).data)
+    except (KeyError, ValueError, TypeError):
+        return item_number(eid)
+    return item_name(sketch, eid)
 
 
 def _feature_name(doc: Document, fid: Any) -> str:
@@ -99,7 +116,6 @@ class PickBox(QWidget):
 
     changed = Signal()
     activated = Signal(str)  # field name
-    hovered = Signal(list)  # names to highlight
 
     def __init__(self, spec: Field, doc: Document, before: list[Feature]) -> None:
         super().__init__()
@@ -133,14 +149,14 @@ class PickBox(QWidget):
         self.list.setObjectName("pick_box")
         self.list.setToolTip(spec.tip)
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        rows = 4 if spec.multiple else 1
-        self.list.setFixedHeight(self.list.fontMetrics().height() * (rows + 1) + 8)
-        self._rows = rows
+        self._grow()
         pick_menu(self.list, self.remove_selected, self.clear_all)  # TR206
         self.list.model().rowsInserted.connect(lambda *_a: self._grow())
         self.list.model().rowsRemoved.connect(lambda *_a: self._grow())
+        self.list.model().modelReset.connect(self._grow)  # clear() resets the model
         self.list.installEventFilter(self)
-        self.list.itemSelectionChanged.connect(self._selection)
+        self.pointer = RowPointer(self.list)  # row numbers and marks in the view (D2943)
+        self.pointer.setProperty("bodies", "body" in spec.accept)
         layout.addWidget(self.list)
 
     # Contents ------------------------------------------------------------------------
@@ -175,6 +191,7 @@ class PickBox(QWidget):
     def _append(self, ref: dict[str, Any], label: str) -> None:
         item = QListWidgetItem(label)
         item.setData(Qt.ItemDataRole.UserRole, copy.deepcopy(ref))
+        item.setToolTip(detail(label, ref, self.doc.units))
         self.list.addItem(item)
 
     def add(self, ref: dict[str, Any], label: str, by_label: bool = False) -> None:
@@ -187,7 +204,7 @@ class PickBox(QWidget):
             i
             for i in range(self.list.count())
             if _same_ref(self.list.item(i).data(Qt.ItemDataRole.UserRole), ref)
-            or (by_label and self.list.item(i).text() == label)
+            or (by_label and label_of(self.list.item(i)) == label)
         ]
         if not self.spec.multiple:
             self.list.clear()
@@ -199,8 +216,21 @@ class PickBox(QWidget):
         self.changed.emit()
 
     def _grow(self) -> None:
-        if self.spec.multiple:
-            grow(self.list, self._rows, 10)  # the box grows with its list (TR206)
+        self._follow_combo()
+        if self.spec.multiple and self.list.count():
+            grow(self.list, 4, 10)  # keep room for more picks (D861)
+        else:
+            grow(self.list, 1, 1)
+
+    def _follow_combo(self) -> None:
+        """The plane list above a single pick says what the box holds: the plane, or that
+        it was picked in the view. It said "(none)" above a picked face."""
+        if self.combo is None or self.spec.multiple:
+            return
+        refs = self.refs()
+        index = max(self.combo.findData(refs[0]), 0) if refs else 0
+        self.combo.setItemText(0, text.PICKED_IN_VIEW if refs and not index else text.NO_PLANE)
+        self.combo.setCurrentIndex(index)
 
     def clear_all(self) -> None:
         """Clear Selections: remove every pick."""
@@ -222,14 +252,6 @@ class PickBox(QWidget):
         elif not self.spec.multiple:
             self.list.clear()
             self.changed.emit()
-
-    def _selection(self) -> None:
-        names = []
-        for item in self.list.selectedItems():
-            data = item.data(Qt.ItemDataRole.UserRole)
-            if isinstance(data, dict) and isinstance(data.get("name"), str):
-                names.append(data["name"])
-        self.hovered.emit(names)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
         """Delete removes rows; focus makes this the box that takes view picks."""
@@ -318,12 +340,14 @@ class FeatureList(QListWidget):
                 out.append({"feature": str(item.data(Qt.ItemDataRole.UserRole))})
         return out
 
-    def tick(self, fid: str) -> None:
-        """Tick a feature (clicked in the tree)."""
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 (Qt)
+        """Start with the first ticked feature in sight: it can be the last of many."""
+        super().showEvent(event)
         for i in range(self.count()):
             item = self.item(i)
-            if item is not None and item.data(Qt.ItemDataRole.UserRole) == fid:
-                item.setCheckState(Qt.CheckState.Checked)
+            if item is not None and item.checkState() == Qt.CheckState.Checked:
+                self.scrollToItem(item)
+                break
 
 
 class ResultList(QWidget):
@@ -507,7 +531,6 @@ class FeatureForm(QObject):
 
     changed = Signal()
     face_added = Signal(object)  # the picked face (TopoDS_Face), for the helper bar
-    highlight = Signal(list)  # names to show in the view
 
     def __init__(
         self,
@@ -622,7 +645,9 @@ class FeatureForm(QObject):
             if not isinstance(current, Param):
                 default = self.form.defaults.get(spec.name)
                 current = Param(*default) if isinstance(default, tuple) else None
-            row = ValueField(spec.value_kind, self.doc.units, variables, current)
+            row = ValueField(
+                spec.value_kind, self.doc.units, variables, current, optional=spec.optional
+            )
             row.setToolTip(spec.tip)
             row.edit.textChanged.connect(self._changed)
             row.edit.returnPressed.connect(self.panel.accept)
@@ -668,7 +693,6 @@ class FeatureForm(QObject):
             box_.set_value(feature.refs.get(spec.name), label)
             box_.changed.connect(self._changed)
             box_.activated.connect(self._activate)
-            box_.hovered.connect(self.highlight.emit)
             widget = box_
         elif spec.kind == "features":
             widget = FeatureList(self.before, feature.refs.get("features"))
@@ -888,6 +912,9 @@ class FeatureForm(QObject):
                 continue
             widget = self.widgets[name]
             if spec.kind == "value":
+                if widget.left_empty():
+                    feature.params.pop(name, None)
+                    continue
                 param = widget.param()
                 if param is None:
                     return None, f"{spec.label}: {widget.info.text()}"

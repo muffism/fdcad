@@ -20,6 +20,7 @@ import itertools
 import math
 from dataclasses import dataclass, field
 
+from fdcad.core.sketch.explain import item_number
 from fdcad.core.sketch.freeform import sample
 from fdcad.core.sketch.model import (
     Arc,
@@ -219,12 +220,13 @@ def problems(
     for key in dangling if dangling is not None else dangling_items(sketch):
         names = item_entities(sketch, key)
         missing = [e for e in names if e not in sketch.entities]
+        gone = ", ".join(f"item {item_number(e)}" for e in missing)
         out.append(
             Problem(
                 "dangling",
                 [key],
                 [e for e in names if e in sketch.entities],
-                f"{item_name(sketch, key)} names {', '.join(missing)}, which no longer exists.",
+                f"{item_name(sketch, key)} names {gone}, which no longer exists.",
                 missing=missing,
             )
         )

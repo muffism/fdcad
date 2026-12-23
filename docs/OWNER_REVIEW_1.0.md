@@ -2,15 +2,17 @@
 
 This is PLAN.md section 13 filled in for the v1.0 release. The steps are ordered by risk: the ones most likely to find a release blocker come first. Each step says what to do and what you should see. Tick a box when it passes; note the step number for anything that does not.
 
-Build the installers first: run the Release workflow by hand with platforms "both" (Actions, Release, Run workflow). It builds and uploads both installers without publishing anything. The version shows as 1.0.0.dev0 until you tag.
+Run the Release workflow by hand with platforms "both" (Actions, Release, Run workflow). Download and unzip the windows-installer and macos-dmg artifacts. A manual build adds `-dev` to the filenames without publishing a release. The app version is 1.0.0.
 
 ## 1. Install and start (highest risk: the app must open on both platforms)
 
-- [ ] 1.1 Windows: run `FDCAD-1.0.0.dev0-dev-windows-x64-setup.exe`. The setup window and the installed app show the FDCAD icon (a white block with a hole on a blue tile). FDCAD appears in the Start menu with an uninstall entry.
-- [ ] 1.2 Windows: double click any `.fdprt` file (and an older `.fdef` file) in Explorer. FDCAD opens it, and the file shows the FDCAD icon.
-- [ ] 1.3 Mac: open the DMG, drag FDCAD to Applications, right click it and choose Open. The Dock shows the FDCAD icon and the 3D view draws the part (not a grey box).
-- [ ] 1.4 Mac: double click a `.fdprt` file in Finder. FDCAD opens it.
-- [ ] 1.5 Both: the first start shows the Welcome window. Close it, quit and start again: it does not come back. Help, Welcome shows it again.
+Use a fresh user profile on each system. Follow the [first launch instructions](../README.md#first-launch-of-an-unsigned-app) for any system warning. Check Welcome on each system before opening a file.
+
+- [ ] 1.1 Windows x64. Run `FDCAD-1.0.0-dev-windows-x64-setup.exe`. Check the setup and app icons for the letters FD in white and orange on a dark blue tile. Check the Start menu for FDCAD and its uninstaller. Launch FDCAD.
+- [ ] 1.2 Apple Silicon Mac. Open `FDCAD-1.0.0-dev-macos-arm64.dmg`, drag FDCAD to Applications and open it from there. Check the FD icon in the Dock.
+- [ ] 1.3 Both. Check that Make your first part explains what to do with and without an open part. Click Close Welcome. Check that the start page appears with no part open. Quit and launch again. Welcome stays closed until you choose Help, Welcome.
+- [ ] 1.4 Both. Close Welcome. Choose File, Open Sample, Bracket. Check that the 3D view draws the bracket. Use File, Save As to save `My bracket.fdprt` in your own folder. Quit FDCAD.
+- [ ] 1.5 Both. Double click `My bracket.fdprt` in Explorer or Finder. Check that FDCAD opens the saved part. With FDCAD running, double click an older `.fdef` part. It opens in the same window. Check the file icons and reopen the Bracket sample to check the original is unchanged.
 - [ ] 1.6 Both: turn on a high resolution display setting (Retina on the Mac, 150 percent scaling on Windows). Icons, text and the 3D view are sharp and sized right.
 
 ## 2. Files from earlier versions (data loss risk)
@@ -59,6 +61,6 @@ The budget tests pass in CI; these confirm them on your machines.
 ## 8. Release
 
 - [ ] 8.1 Read `docs/RELEASE_NOTES_1.0.md` and `CHANGELOG.md` section 1.0.0. Set the date in both.
-- [ ] 8.2 Run `uv run python tools/set_version.py 1.0.0`, then `uv lock`, and commit. The release workflow refuses a `v1.0.0` tag while the app still says 1.0.0.dev0.
+- [ ] 8.2 Check that `src/fdcad/__init__.py` and `pyproject.toml` both say 1.0.0. The release workflow checks the tag against the app version.
 - [ ] 8.3 Merge the pull request, or reply with the numbers of the steps that failed.
 - [ ] 8.4 Tag `v1.0.0`. The release workflow builds both installers and publishes them with the 1.0.0 changelog section as notes.

@@ -74,10 +74,10 @@ def test_strip_prefix() -> None:
     assert strip_prefix("Sketch 1") == "Sketch 1"
 
 
-# T1.5.2: discard restores the view ----------------------------------------------------------
+# T1.5.2: leaving restores the view -----------------------------------------------------------
 
 
-def test_discard_restores_the_view_and_keep_does_not(
+def test_leaving_a_sketch_restores_the_view(
     qtbot: QtBot,
     window: MainWindow,  # noqa: F811
 ) -> None:
@@ -93,7 +93,22 @@ def test_discard_restores_the_view_and_keep_does_not(
     window.sketch_mode.start(plane_id=plane_id(tab, "Front Plane"))
     canvas_of(window)
     window.sketch_mode.accept()
-    assert restored == ["pose before"]  # exit and keep leaves the view as it is
+    assert restored == ["pose before"] * 2  # exit and keep does the same (D2932)
+
+
+def test_a_first_sketch_is_framed_when_it_is_kept(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """D2932: with no solid the view from before knew only the default planes."""
+    tab = new_part(qtbot, window)
+    framed: list[object] = []
+    tab.viewport.zoom_to = framed.append  # type: ignore[attr-defined]
+    assert window.sketch_mode is not None
+    window.sketch_mode.start(plane_id=plane_id(tab, "Front Plane"))
+    canvas_of(window).edit.sketch.add_line(0, 0, 500, 0)
+    window.sketch_mode.accept()
+    assert len(framed) == 1
 
 
 # T10.1: shortcut bar search -----------------------------------------------------------------

@@ -108,13 +108,26 @@ def _corner_links(sketch: Sketch, ends: tuple[str, str]) -> list[Relation | Dime
     return out
 
 
+def _lengths_to(sketch: Sketch, c: _Corner, lines: tuple[str, str]) -> list[tuple[Dimension, Line]]:
+    """The length dimensions of ``lines`` that run up to the corner, with their line. A line
+    that stops short of the corner is left out: its length is not measured to there."""
+    out = []
+    for lid, end in zip(lines, c.ends, strict=True):
+        line = sketch.entities[lid]
+        assert isinstance(line, Line)
+        if dist(sketch.xy(end), c.x) < 1e-6:
+            out += [(d, line) for d in sketch.dimensions if d.entities == [lid]]
+    return out
+
+
 def _keep_corner(
     sketch: Sketch, c: _Corner, l1: str, l2: str, keep: bool, force: bool
 ) -> str | None:
     """Move what holds the corner to a construction point at it (keep), or check
     that deleting it was confirmed. Returns the new point id or None."""
     links = _corner_links(sketch, c.ends)
-    if not links:
+    lengths = _lengths_to(sketch, c, (l1, l2)) if keep else []
+    if not links and not lengths:
         return None
     if not keep:
         if not force:
@@ -125,12 +138,26 @@ def _keep_corner(
         return None
     pid = sketch.add_point(c.x[0], c.x[1], construction=True)
     sketch.relate("intersection", pid, l1, l2)
-    for item in links:
+    for dim, line in lengths:
+        dim.entities = [line.p1, line.p2]  # the full length, up to the corner
+    for item in [*links, *(dim for dim, _line in lengths)]:
         item.entities = [pid if e in c.ends else e for e in item.entities]
-    # A relation that now names the new point twice says nothing.
-    sketch.relations = [
-        r for r in sketch.relations if not (r.type == "coincident" and r.entities.count(pid) > 1)
-    ]
+    # A relation that now names the new point twice says nothing, and one that both ends
+    # had to the same thing, such as the sketch origin, is needed once. One that is
+    # switched off does not count for one that is on, and one of the user's own stays so.
+    seen: dict[tuple[bool, tuple[str, ...]], Relation] = {}
+    kept = []
+    for r in sketch.relations:
+        if r.type == "coincident" and pid in r.entities:
+            key = (r.off, tuple(sorted(r.entities)))
+            if r.entities.count(pid) > 1:
+                continue
+            if key in seen:
+                seen[key].weak = seen[key].weak and r.weak
+                continue
+            seen[key] = r
+        kept.append(r)
+    sketch.relations = kept
     return pid
 
 
@@ -170,8 +197,7 @@ def fillet(
     n = math.hypot(*bis)
     h = radius / math.sin(c.theta / 2)
     centre = (c.x[0] + h * bis[0] / n, c.x[1] + h * bis[1] / n)
-    p1 = _move_corner_end(sketch, l1, c.ends[0], t1, result.report)
-    p2 = _move_corner_end(sketch, l2, c.ends[1], t2, result.report)
+    p1, p2 = _cut_back(sketch, (l1, l2), c, (t1, t2), result.report)
     a1 = math.atan2(t1[1] - centre[1], t1[0] - centre[0])
     a2 = math.atan2(t2[1] - centre[1], t2[0] - centre[0])
     # The short way round from t1 to t2.
@@ -197,6 +223,20 @@ def fillet(
         result.dimensions.append(dim.id)
     result.curve = aid
     return result
+
+
+def _cut_back(
+    sketch: Sketch, lines: tuple[str, str], c: _Corner, to: tuple[Vec, Vec], report: Report
+) -> tuple[str, str]:
+    """Move both corner ends to where the new curve joins them. The join between the two
+    ends is not reported as lost: the new curve takes its place."""
+    p1 = _move_corner_end(sketch, lines[0], c.ends[0], to[0], report)
+    p2 = _move_corner_end(sketch, lines[1], c.ends[1], to[1], report)
+    ends = {*c.ends, p1, p2}
+    report.relations = [
+        r for r in report.relations if not (r.type == "coincident" and set(r.entities) <= ends)
+    ]
+    return p1, p2
 
 
 def _move_corner_end(sketch: Sketch, lid: str, pid: str, to: Vec, report: Report) -> str:
@@ -242,8 +282,7 @@ def chamfer(
     result.corner_point = pid
     q1 = (c.x[0] + d1 * c.dirs[0][0], c.x[1] + d1 * c.dirs[0][1])
     q2 = (c.x[0] + d2 * c.dirs[1][0], c.x[1] + d2 * c.dirs[1][1])
-    p1 = _move_corner_end(sketch, l1, c.ends[0], q1, result.report)
-    p2 = _move_corner_end(sketch, l2, c.ends[1], q2, result.report)
+    p1, p2 = _cut_back(sketch, (l1, l2), c, (q1, q2), result.report)
     lid = sketch.add_line(q1[0], q1[1], q2[0], q2[1])
     line = sketch.entities[lid]
     assert isinstance(line, Line)

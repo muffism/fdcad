@@ -17,7 +17,8 @@ Params:
   "turns" (TR56, D1504: ``twist_turns`` whole or part turns, the angle times 360
   degrees). On a closed path an angle or turns twist must be whole turns.
 - ``corners`` (TR137, D1515): optional, how the section passes a sharp corner of
-  the path: "smooth" (default, the kernel turns the section), "mitre" (the two
+  the path: "smooth" (default when missing, the kernel turns the section, which is
+  wrong at a sharp corner, D2969), "mitre" (the two
   sweeps meet in a sharp edge on the corner's bisector) or "round" (a rounded
   corner about the path's corner point).
 - ``start_tangency`` (TR56, D1905): optional, "none" (default: the section is the
@@ -91,6 +92,8 @@ from fdcad.core.units import Kind
 TWISTS = ("none", "minimum", "angle", "direction", "turns")
 #: How the section turns along the path (TR56 adds "curvature", D1504).
 ORIENTATIONS = ("follow_path", "keep_normal", "curvature", "face", "second_path")
+#: A path that turns by more than this (radians) at a joint has a sharp corner (D2969).
+_SHARP = math.radians(5)
 #: How the section passes a sharp corner of the path (TR137, D1515).
 CORNERS = ("smooth", "mitre", "round")
 #: How the section meets the path at its start (TR56 item 1, D1905).
@@ -940,6 +943,22 @@ class Sweep(FeatureType):
 
             # TR139 (D1509): name the tightest bend and the ways out.
             raise FeatureError(crossing_message(owner, path, reach(list(profile.faces), start)))
+        if (
+            settings.corners == "smooth"
+            and not settings.keep
+            and not all(smooth_path(p, _SHARP) for p in paths)
+        ):
+            # The kernel's default join cuts the shape short, or turns it inside out, at a
+            # sharp corner. A saved sweep keeps its shape, and is told (D2969).
+            issues = [
+                *issues,
+                Issue(
+                    FeatureState.WARNING,
+                    f"{owner}: the path has a sharp corner, and Corners is set to Smooth, "
+                    "which gives a wrong shape there. Set Corners to Mitre or Round.",
+                    code="smooth_at_corner",
+                ),
+            ]
         if settings.keep and settings.twist == "minimum":
             # The section never turns, so there is no twist to keep small (audit B item 20).
             issues = [

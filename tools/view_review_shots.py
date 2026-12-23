@@ -1,4 +1,4 @@
-"""Save pictures of the 3D view for a design review, in Light and Dark.
+"""Save pictures of the 3D view for a design review, in each built-in theme.
 
     uv run python tools/view_review_shots.py --out .shots/view_before
         [--themes light,dark] [--width 1440] [--height 900] [--only parts,select]
@@ -495,14 +495,14 @@ def _use_samples(samples: int) -> None:
     """Draw every view of this run with ``samples`` smoothing samples."""
     from fdcad.ui.viewport import look
 
-    look.msaa_samples = lambda *_a, **_k: samples  # type: ignore[assignment]
+    look.msaa_samples = lambda *_a, **_k: samples
 
 
 def main() -> int:
     """Open the main window on the real screen and save the view review pictures."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=".shots/view", help="folder for the PNG files")
-    parser.add_argument("--themes", default="light,dark")
+    parser.add_argument("--themes", help="comma-separated themes (default: all)")
     parser.add_argument("--width", type=int, default=1440)
     parser.add_argument("--height", type=int, default=900)
     parser.add_argument("--only", default="", help="shots to take, e.g. parts,select")
@@ -520,23 +520,19 @@ def main() -> int:
     from PySide6.QtCore import QSettings
     from PySide6.QtWidgets import QApplication
 
-    from fdcad.ui.preferences.settings import Settings, Theme
+    from fdcad.ui.preferences.settings import Settings
+    from fdcad.ui.themes.theme import SCHEMES
 
     app = QApplication(sys.argv)
     if args.samples >= 0:
         _use_samples(args.samples)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    themes = {
-        "light": Theme.LIGHT,
-        "beige": Theme.BEIGE,
-        "dark": Theme.DARK,
-        "stealth": Theme.STEALTH,
-    }
+    themes = {choice.value: choice for choice in SCHEMES}
     failed: list[str] = []
     size = (args.width, args.height)
     only = {n.strip() for n in args.only.split(",") if n.strip()}
-    for name in [n.strip() for n in args.themes.split(",") if n.strip()]:
+    for name in [n.strip() for n in (args.themes or ",".join(themes)).split(",") if n.strip()]:
         settings = Settings(
             QSettings(str(scratch / f"prefs_{name}.ini"), QSettings.Format.IniFormat)
         )

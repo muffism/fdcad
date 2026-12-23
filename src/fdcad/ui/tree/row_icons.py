@@ -9,6 +9,8 @@ feature shows a faded icon.
 
 from __future__ import annotations
 
+from functools import cache
+
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QBrush, QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 
@@ -73,7 +75,15 @@ def icon_name(feature: Feature) -> str:
     if feature.type in TYPE_ICONS:
         return TYPE_ICONS[feature.type]
     operation = str(feature.params.get("operation", "boss"))
-    return OPERATION_ICONS.get((feature.type, operation), "tree.body")
+    found = OPERATION_ICONS.get((feature.type, operation))
+    return found or _command_icon(feature.type)
+
+
+@cache
+def _command_icon(ftype: str) -> str:
+    """The icon of the command that makes ``ftype``, or a plain body when it has none."""
+    name = f"feature.{ftype}"
+    return name if icons.icon_path(name).exists() else "tree.body"
 
 
 def row_icon(

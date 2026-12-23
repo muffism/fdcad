@@ -528,8 +528,7 @@ class HoleForm(SpecForm):
         self.tabs.addTab(text.TAB_TYPE)
         self.tabs.addTab(text.TAB_POSITIONS)
         self.tabs.currentChanged.connect(lambda _i: self._changed())
-        holder = self.group("tabs", text.GROUP_HOLE, T["hole_type"])
-        holder.form.addRow(self.tabs)
+        self.panel.use_tab_bar(self.tabs)
         self.own_points: list[tuple[float, float]] = []
         data = self.feature.data.get("positions")
         if isinstance(data, dict):
@@ -1012,6 +1011,9 @@ class HoleForm(SpecForm):
         if plane is None:
             return False
         u, v, _h = plane.to_2d(*point)
+        near = float(values.get("diameter") or 0.0) / 4
+        if any(math.dist((u, v), p) < near for p in self.own_points):
+            return True  # a double click, not a second hole in the same place
         self.own_points.append((u, v))
         self._fill_table()
         self._changed()

@@ -34,6 +34,7 @@ from fdcad.core.features.fillet_partial import PARTIAL_KINDS
 from fdcad.core.naming.names import NamedShape
 from fdcad.core.units import Kind, UnitSystem
 from fdcad.ui import strings
+from fdcad.ui.layout_items import widget_at
 from fdcad.ui.property_panel.columns import narrow_boxes
 from fdcad.ui.property_panel.forms.base import FeatureForm, PickList, form
 from fdcad.ui.property_panel.forms.face_sets import FaceSets
@@ -230,8 +231,7 @@ def share_columns(*layouts: QFormLayout) -> None:
                 (QFormLayout.ItemRole.LabelRole, labels),
                 (QFormLayout.ItemRole.FieldRole, fields),
             ):
-                item = layout.itemAt(row, role)
-                widget = item.widget() if item is not None else None
+                widget = widget_at(layout, row, role)
                 if widget is not None:
                     widget.setMinimumWidth(0)
                     found.append(widget)
@@ -260,7 +260,7 @@ def _row_shown(widget: QWidget) -> bool:
 class FilletForm(FeatureForm):
     """Edits a fillet."""
 
-    remembered_keys = ("fillet_type", "radius", "multiple_radius", "transition")
+    remembered_keys = ("radius", "transition")  # sizes, not the kind of fillet (D2944)
     first_param = "radius"
     preview_mode = "full"  # remembered for the session, like the other settings
     _row_edges: list[str] | None = None  # edge names the radius rows were made for
@@ -306,10 +306,6 @@ class FilletForm(FeatureForm):
         # Three ways to add edges, each a list and its buttons: 4 px inside one way and
         # 16 px between two, or the nine controls read as one long column (D2803).
         add_group.form.setVerticalSpacing(4 * unit(add_group.font()))
-        hint = QLabel(strings.FILLET_PICK_HINT)
-        hint.setWordWrap(True)
-        hint.setObjectName("field_info")
-        items_group.form.addRow(hint)
         self.mode = QComboBox()
         self.mode.setToolTip(_TIP["preview_mode"])
         for choice in PREVIEW_MODES:
@@ -838,6 +834,11 @@ class FilletForm(FeatureForm):
     def for_preview(self, feature: Feature) -> Feature | None:
         """None for no preview; the partial preview draws only the outline (D585)."""
         return preview_for_mode(feature, FilletForm.preview_mode)
+
+    def next_pick(self) -> str | None:
+        """Right click in the view: the next face set takes the picks (D2940)."""
+        sets = self.kind.currentData() in ("face", "full_round")
+        return self.face_sets.next_pick() if sets else None
 
     def take_shapes(self, body: NamedShape, shapes: list[Any]) -> str | None:
         """Picked edges and faces become items; faces go to the face sets for the face

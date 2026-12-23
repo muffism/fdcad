@@ -10,6 +10,7 @@ from PySide6.QtCore import QThreadPool
 from PySide6.QtWidgets import QDialog, QLabel, QVBoxLayout, QWidget
 
 from fdcad.ui import strings_config as text
+from fdcad.ui.background import start_job
 
 if TYPE_CHECKING:
     from fdcad.core.config_preview import Preview
@@ -68,7 +69,7 @@ class ConfigPreview(QDialog):
         job = _Job(work)
         job.signals.done.connect(lambda message: self.finished_build(found.get("preview"), message))
         self.job = job
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
 
     def finished_build(self, preview: Preview | None, message: str = "") -> None:
         """Show the built shape, or say why there is none."""

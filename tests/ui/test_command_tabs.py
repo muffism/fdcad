@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
-from PySide6.QtGui import QAction, QMouseEvent
+from PySide6.QtGui import QAction, QFont, QKeySequence, QMouseEvent, QTextDocument
 from PySide6.QtWidgets import QApplication, QWidget
 from pytestqt.qtbot import QtBot
 
@@ -12,13 +14,29 @@ from fdcad.core.units import UnitSystem
 from fdcad.ui import icons, strings
 from fdcad.ui.command_tabs.ribbon import CompactButton, LargeButton, RibbonPanel
 from fdcad.ui.command_tabs.tabs import SKETCH_GROUPS, CommandTabs, HoldToMoveTabBar, build_panel
+from fdcad.ui.main_window.actions import CommandActions
 from fdcad.ui.main_window.status_bar import sketch_state
 from fdcad.ui.main_window.window import MainWindow
 from fdcad.ui.node_editor.strings import TAB_GRAPH
+from fdcad.ui.preferences.settings import Settings
 from fdcad.ui.strings_sheetmetal import TAB_SHEET_METAL as SHEET_TAB
+from fdcad.ui.themes import app_style, theme
+from tests.ui.test_input import settings
 from tests.ui.test_main_window import _folders, _open_plate, window
 
-__all__ = ["_folders", "window"]
+__all__ = ["_folders", "settings", "window"]
+
+
+@pytest.fixture
+def _look_put_back(qapp: QApplication) -> Iterator[None]:
+    """A theme set by a test stays in the shared app and changes the sizes later tests see."""
+    font = QFont(qapp.font())
+    yield
+    app_style._uninstall()
+    qapp.setStyleSheet("")
+    qapp.setPalette(qapp.style().standardPalette())
+    qapp.setFont(font)
+    theme._forced = None
 
 
 def _buttons(window: MainWindow, name: str) -> dict[str, LargeButton | CompactButton]:
@@ -83,6 +101,36 @@ def test_every_button_has_an_icon_and_a_rich_tooltip(window: MainWindow) -> None
             assert action.toolTip().startswith("<b>"), cid
             assert strings.TOOLTIP_TEXT[cid] in action.toolTip(), cid
             assert not button.icon().isNull(), cid
+
+
+@pytest.mark.parametrize("keys", [["F8"], ["Ctrl+<", "Alt+&"], []])
+def test_tooltip_emphasises_remapped_keys(
+    qtbot: QtBot, settings: Settings, keys: list[str]
+) -> None:
+    cid = "feature.extrude"
+    owner = QWidget()
+    qtbot.addWidget(owner)
+    commands = CommandActions(owner, settings)
+    action = commands.add(cid, lambda: None)
+    settings.shortcut_overrides = {cid: keys}
+    commands.reload()
+    commands.update_tip(cid)
+    doc = QTextDocument()
+    doc.setHtml(action.toolTip())
+    text = doc.toPlainText()
+    description = strings.TOOLTIP_TEXT[cid]
+    assert description in text
+    assert doc.find(description).charFormat().fontWeight() < QFont.Weight.Bold
+    if not keys:
+        assert "Shortcut:" not in text
+        return
+    shown = ", ".join(
+        QKeySequence(k).toString(QKeySequence.SequenceFormat.NativeText) for k in keys
+    )
+    assert f"{description}\nShortcut: {shown}" in text
+    assert doc.find("Shortcut:").charFormat().fontWeight() < QFont.Weight.Bold
+    for key in shown.split(", "):
+        assert doc.find(key).charFormat().fontWeight() >= QFont.Weight.Bold
 
 
 def test_menu_actions_carry_icons(window: MainWindow) -> None:
@@ -278,7 +326,8 @@ def test_status_bar_order_units_and_sketch_status(qtbot: QtBot, window: MainWind
     tab, _ = _open_plate(qtbot, window)
     bar = window.statusBar()
     widgets = [window.bodies, window.progress, window.sketch_status, window.coords]
-    xs = [w.x() for w in [*widgets, window.unit_button] if w.isVisible()]
+    shown = [w for w in [*widgets, window.unit_button] if w.isVisible()]
+    xs = [w.mapTo(bar, w.rect().topLeft()).x() for w in shown]
     assert xs == sorted(xs)  # unit selector at the far right
     assert window.unit_button.parent() is not None and bar.isAncestorOf(window.unit_button)
     with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):
@@ -306,6 +355,7 @@ def test_theme_change_redraws_icons(qtbot: QtBot, window: MainWindow) -> None:
     assert not tab.view_toolbar.styles.icon().isNull()
 
 
+@pytest.mark.usefixtures("_look_put_back")
 def test_window_fits_a_small_screen_and_tabs_scroll(qtbot: QtBot, window: MainWindow) -> None:
     # The Features and Sketch tabs made the window at least 1330 px wide, wider
     # than a 1280 px screen (round 10e, D632). The tabs now scroll sideways.
@@ -314,7 +364,6 @@ def test_window_fits_a_small_screen_and_tabs_scroll(qtbot: QtBot, window: MainWi
     from PySide6.QtWidgets import QApplication
 
     from fdcad.ui.preferences.settings import Theme
-    from fdcad.ui.themes import theme
 
     app = QApplication.instance()
     assert isinstance(app, QApplication)
@@ -364,6 +413,7 @@ def test_compact_labels_are_never_cut(qtbot: QtBot, window: MainWindow) -> None:
                 assert button.width() >= button.sizeHint().width(), button.text()
 
 
+@pytest.mark.usefixtures("_look_put_back")
 def test_every_tab_has_the_panel_colour(qtbot: QtBot, window: MainWindow) -> None:
     # Only Features, Sketch and Evaluate had the panel colour, so on the other
     # tabs the selected tab did not join its panel (round 10e, D632).
@@ -371,7 +421,6 @@ def test_every_tab_has_the_panel_colour(qtbot: QtBot, window: MainWindow) -> Non
     from PySide6.QtWidgets import QApplication
 
     from fdcad.ui.preferences.settings import Theme
-    from fdcad.ui.themes import theme
 
     app = QApplication.instance()
     assert isinstance(app, QApplication)

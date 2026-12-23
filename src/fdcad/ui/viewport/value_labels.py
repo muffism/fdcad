@@ -32,6 +32,8 @@ class ValueLabel:
     param: str
     point: Vec3
     text: str
+    #: Lines of points (mm) the label keeps clear of on screen (D2916).
+    avoid: tuple[tuple[Vec3, ...], ...] = ()
 
 
 def starts_typing(text: str, modifiers: Qt.KeyboardModifier) -> bool:
@@ -73,10 +75,53 @@ def label_text(field: Any) -> str:
 
 #: Fields whose label is left out of the view while they keep their plain value (D816):
 #: a twist of 0 and a scale of 1 change nothing, so they would only crowd the model.
-QUIET_AT = {"end_twist": 0.0, "end_scale": 1.0, "profile_offset": 0.0}
+QUIET_AT = {
+    "end_twist": 0.0,
+    "end_scale": 1.0,
+    "profile_offset": 0.0,
+    "scale_start": 1.0,  # Sweep: a bare 1, 1 and 0 beside the path said nothing
+    "scale_end": 1.0,
+    "show_section": 0.0,
+    "fit_tolerance": 0.0,
+    "sections": 4.0,  # Loft: only counts with a centerline
+}
+
+
+#: Settings that are no size of the shape: they stay in the panel, for a label at the first
+#: pick would only cover it (D2972).
+SETTINGS = frozenset(
+    {
+        "tolerance",
+        "angle_tolerance",
+        "fit_tolerance",
+        "min_bodies",
+        "k_factor",
+        "allowance",
+        "relief_ratio",
+        "relief_width",
+        "relief_depth",
+        "corner_relief_size",
+        "overlap_ratio",
+        "ratio",
+        "low",
+        "high",
+    }
+)
+
+
+def waits_for_pick(feature: Any, geometry: Any) -> bool:
+    """True while a feature has no shape because nothing is picked for it yet. Its labels
+    would lie on the middle of the part, over what the user has to click (D2972)."""
+    if getattr(geometry, "shape", None) is not None or not getattr(geometry, "error", None):
+        return False
+    return not any(value for key, value in feature.refs.items() if key != "sheet_metal")
 
 
 def _quiet(name: str, field: Any) -> bool:
+    if name in SETTINGS:
+        return True
+    if getattr(field, "optional", False) and field.left_empty():
+        return True  # "?" in the view says less than "Not set." in the panel
     if name not in QUIET_AT:
         return False
     param = field.param()
@@ -164,9 +209,10 @@ def feature_labels(panel: Any, geometry: Any) -> list[ValueLabel]:
     anchor = getattr(geometry, "anchor", None)
     if anchor is None:
         return marker_labels(panel, geometry)
+    avoid = tuple(tuple(line) for line in getattr(geometry, "near_edges", None) or ())
     handled = {h.param for h in getattr(geometry, "handles", [])}
     return [
-        ValueLabel(name, anchor, label_text(field))
+        ValueLabel(name, anchor, label_text(field), avoid)
         for name, field in value_fields(panel).items()
         if name not in handled and not _quiet(name, field)
     ] + marker_labels(panel, geometry)

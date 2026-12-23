@@ -20,6 +20,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock, call
 
 import pytest
 from OCP.AIS import AIS_TOI_IsoU, AIS_TOI_IsoV, AIS_WireFrame
@@ -28,7 +29,8 @@ from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
 from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_VERTEX
 from OCP.TopExp import TopExp_Explorer
-from PySide6.QtCore import QPointF
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from fdcad.ui.icons import ACCENT
@@ -38,12 +40,7 @@ from fdcad.ui.viewport import widget as widget_module
 from fdcad.ui.viewport.preview import PREVIEW_TRANSPARENCY
 from fdcad.ui.viewport.views import STANDARD_VIEWS
 
-PALETTES = [
-    ("light", theme.LIGHT, False),
-    ("beige", theme.BEIGE, False),
-    ("dark", theme.DARK, True),
-    ("stealth", theme.STEALTH, True),
-]
+PALETTES = [(choice.value, p, dark) for choice, (p, _, dark) in theme.SCHEMES.items()]
 ALL = pytest.mark.parametrize(
     ("pal", "dark"), [(p, d) for _n, p, d in PALETTES], ids=[n for n, _p, _d in PALETTES]
 )
@@ -610,6 +607,74 @@ def test_wireframe_stays_a_still_drawing() -> None:
     assert "wireframe" not in widget_module.HIDDEN_LINE_STYLES
 
 
+@pytest.mark.parametrize("style", ["hidden_lines", "hidden_lines_visible"])
+@pytest.mark.parametrize("split", [False, True])
+def test_hidden_lines_return_once_after_a_turn(view: Any, style: str, split: bool) -> None:
+    """D2889. Only the moving view can skip the camera dependent pass."""
+    from fdcad.ui.viewport.view_pane import ViewPane
+
+    box = BRepPrimAPI_MakeBox(10.0, 10.0, 10.0).Shape()
+    view.show_part(box)
+    view.set_style(style)
+    face = _shapes(box, TopAbs_FACE)[0]
+    view.select_shapes([face])
+    view._hover_pos = QPointF(10, 10)
+    view._hover()
+    assert view.rim.shapes("hover")
+    view._hover_timer.start()
+    target = ViewPane(view, view) if split else view
+    if split:
+        target._view = view._viewer.CreateView()
+        target._view.SetComputedMode(True)
+    else:
+        view._large_part = True  # smoothing comes back in the same redraw
+    # Only the pixel based rotation needs a real window.
+    drawn = Mock(wraps=target._view)
+    drawn.StartRotation = Mock()
+    frames: list[bool] = []
+    drawn.Rotation = Mock(side_effect=lambda x, y: frames.append(drawn.ComputedMode()))
+    target._view = drawn
+    QTest.mousePress(target, Qt.MiddleButton, pos=QPoint(10, 10))
+    assert drawn.ComputedMode()  # a plain middle click keeps the drawing
+    for x in (20, 30, 40):
+        QTest.mouseMove(target, QPoint(x, 10))
+        assert not drawn.ComputedMode()
+        assert view.display_style == style
+        if split:
+            assert view._view.ComputedMode()
+    assert frames == [False, False, False]
+    QTest.mouseRelease(target, Qt.MiddleButton, pos=QPoint(40, 10))
+    drawn.Redraw.assert_called_once_with()
+    assert drawn.SetComputedMode.call_args_list == [call(False), call(True)]
+    assert drawn.ComputedMode()
+    assert view._part.Attributes().DrawHiddenLine() == (style == "hidden_lines_visible")
+    assert not view._hover_timer.isActive()
+    assert not view.rim.shapes("hover")
+    assert view.selected()[0].IsSame(face)
+    assert view.rim.shapes("selected")[0].IsSame(face)
+    if split:
+        target.close_view()
+
+
+@pytest.mark.parametrize("end", ["ungrab", "hide", "change_style"])
+def test_interrupted_hidden_line_turn(view: Any, end: str) -> None:
+    view.set_style("hidden_lines")
+    view.arcball = True
+    QTest.mousePress(view, Qt.MiddleButton, pos=QPoint(10, 10))
+    QTest.mouseMove(view, QPoint(50, 20))
+    assert not view._view.ComputedMode()
+    if end == "change_style":
+        view.set_style("hidden_lines_visible")
+        assert not view._view.ComputedMode()
+        view.set_style("shaded_edges")
+        QTest.mouseRelease(view, Qt.MiddleButton, pos=QPoint(50, 20))
+        assert not view._view.ComputedMode()
+    else:
+        QApplication.sendEvent(view, QEvent(QEvent.UngrabMouse if end == "ungrab" else QEvent.Hide))
+        assert view._drag is None
+        assert view._view.ComputedMode()
+
+
 @ALL
 def test_wireframe_and_the_hidden_line_styles_share_their_lines(
     pal: theme.Palette, dark: bool
@@ -899,3 +964,46 @@ def test_smoothing_cost_on_this_card() -> None:
         assert more <= 1.5 * model + 24, (more, model)
     assert results["8"]["frame_ms"] < 1000.0 / 60.0, results
     assert results["8"]["frame_p95_ms"] < 1000.0 / 30.0, results
+
+
+def test_an_imported_mesh_is_shaded_flat(view: Any) -> None:
+    """Its triangles share their corners, so the kernel smoothed the shading over the sharp
+    edges: a box had dark, blotchy sides."""
+    from OCP.Graphic3d import Graphic3d_TypeOfShadingModel
+
+    from fdcad.core.features.import_mesh import mesh_face
+    from tests.core.features.test_mesh_split import box_mesh
+
+    line = BRepBuilderAPI_MakeEdge(gp_Pnt(0, 0, 0), gp_Pnt(10, 0, 0)).Edge()
+    view.show_references([line, mesh_face(box_mesh())])
+    model = view._reference_items[1].Attributes().ShadingAspect().Aspect().ShadingModel()
+    assert model == Graphic3d_TypeOfShadingModel.Graphic3d_TypeOfShadingModel_PhongFacet
+
+
+def test_zoom_to_fit_takes_in_an_imported_mesh(view: Any, monkeypatch: Any) -> None:
+    from fdcad.core.features.import_mesh import mesh_face
+    from tests.core.features.test_mesh_split import box_mesh
+
+    class Fitted:
+        def FitAll(self, box: Any, *_rest: object) -> None:  # noqa: N802
+            self.size = box.CornerMax().X() - box.CornerMin().X()
+
+    view.show_part(BRepPrimAPI_MakeBox(1.0, 1.0, 1.0).Shape(), None)
+    view.show_references([mesh_face(box_mesh())])
+    fitted = Fitted()
+    with monkeypatch.context() as patch:
+        patch.setattr(view, "_view", fitted)
+        view._fit_content(update=False)
+    assert fitted.size > 5.0
+
+
+def test_a_part_that_runs_out_of_the_view_is_noticed(view: Any) -> None:
+    camera = view._view.Camera()
+    camera.SetEyeAndCenter(gp_Pnt(5, 5, 100), gp_Pnt(5, 5, 0))
+    camera.SetScale(20.0)  # 20 mm fit in the view's height
+    camera.SetAspect(1.0)
+    assert not view.part_outside_view()  # no part
+    view.show_part(BRepPrimAPI_MakeBox(10.0, 10.0, 1.0).Shape(), None)
+    assert not view.part_outside_view()
+    view.show_part(BRepPrimAPI_MakeBox(30.0, 10.0, 1.0).Shape(), None)
+    assert view.part_outside_view()

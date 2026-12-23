@@ -152,8 +152,7 @@ class EditSketchPlane:
     def _wait(self) -> None:
         mode = self.window.sketch_mode
         if self.tab is not None and mode is not None:
-            mode.picker.start(self.tab, self.picked, self.cancel)
-            self.window.status.setText(strings.SKETCH_PLANE_HINT)
+            mode.picker.start(self.tab, self.picked, self.cancel, strings.SKETCH_PLANE_HINT)
 
     def picked(self, ref: dict[str, Any], _placement: SketchPlane | None = None) -> None:
         """A plane or face was picked: show it and wait for OK or another pick."""

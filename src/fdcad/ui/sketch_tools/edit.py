@@ -12,6 +12,7 @@ import math
 from dataclasses import dataclass
 
 from fdcad.core.document.model import Feature, Param
+from fdcad.core.sketch.explain import item_names
 from fdcad.core.sketch.freeform import sample
 from fdcad.core.sketch.links import (
     LinkUpdate,
@@ -46,7 +47,7 @@ from fdcad.core.sketch.solver import (
     measure,
     solve,
 )
-from fdcad.core.sketch.topology import SketchIssue, check
+from fdcad.core.sketch.topology import SketchIssue, check, is_empty
 from fdcad.core.units import Kind
 from fdcad.ui.sketch_tools.geometry import Vec, arc_angles, dist
 from fdcad.ui.sketch_tools.inference import Snap
@@ -102,7 +103,7 @@ class Status:
     conflicting: set[str]
     issues: list[SketchIssue]
     #: What the status bar shows (TR38, D1301): under, full or over, or dangling,
-    #: invalid or no_solution (``core.sketch.problems.STATES``).
+    #: invalid or no_solution (``core.sketch.problems.STATES``), or empty (D2917).
     display: str = ""
 
 
@@ -133,6 +134,11 @@ class SketchEdit:
         #: Dimensions whose value was changed since the sketch opened, and whether a
         #: drag holds their geometry still (TR238, D1706).
         self.changed_dimensions: set[str] = set()
+        #: Automatic directions added since the last solve (D2952).
+        self._new_directions: list[Relation] = []
+        #: Automatic directions since the last solve that joined a group already there:
+        #: the group and the items it gained (D1303, D2952).
+        self._joined: list[tuple[Relation, list[str]]] = []
         self.lock_changed = False
         #: TR112 (D1716): drags move points with no solve (item 1), and drags give the
         #: dragged geometry's driving dimensions their new sizes (item 2, a preference).
@@ -264,6 +270,8 @@ class SketchEdit:
         issues = check(self.sketch)
         invalid = [eid for eid, _reason in invalid_items(self.sketch)]
         display = state_of(self.result, self.dangling, invalid)
+        if display == "full" and is_empty(self.sketch):
+            display = "empty"  # nothing is drawn, so nothing is defined either (D2917)
         message = self.result.message
         if display == "dangling":
             message = f"{len(self.dangling)} relations or dimensions name deleted items."
@@ -500,13 +508,50 @@ class SketchEdit:
         (TR231), are off, or Tab skipped them for this click."""
         if self.auto_relations and rtype not in self.auto_off and not self.skip_next:
             before = len(self.sketch.relations)
+            known = {id(r): set(r.entities) for r in self.sketch.relations if r.type == rtype}
             self.relate(rtype, ids)
+            for rel in self.sketch.relations[:before]:
+                new = [e for e in ids if e in rel.entities and e not in known.get(id(rel), ids)]
+                if new:
+                    self._joined.append((rel, new))
             for rel in self.sketch.relations[before:]:
                 rel.weak = True  # TR362 (D1310)
+                self._new_directions.append(rel)
+
+    def drop_spare_directions(self) -> None:
+        """Take back the automatic direction of the line just drawn when the rest already
+        gives it (D2952), such as Vertical on the line that closes a dimensioned loop:
+        it would over define the sketch. The sketch must be solved."""
+        fresh, self._new_directions = self._new_directions, []
+        joined, self._joined = self._joined, []
+        result = self.result
+        if result is None or result.conflicting or not result.redundant:
+            return
+        relations = self.sketch.relations
+        for group, new in reversed(joined):
+            # The line joined a group the user has: only the line leaves it again.
+            if not any(r is group for r in relations):
+                continue
+            members = group.entities
+            group.entities = [e for e in members if e not in new]
+            if not self._over():
+                return
+            group.entities = members
+            self.refresh(full=False)
+        for rel in reversed(fresh):
+            at = next((i for i, r in enumerate(relations) if r is rel), None)
+            if at is None:
+                continue
+            relations.pop(at)
+            if not self._over():
+                return
+            relations.insert(at, rel)
+            self.refresh(full=False)
 
     def replace_weak(self) -> str:
         """Remove automatic (weak) relations that conflict with the others and solve
         again (TR362, D1310). Returns a note naming what was removed, or ""."""
+        self.drop_spare_directions()
         result = self.result
         if result is None or not result.conflicting:
             return ""
@@ -526,7 +571,7 @@ class SketchEdit:
         names = []
         for index in weak:
             rel = self.sketch.relations.pop(index)
-            names.append(f"{rel.type.replace('_', ' ')} on {', '.join(rel.entities)}")
+            names.append(f"{rel.type.replace('_', ' ')} on {item_names(self.sketch, rel.entities)}")
         self.refresh(full=False)
         return WEAK_NOTE.format(items="; ".join(names))
 

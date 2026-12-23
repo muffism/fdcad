@@ -83,14 +83,14 @@ def test_panel_fields_share_one_left_edge_and_icons_sit_level(
     def middle(widget: QWidget) -> int:
         return widget.mapTo(panel, widget.rect().center()).y()
 
-    end, depth = panel.choices["end_condition"], panel.values["depth"]
-    assert left(end) == left(depth) == left(panel.sketch_box)
+    end, twist = panel.choices["end_condition"], panel.values["end_twist"]
+    assert left(end) == left(twist) == left(panel.sketch_box)
     reverse = panel.flags["reverse"]
     icons = [label for label in panel.findChildren(QLabel, "field_icon") if label.isVisible()]
     assert icons
     assert {label.width() for label in icons} == {reverse.width()}
-    icon = next(label for label in icons if label.parentWidget() is depth.parentWidget())
-    assert abs(middle(icon) - middle(depth.edit)) <= 1
+    icon = next(label for label in icons if label.parentWidget() is twist.parentWidget())
+    assert abs(middle(icon) - middle(twist.edit)) <= 1
     panel.reject()
 
 
@@ -197,11 +197,10 @@ def test_start_page_empty_state_takes_the_place_of_the_list(
     window: MainWindow,  # noqa: F811
     tmp_path: Path,
 ) -> None:
-    """D2695: with no recent part the words sit in the middle of the list's place and
-    no empty card shows; the page is the panel colour, and its two buttons are the
-    size of main buttons."""
-    from PySide6.QtCore import Qt
+    """D2695, D2903: centre the choices in the list's place, keep the panel colour
+    and use the main button size in the header."""
     from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import QLabel
 
     from fdcad.core.document.model import new_document
     from fdcad.core.io import fdef
@@ -212,7 +211,12 @@ def test_start_page_empty_state_takes_the_place_of_the_list(
     qtbot.wait(20)
     assert page.isVisible() and page.empty.isVisible()
     assert not page.list.isVisible() and not page.drop_hint.isVisible()
-    assert page.empty.alignment() == Qt.AlignmentFlag.AlignCenter
+    centre = page.empty.rect().center()
+    heading, hint = page.empty.findChildren(QLabel)
+    assert abs(heading.y() + hint.geometry().bottom() - 2 * centre.y()) <= 2
+    assert heading.geometry().bottom() < page.empty.samples.y()
+    assert page.empty.samples.geometry().bottom() < hint.y()
+    assert abs(page.empty.samples.x() + page.empty.lessons.geometry().right() - 2 * centre.x()) <= 2
     assert page.empty.height() > page.height() // 2
     assert page.grab().toImage().pixelColor(4, 4) == QColor(theme.chrome().surface)
     assert page.new_button.height() >= 28 and page.open_button.height() >= 28
@@ -379,12 +383,10 @@ def test_ticks_in_lists_match_check_boxes(view: str) -> None:
     accent fill with the tick, in every theme. Before, rows showed Fusion's own box."""
     from PySide6.QtGui import QFont
 
-    from fdcad.ui.preferences.settings import Theme
     from fdcad.ui.themes import theme
     from fdcad.ui.themes.style import stylesheet
 
-    for scheme in (Theme.LIGHT, Theme.BEIGE, Theme.DARK, Theme.STEALTH):
-        colors, chrome, _dark = theme.SCHEMES[scheme]
+    for colors, chrome, _dark in theme.SCHEMES.values():
         sheet = stylesheet(chrome, colors, QFont())
         start = sheet.index(f"{view}::indicator:checked")
         rule = sheet[start : sheet.index("}", start)]

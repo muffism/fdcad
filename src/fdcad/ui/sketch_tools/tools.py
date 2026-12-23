@@ -17,10 +17,13 @@ from fdcad.ui.sketch_tools.edit import SketchEdit
 from fdcad.ui.sketch_tools.geometry import Vec, arc_through, ccw_turn, dist
 from fdcad.ui.sketch_tools.inference import Snap, line_relation
 from fdcad.ui.sketch_tools.tool_options import Option
-from fdcad.ui.sketch_tools.typed_size import add_dimensions, constrain
+from fdcad.ui.sketch_tools.tool_text import ROUND_TOO_LARGE
+from fdcad.ui.sketch_tools.typed_size import add_dimensions, can_place, constrain, direction_note
 
 #: Shorter than this (mm) counts as no movement.
 _MIN = 1e-6
+#: Points this close (mm) are the same place, with room for the solver's rounding.
+_SAME = 1e-4
 #: Leaving the end point closer than this to the end direction (cosine) gives a
 #: tangent arc; further to the side gives a normal arc (T2.5.2).
 _ALONG = math.cos(math.radians(45.0))
@@ -47,6 +50,18 @@ class Preview:
     arrows: list[tuple[Vec, Vec]] = field(default_factory=list)
 
 
+def _still_there(edit: SketchEdit, snap: Snap) -> bool:
+    """True when the sketch still has what a click snapped to, at the same place."""
+    entities = edit.sketch.entities
+    ids = [i for _type, others in snap.relations for i in others]
+    if snap.target is not None:
+        ids.append(snap.target)
+    if any(i not in entities for i in ids):
+        return False
+    points = [e for e in map(entities.get, ids) if isinstance(e, Point)]
+    return snap.kind != "point" or all(dist((p.x, p.y), snap.xy) < _SAME for p in points)
+
+
 def _point_snap(pid: str, xy: Vec) -> Snap:
     return Snap("point", xy[0], xy[1], [("coincident", [pid])], target=pid)
 
@@ -61,6 +76,9 @@ class Tool:
         self.edit = edit
         self.clicks: list[Snap] = []
         self.cursor: Snap | None = None
+        #: Where the mouse itself is: the cursor before a direction or a typed size
+        #: moved it. After a click it is the clicked point.
+        self.aim: Snap | None = None
         self.finished = False
         #: False while snapping is off (preference, or Ctrl held, T1.2.7).
         self.snapping = True
@@ -82,6 +100,7 @@ class Tool:
 
     def track(self, snap: Snap) -> Snap:
         """``hover``, then keep any typed size (T15.6). The canvas calls this."""
+        self.aim = snap
         snap = self.hover(snap)
         if self.locks:
             snap = constrain(self, snap)
@@ -95,6 +114,11 @@ class Tool:
         and with dynamic mirror on (D514) its mirror copy too.
         """
         snap = self.track(snap)
+        if self.locks and self.clicks and not can_place(self):
+            self.edit.note = direction_note(self)  # a typed size, but no direction yet (D2950)
+            return False
+        aim, self.aim = self.aim, snap  # the next step has no direction until the mouse moves
+        kept = len(self.clicks)
         self.clicks.append(snap)
         if self.ready():
             self.edit.checkpoint()
@@ -111,6 +135,11 @@ class Tool:
                     self.edit.refresh(full=False)
             if not ok:
                 self.edit.discard_checkpoint()
+                if self.locks:
+                    # Typed sizes are not thrown away: the step waits for another click.
+                    del self.clicks[kept:]
+                    self.aim = aim
+                    return False
             self.locks.clear()
             self.after_commit()
             return ok
@@ -135,6 +164,15 @@ class Tool:
             self.clicks.clear()
             return False
         return True
+
+    def after_undo(self) -> None:
+        """The sketch was undone or redone under the tool. A shape in progress starts
+        over when what one of its clicks was on is gone or moved."""
+        entities = self.edit.sketch.entities
+        self.drawn = [i for i in self.drawn if i in entities]
+        self.locks.clear()
+        if not all(_still_there(self.edit, snap) for snap in self.clicks):
+            self.clicks.clear()
 
     def preview(self) -> Preview:
         """What to draw for the shape in progress."""
@@ -181,6 +219,8 @@ class LineTool(Tool):
         self.direction: tuple[str, list[str]] | None = None
         #: The start snap of the next segment of a chain (a shape join, T1.3.3).
         self.chain: Snap | None = None
+        #: The point the chain began at: a click there closes the loop (T2.1.2).
+        self.chain_start: str | None = None
         #: Panel option (T2.1.4): one of ORIENTATIONS, and the angle for "angle".
         self.orientation = "as_drawn"
         self.angle = 0.0
@@ -190,6 +230,9 @@ class LineTool(Tool):
         self._left_end = False
         #: The cursor is back on the chain's end point.
         self._on_end = False
+        #: Where the chain stood at each undo depth: the next segment's start, the
+        #: chain's end point and its first point. Undo and redo go back to it.
+        self._trail: dict[int, tuple[Snap | None, Snap | None, str | None]] = {}
 
     @property
     def axis(self) -> str | None:
@@ -269,7 +312,29 @@ class LineTool(Tool):
             at = self.track(snap)
             if dist(at.xy, self.clicks[0].xy) <= self.tolerance:
                 return False
-        return super().click(snap)
+        before, stood = self.edit.undo_depth, self._stands()
+        changed = super().click(snap)
+        if changed:
+            self._trail = {k: v for k, v in self._trail.items() if k < before}
+            self._trail[before] = stood
+            self._trail[self.edit.undo_depth] = self._stands()
+        return changed
+
+    def _stands(self) -> tuple[Snap | None, Snap | None, str | None]:
+        return self.clicks[0] if self.clicks else None, self.chain, self.chain_start
+
+    def after_undo(self) -> None:
+        """The chain goes on from where it stood then, so undo takes back a segment."""
+        super().after_undo()
+        self.arc_mode = self._left_end = self._on_end = False
+        stood = self._trail.get(self.edit.undo_depth)
+        if stood is None:
+            return
+        start, self.chain, self.chain_start = stood
+        self.clicks = [start] if start is not None else []
+        if self.chained and start is not None and start.target in self.edit.sketch.entities:
+            self.chain = _point_snap(start.target, self.edit.sketch.xy(start.target))
+            self.clicks = [self.chain]
 
     def commit(self) -> bool:
         """Add the line (or the tangent arc) and its relations."""
@@ -309,6 +374,8 @@ class LineTool(Tool):
         """Start the next segment at the end of this one; arcs go back to lines."""
         ent = self.edit.sketch.entities.get(self.drawn[-1]) if self.drawn else None
         end = self.clicks[-1]
+        if isinstance(ent, Line) and self.clicks[0] is not self.chain:
+            self.chain_start = ent.p1  # the first segment of a chain
         self.clicks.clear()
         self.arc_mode = False
         self._left_end = False
@@ -318,14 +385,25 @@ class LineTool(Tool):
             pid = ent.p2
         elif isinstance(ent, Arc):
             pid = _point_near(self.edit, [ent.start, ent.end], end.xy)
-        # Ending on an existing point stops the chain, like closing a loop.
-        if pid is not None and end.kind not in ("point", "center"):
+        # Only the chain's own start ends it (T2.1.2); at any other point it goes on.
+        if pid is not None and not self._closes(end):
             self.chain = _point_snap(pid, self.edit.sketch.xy(pid))
             self.clicks.append(self.chain)
+
+    def _closes(self, end: Snap) -> bool:
+        """True when ``end`` snapped to the point the chain began at. A start placed on
+        another point (the origin) has a point of its own there, so the place counts."""
+        start = self.chain_start
+        if start is None or start not in self.edit.sketch.entities:
+            return False
+        if end.kind not in ("point", "center"):
+            return False
+        return end.target == start or dist(end.xy, self.edit.sketch.xy(start)) < _SAME
 
     def cancel(self) -> bool:
         """Escape ends the chain first, then the tool."""
         self.arc_mode = False
+        self._trail.clear()  # undo does not bring an ended chain back
         return super().cancel()
 
     def preview(self) -> Preview:
@@ -449,8 +527,9 @@ class CornerRectangleTool(Tool):
             if float(self.frame) > 0:
                 centre = _middle(pts[0], pts[2])
                 offset(sk, sides, float(self.frame), centre, add_dimension=True)
-            if float(self.round) > 0:
-                round_all(sk, sides, float(self.round))
+            if float(self.round) > 0 and round_all(sk, sides, float(self.round)).skipped:
+                self.edit.note = ROUND_TOO_LARGE  # never a mix of round and sharp corners
+                return False
         except (OffsetError, CornerError) as exc:
             self.edit.note = str(exc)
             return False

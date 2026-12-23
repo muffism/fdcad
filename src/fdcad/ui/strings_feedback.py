@@ -31,6 +31,10 @@ UNSAVED = (
     "Save changes to {name} before closing? If you close without saving, the changes "
     "since the last save are lost."
 )
+UNSAVED_NEW = (
+    "Save changes to {name} before closing? It has never been saved: if you close without "
+    "saving, it is lost."
+)
 
 # Status bar (U8.1, U8.4) -----------------------------------------------------------------
 SAVED = "Saved {name}"

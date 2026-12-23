@@ -38,6 +38,10 @@ class MirrorTool(PickTool):
         #: The next clicked line is the mirror line.
         self.axis_next = False
 
+    def take_selection(self, ids: list[str]) -> None:
+        """Start with the curves selected before the tool (D2954)."""
+        self.picks = self.curves_in(ids)
+
     @property
     def prompt(self) -> str:  # type: ignore[override]
         """What to click next."""
@@ -63,6 +67,8 @@ class MirrorTool(PickTool):
         """Pick Mirror Line: the next clicked line is the mirror line."""
         if key == "pick_axis" and self.picks:
             self.axis_next = True
+        elif key == "pick_axis":
+            self.message = "Pick the curves to mirror first, then the mirror line."
         return False
 
     def _model_line(self, at: Vec) -> tuple[Vec, Vec] | None:

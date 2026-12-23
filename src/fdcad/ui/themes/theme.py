@@ -8,7 +8,7 @@ a Qt palette plus the application style sheet from ``themes.style``.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QGuiApplication, QPalette
@@ -99,9 +99,18 @@ class Chrome:
     #: Material a tool takes away, in icons (cuts, holes, trims): the second colour of
     #: the Datum language (D1034). It reads at 3:1 on every panel colour.
     cut: str = "#CF5409"
+    hint: str = ""  # defaults to the row selection fill
+    selected_tab: str = ""  # defaults to the surface of the tab's contents
+    #: A dark bar behind the menus and the command tabs, with its text and hover colours.
+    #: Empty: they sit on ``window`` (D2947).
+    header: str = ""
+    on_header: str = ""
+    header_hover: str = ""
+    #: Small corners and a line under the open tab, in place of round plates (D2947).
+    crisp: bool = False
 
 
-#: Light (the default, D437), in the Datum colours (D1034): cool paper greys, cobalt.
+#: Light Gray (D437), in the Datum colours (D1034): cool paper greys, cobalt.
 LIGHT = Palette(
     viewport_top="#F4F6FA",
     viewport_bottom="#C6CBD2",
@@ -355,12 +364,107 @@ def css(colour: str) -> str:
     return f"rgba({r}, {g}, {b}, {a / 255:.2f})"
 
 
+# Professional themes (D2947): quiet greys, so that colour is left for meaning. The icons
+# are the modern drawings in muted colours (``icons.art.professional``).
+PRO_LIGHT = replace(LIGHT, viewport_top="#F7F9FB", viewport_bottom="#C9D3DF", accent="#1D4FB4")
+PRO_DARK = replace(DARK, viewport_top="#3E4856", viewport_bottom="#1B1F25")
+PRO_LIGHT_CHROME = replace(
+    LIGHT_CHROME,
+    window="#E1E6ED",
+    surface="#F1F4F8",
+    raised="#FFFFFF",
+    field="#FFFFFF",
+    border="#D0D6DE",
+    border_strong="#AEB6C1",
+    text="#1D232B",
+    muted="#4C5663",
+    accent="#1D4FB4",
+    hover="#E8EDF3",
+    selected="#DEE8F7",
+    pressed="#CFE3FC",
+    input_border="#748090",
+    cut="#A8321F",
+    hint="#E8EFF8",
+    selected_tab="#FFFFFF",
+    header="#22384F",
+    on_header="#EEF2F7",
+    header_hover="#35506C",
+    crisp=True,
+)
+PRO_DARK_CHROME = replace(
+    DARK_CHROME,
+    window="#23272D",
+    surface="#2A2F36",
+    raised="#323842",
+    field="#1D2126",
+    border="#3D4550",
+    border_strong="#5A6472",
+    text="#ECEFF3",
+    muted="#B0B8C4",
+    accent="#88AFFB",
+    on_accent="#0A1628",
+    hover="#38414D",
+    selected="#293B55",
+    pressed="#26426E",
+    input_border="#8893A3",
+    hint="#2B3646",
+    selected_tab="#323842",
+    crisp=True,
+)
+
+# Kiddo themes (D2907, named in D2947), once called Colourful. Keep the view marks and
+# status colours of the corresponding neutral theme. Gold is for selection, blue for
+# instructions.
+COLOUR_LIGHT = replace(LIGHT, viewport_top="#FBFDFF", viewport_bottom="#C7E5FF")
+COLOUR_DARK = replace(DARK, viewport_top="#1D42AB", viewport_bottom="#0B1430")
+COLOUR_LIGHT_CHROME = replace(
+    LIGHT_CHROME,
+    window="#C4E1FF",
+    surface="#E2F0FF",
+    border="#9CC0F0",
+    border_strong="#6E9BDB",
+    hover="#FFE58A",
+    selected="#FFE469",
+    pressed="#FFE11A",
+    accent="#1450C8",
+    muted="#2F4468",
+    input_border="#4F72A8",
+    cut="#B3140A",
+    hint="#DAE9FF",
+    selected_tab="#FFE469",
+)
+COLOUR_DARK_CHROME = replace(
+    DARK_CHROME,
+    window="#0F1E45",
+    surface="#152A5C",
+    raised="#1B3579",
+    field="#0B1738",
+    border="#32539C",
+    border_strong="#5278CC",
+    hover="#203C8F",
+    selected="#543600",
+    pressed="#5D3C00",
+    accent="#8FB8FF",
+    muted="#AEBBD2",
+    input_border="#8397B8",
+    cut="#FFB3A8",
+    hint="#28446B",
+    selected_tab="#543600",
+)
+
 #: Each colour scheme: its view palette, its chrome and whether it is dark.
 SCHEMES: dict[Theme, tuple[Palette, Chrome, bool]] = {
     Theme.BEIGE: (BEIGE, BEIGE_CHROME, False),
     Theme.LIGHT: (LIGHT, LIGHT_CHROME, False),
     Theme.DARK: (DARK, DARK_CHROME, True),
     Theme.STEALTH: (STEALTH, STEALTH_CHROME, True),
+    Theme.PRO_LIGHT: (PRO_LIGHT, PRO_LIGHT_CHROME, False),
+    Theme.PRO_DARK: (PRO_DARK, PRO_DARK_CHROME, True),
+    Theme.COLOUR_LIGHT: (COLOUR_LIGHT, COLOUR_LIGHT_CHROME, False),
+    Theme.COLOUR_DARK: (COLOUR_DARK, COLOUR_DARK_CHROME, True),
+    # The classic pair differs only in its icon drawings (D2908).
+    Theme.COLOUR_CLASSIC_LIGHT: (COLOUR_LIGHT, COLOUR_LIGHT_CHROME, False),
+    Theme.COLOUR_CLASSIC_DARK: (COLOUR_DARK, COLOUR_DARK_CHROME, True),
 }
 
 #: The theme chosen with ``apply_theme``; None follows the system colour scheme.
@@ -370,7 +474,7 @@ _listening = False
 #: Tests set it with ``set_system_contrast``; ``apply_theme`` reads it from Windows.
 _contrast: object | None = None
 _contrast_override = False
-#: The colour sets made from ``_contrast``; kept out of ``SCHEMES``, which holds the four
+#: The colour sets made from ``_contrast``; kept out of ``SCHEMES``, which holds the
 #: themes users choose.
 _contrast_scheme: tuple[Palette, Chrome, bool] | None = None
 
@@ -388,8 +492,6 @@ def set_colour_safe(on: bool) -> None:
 def colour_safe(p: Palette, dark: bool) -> Palette:
     """``p`` with sketch status and feature state colours that stay apart for the common
     kinds of colour blindness: blue and orange in place of green and red."""
-    from dataclasses import replace
-
     if dark:
         return replace(
             p,

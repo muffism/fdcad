@@ -31,3 +31,28 @@ def test_later_solid_features_are_marked_and_the_report_names_the_failure() -> N
     report = RebuildEngine().rebuild(doc)
     assert report.failed_at is None
     assert not any(i.code == NOT_REBUILT for i in report.results[later].issues)
+
+
+def test_reused_results_only_name_the_current_failure() -> None:
+    doc = new_document()
+    empty = add_sketch(doc, Sketch(), {"feature": "f2"})
+    first = add_extrude(doc, empty, 5.0)
+    second = add_extrude(doc, empty, 5.0)
+    doc.feature(second).suppressed = True
+    s = Sketch()
+    rect(s, 0, 0, 10, 10)
+    later = add_extrude(doc, add_sketch(doc, s, {"feature": "f2"}), 5.0)
+    engine = RebuildEngine()
+    old = engine.rebuild(doc).results[later]
+    assert doc.feature(first).name in old.issues[0].message
+    engine.cache.put(old.key, old)  # a result kept with its old report warning
+    doc.feature(first).suppressed = True
+    doc.feature(second).suppressed = False
+    changed = engine.rebuild(doc)
+    assert later in changed.reused and changed.failed_at == second
+    (note,) = changed.results[later].issues
+    assert note.code == NOT_REBUILT and doc.feature(second).name in note.message
+    doc.feature(second).suppressed = True
+    fixed = engine.rebuild(doc)
+    assert later in fixed.reused and not fixed.results[later].issues
+    assert doc.feature(first).name in old.issues[0].message

@@ -53,3 +53,26 @@ def test_enter_runs_the_highlighted_command(qtbot: QtBot, window: MainWindow) ->
 def test_box_is_right_of_the_tabs(window: MainWindow) -> None:  # noqa: F811
     search, bar = window.command_search, window.command_tabs.tabBar()
     assert bar.geometry().right() <= search.geometry().left()
+
+
+def test_finds_the_menu_entries_that_are_no_command(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """ "export" listed DXF and SVG but not STL, STEP and 3MF."""
+    new_part(qtbot, window)
+    search = window.command_search
+
+    def listed(text: str) -> list[str]:
+        search.setText(text)
+        return [search.popup.item(i).text() for i in range(search.popup.count())]
+
+    assert "Export, STL..." in listed("stl")
+    assert "Export, STEP..." in listed("step")
+    assert "Export, 3MF..." in listed("export 3mf")
+    assert any("Keyboard Shortcuts" in name for name in listed("shortcuts"))
+    ran: list[bool] = []
+    listed("export stl")
+    search.matches[0].triggered.disconnect()
+    search.matches[0].triggered.connect(lambda: ran.append(True))
+    assert search.run() and ran == [True]

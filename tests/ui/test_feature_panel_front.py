@@ -91,3 +91,27 @@ def test_a_cancelled_features_note_does_not_show_in_the_next_panel(window: MainW
         pump(20)
     settle(window, tab)
     assert len(panel.groups_box.findChildren(QWidget, "check_box")) == 0  # all were deleted
+
+
+@pytest.mark.parametrize("command", ["sketch", "edit.appearance", "view.section"])
+def test_an_unfinished_plane_ends_when_another_side_panel_opens(
+    window: MainWindow, command: str
+) -> None:
+    """Its panel was gone, but the tool went on: the plane's preview stayed in the view and
+    clicks still went into its boxes, with nothing on screen to end it."""
+    tab = open_part(window, PLATE)
+    window.commands.trigger("feature.ref_plane")
+    pump(20)
+    assert window.reference_tool.panel is not None and window.properties is not None
+    if command == "sketch":
+        assert window.sketch_mode is not None and window.tree is not None
+        window.sketch_mode.start(plane_id=tab.session.document.features[0].id)
+        assert window.sketch_mode.is_open
+    else:
+        window.commands.trigger(command)
+    pump(20)
+    assert window.reference_tool.panel is None
+    assert window.properties.count() == 2  # the property panel and the one that opened
+    if window.sketch_mode is not None and window.sketch_mode.is_open:
+        window.sketch_mode.cancel()
+    settle(window, tab)

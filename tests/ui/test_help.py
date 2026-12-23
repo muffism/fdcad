@@ -8,8 +8,10 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings, QUrl
-from PySide6.QtWidgets import QDialog
+from PySide6.QtCore import QSettings, Qt, QUrl
+from PySide6.QtGui import QTextDocument
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QDialog, QLabel, QScrollArea
 from pytestqt.qtbot import QtBot
 
 from fdcad import __version__
@@ -66,17 +68,113 @@ def test_help_menu_lists_the_four_commands(window: MainWindow) -> None:
     ]
 
 
-def test_welcome_shows_once_and_reopens_from_help(window: MainWindow, settings: Settings) -> None:
+def test_welcome_shows_once_and_reopens_from_help(
+    window: MainWindow, settings: Settings, qtbot: QtBot
+) -> None:
     assert settings.welcome_seen is False
     dialog = window.help.first_run()
     assert dialog is not None and dialog.isVisible()
     assert not dialog.isModal()
     dialog.reject()  # dismiss
     assert settings.welcome_seen is True
-    assert window.help.first_run() is None  # never shown again on start
+    settings.store.sync()
+    window.close()
+    reopened = MainWindow(
+        Settings(QSettings(settings.store.fileName(), QSettings.Format.IniFormat))
+    )
+    qtbot.addWidget(reopened)
+    reopened.show()
+    reopened.finish_setup()
+    assert reopened.help.first_run() is None
+    reopened.help.actions["welcome"].trigger()
+    assert reopened.help.welcome is not None and reopened.help.welcome.isVisible()
+    reopened.help.welcome.close()
+
+
+def test_welcome_starts_with_new_part_but_leaves_creation_to_the_user(window: MainWindow) -> None:
+    dialog = window.help.first_run()
+    assert dialog is not None
+    assert dialog.intro.isVisible()
+    assert dialog.intro.text() == (
+        "Choose New Part and confirm the units. Skip this step if a part is open. "
+        "Press S for Sketch and pick a plane or a flat face."
+    )
+    assert dialog.start_button.text() == "Close Welcome"
+    dialog.start_button.click()
+    assert not dialog.isVisible() and window.settings.welcome_seen
+    assert window.tabs.count() == 0 and window.start_page.isVisible()
+
+
+@pytest.mark.parametrize("from_file", [False, True])
+def test_welcome_with_a_part_open_at_start(window: MainWindow, from_file: bool) -> None:
+    from fdcad.ui.session import DocumentSession
+
+    if from_file:
+        window.open_path(ROOT / "samples" / "bracket.fdprt")
+    else:
+        blank = DocumentSession.new(window.settings.default_units, window)
+        blank.auto_blank = True
+        window.add_session(blank)
+    tab = window.current
+    assert tab is not None
+    dialog = window.help.first_run()
+    assert dialog is not None and not dialog.isModal()
+    assert dialog.intro.isVisible()
+    assert "Skip this step if a part is open. Press S for Sketch" in dialog.intro.text()
+    dialog.start_button.click()
+    assert window.tabs.count() == 1 and window.current is tab
+    assert not window.start_page.isVisible()
+    assert window.help.first_run() is None
+
+
+def test_welcome_keyboard_and_reopen_on_a_short_screen(window: MainWindow, qtbot: QtBot) -> None:
+    dialog = window.help.show_welcome()
+    dialog.resize(560, 260)
+    area = dialog.findChild(QScrollArea)
+    assert area is not None
+    qtbot.waitUntil(area.verticalScrollBar().isVisible)
+    assert window.help.guide is None and window.help.lessons is None
+    assert dialog.start_button.isDefault()
+    assert dialog.focusWidget() is area
+    QTest.keyClick(area, Qt.Key.Key_Return)
+    assert not dialog.isVisible() and window.settings.welcome_seen
+    assert window.tabs.count() == 0
+
+    window.help.show_welcome()
+    assert dialog.focusWidget() is area
+    bar = area.verticalScrollBar()
+    bar.setValue(bar.maximum())
+    # Follow the platform's button order.
+    buttons = (dialog.start_button, dialog.guide_button, dialog.lessons_button)
+    for button in sorted(buttons, key=lambda b: b.x()):
+        assert button.isVisible() and button.visibleRegion().boundingRect() == button.rect()
+        QTest.keyClick(dialog, Qt.Key.Key_Tab)
+        assert dialog.focusWidget() is button
+    QTest.keyClick(dialog, Qt.Key.Key_Escape)
+    assert not dialog.isVisible()
     window.help.actions["welcome"].trigger()
-    assert window.help.welcome is not None and window.help.welcome.isVisible()
-    window.help.welcome.close()
+    assert bar.value() == 0
+    assert dialog.focusWidget() is area
+    assert dialog.start_button.isDefault()
+    assert window.help.guide is None and window.help.lessons is None
+    dialog.close()
+
+
+def test_welcome_first_step_above_the_tour(qtbot: QtBot, settings: Settings) -> None:
+    from fdcad.ui.themes.typography import Role, type_font
+
+    dialog = WelcomeDialog(settings)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    area = dialog.findChild(QScrollArea)
+    assert area is not None
+    title = next(lab for lab in area.findChildren(QLabel) if lab.text() == "Make your first part")
+    assert title.font().pointSizeF() == type_font(Role.DIALOG_TITLE).pointSizeF()
+    card = dialog.intro.parentWidget()
+    assert card is not None and card.objectName() == "panel_group"
+    assert title.parentWidget() is card.parentWidget() is area.widget()
+    assert title.geometry().bottom() < card.y() < dialog.sections[0].y()
+    assert dialog.intro.visibleRegion().boundingRect() == dialog.intro.rect()
 
 
 def test_closing_the_welcome_window_also_counts(qtbot: QtBot, settings: Settings) -> None:
@@ -99,15 +197,27 @@ def test_welcome_covers_the_five_topics(qtbot: QtBot, settings: Settings) -> Non
         "The user guide",
     ]
     body = " ".join(b for _, b in text.WELCOME_SECTIONS)
-    for word in ("Sketch", "Features", "Feature Tree", "Preferences", "theme", "Help"):
+    for word in ("Sketch", "shortcut", "Errors", "Preferences", "colours", "Help", "offline"):
         assert word in body
+
+
+def test_welcome_identifies_both_sketch_controls_and_the_errors_badge(
+    qtbot: QtBot, settings: Settings
+) -> None:
+    dialog = WelcomeDialog(settings)
+    qtbot.addWidget(dialog)
+    sketch, _, panel, *_ = dialog.sections
+    assert "Exit Sketch at the upper left" in sketch.text()
+    assert "check at the upper right" in sketch.text()
+    assert "Hover over a tab" in panel.text()
+    assert "Errors count includes warnings" in panel.text()
 
 
 @pytest.mark.parametrize("point_size", [9.0, 13.0, 16.0])
 def test_welcome_text_is_never_cut_off(qtbot: QtBot, settings: Settings, point_size: float) -> None:
     """Bug hunt F6: at the macOS system font size (13 pt) or larger, or in a small
     window, the welcome squeezed its paragraphs and cut off their lines."""
-    from PySide6.QtWidgets import QApplication, QLabel, QScrollArea
+    from PySide6.QtWidgets import QApplication
 
     app = QApplication.instance()
     assert isinstance(app, QApplication)
@@ -135,8 +245,9 @@ def test_welcome_text_is_never_cut_off(qtbot: QtBot, settings: Settings, point_s
             qtbot.addWidget(fresh)
             fresh.show()
             qtbot.wait(10)
-            bar = fresh.findChild(QScrollArea).verticalScrollBar()
-            assert not bar.isVisible()
+            fresh_area = fresh.findChild(QScrollArea)
+            assert fresh_area is not None
+            assert not fresh_area.verticalScrollBar().isVisible()
     finally:
         app.setFont(old)
 
@@ -188,7 +299,12 @@ def test_about_from_the_window_uses_the_new_box(
     window: MainWindow, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     seen: list[str] = []
-    monkeypatch.setattr(QDialog, "exec", lambda self: seen.append(self.objectName()) or 0)
+
+    def record_dialog(dialog: QDialog) -> int:
+        seen.append(dialog.objectName())
+        return 0
+
+    monkeypatch.setattr(QDialog, "exec", record_dialog)
     window.help.actions["about"].trigger()
     window.about()
     assert seen == ["aboutDialog", "aboutDialog"]
@@ -210,10 +326,23 @@ def test_guide_opens_locally_and_follows_links(qtbot: QtBot) -> None:
     assert guide.page() == guide_dir() / "README.md"
     assert "FDCAD User Guide" in guide.browser.toPlainText()
     target = guide_dir() / "getting-started.md"
-    guide.browser.setSource(QUrl.fromLocalFile(str(target)))
+    cursor = guide.browser.document().find(
+        "Getting started", 0, QTextDocument.FindFlag.FindCaseSensitively
+    )
+    link = cursor.charFormat().anchorHref()
+    assert link == target.name
+    guide.browser.setSource(guide.browser.source().resolved(QUrl(link)))
     assert guide.page() == target
+    page = guide.browser.toPlainText()
+    assert "book icon" in page.split("Help menu")[-1]
+    sample = next(line for line in page.splitlines() if "Open Sample" in line)
+    assert "Save As" in sample
     assert guide.back.isEnabled()
-    guide.home()
+    guide.back.click()
+    assert guide.page() == guide.index
+    guide.forward.click()
+    assert guide.page() == target
+    guide.home_button.click()
     assert guide.page() == guide_dir() / "README.md"
 
 
@@ -283,3 +412,52 @@ def test_help_text_has_no_dashes_or_protected_names() -> None:
         assert chr(0x2013) not in value and chr(0x2014) not in value
         if value != text.NOT_AFFILIATED:  # the one sentence CLAUDE.md 7.5 allows
             assert re.search(r"SOLIDWORKS|Rhinoceros|Grasshopper", value) is None
+
+
+def test_panel_help_tip_names_the_current_help_keys(window: MainWindow) -> None:
+    """The panel's Help tooltip names the keys of Help for This Tool, as set now.
+
+    F1 by default (Cmd+? on a Mac, D2896). A remapped key shows instead, and with no
+    key the tooltip names none (D1002)."""
+    from PySide6.QtGui import QKeySequence
+
+    from fdcad.ui import strings_help
+
+    panel = window.panel
+    assert panel is not None
+    native = QKeySequence.SequenceFormat.NativeText
+    default = QKeySequence(window.commands.shortcuts.keys("help.tool")[0]).toString(native)
+    assert default in panel.help_button.toolTip()
+    window.settings.shortcut_overrides = {"help.tool": ["Ctrl+Shift+F1"]}
+    window.commands.reload()
+    window._show_panel_help_keys()
+    remapped = QKeySequence("Ctrl+Shift+F1").toString(native)
+    assert f"({remapped})" in panel.help_button.toolTip()
+    window.settings.shortcut_overrides = {"help.tool": []}
+    window.commands.reload()
+    window._show_panel_help_keys()
+    assert panel.help_button.toolTip() == strings_help.PANEL_HELP_TIP
+
+
+def test_a_page_opened_in_a_shown_guide_has_its_text(qtbot: QtBot) -> None:
+    """F1 on a tool showed the headings of the page with nothing under them."""
+    guide = GuideWindow()
+    qtbot.addWidget(guide)
+    guide.show()
+    qtbot.waitExposed(guide)
+    page = guide.folder / "sketching.md"
+    assert guide.show_topic(page, "Relations")
+    document = guide.browser.document()
+    layout = document.documentLayout()
+
+    def missing() -> list[str]:
+        out, block = [], document.begin()
+        while block.isValid():
+            drawn = layout.blockBoundingRect(block).height() > 5 and block.layout().lineCount() > 0
+            if block.text().strip() and not drawn:
+                out.append(block.text())
+            block = block.next()
+        return out
+
+    # Qt lays out a long page in steps, so the last lines can come a moment later.
+    qtbot.waitUntil(lambda: missing() == [], timeout=5000)

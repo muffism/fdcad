@@ -5,8 +5,8 @@
    feature (asking for a plane if needed). Exit Sketch opens the panel on it.
 3. Nothing is selected and the part has exactly one unused sketch: it is used.
 
-When the panel opens, the 3D view turns to a trimetric angle unless the user
-moved the view since leaving the sketch (W2.4).
+When the panel opens, the 3D view turns to a trimetric angle if it looks straight
+at the sketch, so that the depth can be seen (W2.4, D2932).
 """
 
 from __future__ import annotations
@@ -19,12 +19,34 @@ from fdcad.core.sketch.model import Line, sketch_from_data
 from fdcad.core.units import UnitSystem
 from fdcad.ui import strings
 from fdcad.ui.main_window.visibility import unused_sketches
+from fdcad.ui.viewport.views import Vec3
 
 if TYPE_CHECKING:
+    from fdcad.core.sketch.profiles import SketchPlane
     from fdcad.ui.main_window.window import DocumentTab, MainWindow
 
 #: Eye direction and up vector of the view used while a feature panel is open.
 TRIMETRIC = ((0.56, 0.42, 0.72), (0.0, 1.0, 0.0))
+
+
+#: Looking closer than this to straight at a sketch (cosine, 20 degrees), an extrusion
+#: from it shows no depth.
+STRAIGHT_AT = 0.94
+
+
+def shows_depth(eye: Vec3, normal: Vec3) -> bool:
+    """True when a view from ``eye`` sees the height of something built on the plane."""
+    along = sum(a * b for a, b in zip(eye, normal, strict=True))
+    return abs(along) < STRAIGHT_AT * math.hypot(*eye) * math.hypot(*normal)
+
+
+def trimetric_from(eye: Vec3) -> tuple[Vec3, Vec3]:
+    """The trimetric view from the side the user looks at, so that a sketch on a back,
+    left or bottom face does not end up behind the part."""
+    (x, y, z), up = TRIMETRIC
+    n = math.hypot(*eye) or 1.0
+    sx, sy, sz = (-1.0 if c / n < -0.5 else 1.0 for c in eye)
+    return (sx * x, sy * y, sz * z), up
 
 
 def feature_name(doc: Document, ftype: str, operation: str) -> str:
@@ -86,6 +108,8 @@ def phase2_feature(doc: Document, ftype: str, operation: str) -> Feature:
         params["angle"] = Param("1", math.radians(1))
     elif ftype == "shell":
         params["thickness"] = _length(doc, 1.0, 0.05)
+    elif ftype == "sweep":
+        params["corners"] = "mitre"  # Smooth breaks at a sharp corner of the path (D2969)
     elif ftype == "chamfer":
         params.update({"chamfer_type": "distance_distance", "distance": _length(doc, 1.0, 0.05)})
     from fdcad.ui.main_window.phase4_features import phase4_defaults
@@ -93,6 +117,67 @@ def phase2_feature(doc: Document, ftype: str, operation: str) -> Feature:
     params.update(phase4_defaults(doc, ftype))
     params.update(remembered(ftype))
     return Feature(doc.new_feature_id(), ftype, feature_name(doc, ftype, operation), params=params)
+
+
+def leave_sketch(window: MainWindow) -> bool:
+    """Close the open sketch and keep it, as Exit Sketch does. False when it stays open,
+    for example because a value is wrong; the sketch says why."""
+    mode = window.sketch_mode
+    if mode is None:
+        return True
+    if mode.picker.active:  # a plane clicked now is for the command that starts
+        mode.picker.finish()
+    if not mode.is_open:
+        return True
+    mode.after_accept = None
+    return bool(mode.accept())
+
+
+def _is_outline(sketch: Feature) -> bool | None:
+    """True for a sketch whose curves close, False for one with loose ends such as a path,
+    None for one with no curves."""
+    from fdcad.core.sketch.model import Point
+    from fdcad.core.sketch.open_ends import open_end_points
+
+    model = sketch_from_data(sketch.data)
+    if not any(not isinstance(e, Point) and not e.construction for e in model.entities.values()):
+        return None
+    return not open_end_points(model)
+
+
+def seed_sketches(doc: Document, feature: Feature, selected: list[str]) -> None:
+    """Give a new feature the sketches it most likely is for: those selected in the tree,
+    else those no feature uses yet (D2963). A sweep takes the closed one as its profile and
+    the open one as its path, a loft every closed one. Nothing is guessed when it is not
+    clear which one is meant."""
+    from fdcad.ui.property_panel.forms.base import FORMS
+
+    wanted = [f.id for f in doc.features if f.type == "sketch" and f.id in selected]
+    free = unused_sketches(doc)
+    if feature.type in ("sweep", "loft"):
+        # The sketch just drawn is still selected, so the free ones make up what it lacks.
+        ids = [f.id for f in doc.features if f.id in wanted or f.id in free]
+        kinds = {sid: _is_outline(doc.feature(sid)) for sid in ids}
+        for name, closed in (("profile", True), ("path", False)):
+            meant = [sid for sid in ids if kinds[sid] is closed]
+            chosen = [sid for sid in meant if sid in wanted]
+            if feature.type == "sweep":
+                one = chosen or meant
+                if len(one) == 1:
+                    feature.refs[name] = {"feature": one[0]}
+            elif closed and len(meant) > 1:
+                several = chosen if len(chosen) > 1 else meant
+                feature.refs["profiles"] = [{"feature": sid} for sid in several]
+        return
+    ids = wanted or free
+    layout = getattr(FORMS.get(feature.type), "layout", ())
+    needs = any(
+        f.name == "sketch" and f.kind == "sketch" and not f.optional
+        for g in layout
+        for f in g.fields
+    )
+    if needs and ids:
+        feature.refs["sketch"] = {"feature": ids[-1]}
 
 
 class FeatureFlow:
@@ -153,6 +238,8 @@ class FeatureFlow:
 
     def open_panel(self, tab: DocumentTab, sketch_id: str, ftype: str, operation: str) -> None:
         """Open the property panel for a new feature on ``sketch_id``."""
+        from fdcad.ui.main_window.sketch_mode import plane_of_feature
+
         w = self.window
         if w.panel is None:
             return
@@ -160,55 +247,41 @@ class FeatureFlow:
         feature = new_feature(doc, doc.feature(sketch_id), ftype, operation)
         w.panel.begin(tab.session, feature, is_new=True, preset=True)  # TR326
         w._left_tab(1)
-        self.trimetric(tab)
-        panel, tree = w.panel, w.tree
-
-        def finished() -> None:
-            panel.finished.disconnect(finished)
-            # After OK the new feature is selected, so the next command starts fresh.
-            if tree is not None and any(f.id == feature.id for f in doc.features):
-                tree.select(feature.id)
-
-        panel.finished.connect(finished)
+        self.trimetric(tab, plane_of_feature(tab, doc.feature(sketch_id)))
 
     def open_direct(self, tab: DocumentTab, ftype: str, operation: str) -> None:
         """Open the panel for a Phase 2 feature; the current selection becomes its picks."""
         w = self.window
-        mode = w.sketch_mode
-        if w.panel is None:
+        if w.panel is None or not leave_sketch(w):
             return
-        if mode is not None and mode.is_open:
-            assert mode.canvas is not None
-            mode.after_accept = None
-            if not mode.accept():
-                return
         doc = tab.session.document
         selection = list(getattr(tab, "selection", []))
         feature = phase2_feature(doc, ftype, operation)
+        chosen = w.tree.selected_features() if w.tree is not None else []
+        seed_sketches(doc, feature, chosen)
         w.panel.begin(tab.session, feature, is_new=True, preset=True)  # TR326
         w._left_tab(1)
         report = tab.session.report
         form = getattr(w.panel, "form", None)
         if form is not None and selection and report is not None and report.body is not None:
             form.take_shapes(report.body, selection)
-        panel, tree = w.panel, w.tree
 
-        def finished() -> None:
-            panel.finished.disconnect(finished)
-            if tree is not None and any(f.id == feature.id for f in doc.features):
-                tree.select(feature.id)
-
-        panel.finished.connect(finished)
-
-    def trimetric(self, tab: DocumentTab) -> bool:
-        """Turn the view so the depth shows, unless the user moved it since the sketch."""
+    def trimetric(self, tab: DocumentTab, plane: SketchPlane | None = None) -> bool:
+        """Turn the view so the depth shows, unless it shows already in the user's own
+        view or the user moved it since the sketch."""
         mode = self.window.sketch_mode
         viewport = tab.viewport
         look = getattr(viewport, "look", None)
         moved = mode is not None and getattr(viewport, "nav_count", 0) != mode.exit_nav
         if look is None or moved:
             return False
-        look(*TRIMETRIC)
+        pose = getattr(viewport, "eye_up", lambda: None)()
+        if pose is not None and plane is not None and shows_depth(pose[0], plane.normal):
+            report = tab.session.report
+            if report is None or report.body is None:
+                viewport.fit_next_preview = True  # only the sketch was framed so far
+            return False
+        look(*(TRIMETRIC if pose is None else trimetric_from(pose[0])))
         if hasattr(viewport, "fit_next_preview"):
             viewport.fit_next_preview = True  # the preview grows off the sketch: frame it
         return True

@@ -33,7 +33,6 @@ from typing import Any
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Defeaturing
 from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
-from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.GeomAbs import GeomAbs_Intersection
 from OCP.gp import gp_Dir, gp_Pln, gp_Pnt, gp_Trsf
 from OCP.TopAbs import TopAbs_FACE, TopAbs_FORWARD, TopAbs_REVERSED
@@ -51,7 +50,7 @@ from fdcad.core.features.solids import (
     volume_of,
 )
 from fdcad.core.naming.names import NamedFace, NamedShape, carry, faces_of, restrict
-from fdcad.core.occ import ShapeList, ShapeListMap, ShapeMap, shape_list
+from fdcad.core.occ import ShapeList, ShapeListMap, ShapeMap, is_valid_shape, shape_list
 from fdcad.core.plane_normal import plane_normal
 
 #: Volumes below this (mm3) count as nothing.
@@ -107,7 +106,7 @@ def valid_solid(shape: TopoDS_Shape) -> bool:
     """True when ``shape`` holds at least one solid and the kernel finds it valid."""
     if shape.IsNull() or not solids(shape):
         return False
-    if not BRepCheck_Analyzer(shape, True, True).IsValid():
+    if not is_valid_shape(shape):
         return False
     return volume_of(shape) > _TINY_VOLUME
 

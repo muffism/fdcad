@@ -27,7 +27,7 @@ All values below are our own test values.
 1. **Extrude**, **Extruded Cut**, **Revolve** or **Revolved Cut** with a finished, unused sketch selected: the feature's property panel opens at once with a preview.
 2. With a plane or flat face selected, or nothing selected: FDCAD starts a sketch for that feature (picking a plane as in W1.2 if needed). When the user exits the sketch, the feature's property panel opens on that sketch with a preview. Cancelling the feature keeps the sketch.
 3. With nothing selected but exactly one finished, unused sketch in the part, the feature uses it (like pressing Extrude right after Exit Sketch).
-4. When the feature panel opens, the view turns to an isometric-like angle (trimetric) so the depth can be seen, unless the user has rotated the view since leaving the sketch.
+4. When the feature panel opens, the view turns to an isometric-like angle (trimetric) so the depth can be seen, unless the user's own view shows it already (D2932) or the user has rotated the view since leaving the sketch.
 
 ## W3. Sketching feedback
 

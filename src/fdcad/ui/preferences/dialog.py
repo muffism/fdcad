@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFormLayout,
+    QLabel,
     QSpinBox,
     QTabWidget,
     QVBoxLayout,
@@ -45,6 +46,7 @@ class PreferencesDialog(QDialog):
         self.setWindowTitle("Preferences")
 
         form = QFormLayout()
+        self._general_form = form
 
         self.units_box = QComboBox()
         self.units_box.addItem("Millimetres (mm)", UnitSystem.MM)
@@ -151,6 +153,9 @@ class PreferencesDialog(QDialog):
         self.show_again.clicked.connect(self._show_again)
         form.addRow(strings.PREF_HIDDEN_MESSAGES, self.hidden_messages)
         form.addRow("", self.show_again)
+        self.no_hidden_messages = QLabel(strings.PREF_NOTHING_HIDDEN)
+        form.addRow(strings.PREF_HIDDEN_MESSAGES, self.no_hidden_messages)
+        self._update_message_rows()
 
         self.colour_safe_box = QCheckBox(strings.PREF_COLOUR_SAFE)  # TR292
         self.colour_safe_box.setObjectName("pref_colour_safe")
@@ -225,6 +230,8 @@ class PreferencesDialog(QDialog):
         self.shortcuts = ShortcutEditor(settings)
         self.gestures = GestureEditor(settings)
         self.shortcut_bar = ShortcutBarEditor(settings)
+        self.shortcuts.keys_changed.connect(self._update_bar_hint)
+        self._update_bar_hint()
         self.shortcuts.reset_everything.connect(self.gestures.reset)
         self.shortcuts.reset_everything.connect(self.shortcut_bar.reset)
         self.tabs = QTabWidget()
@@ -332,6 +339,20 @@ class PreferencesDialog(QDialog):
             polar_angle=self.polar_angle_box.value(),
         )
 
+    def _update_bar_hint(self) -> None:
+        keys = self.shortcuts.key_names("ui.shortcut_bar")
+        self.shortcut_bar.hint.setText(
+            strings.PREF_BAR_KEYS.format(keys=" or ".join(keys))
+            if keys
+            else strings.PREF_BAR_KEY_UNSET
+        )
+
+    def _update_message_rows(self) -> None:
+        hidden = self.hidden_messages.count() > 0
+        self._general_form.setRowVisible(self.hidden_messages, hidden)
+        self._general_form.setRowVisible(self.show_again, hidden)
+        self._general_form.setRowVisible(self.no_hidden_messages, not hidden)
+
     def _show_again(self) -> None:
         """Take the picked messages off the hidden list (all when none is picked)."""
         items = self.hidden_messages.selectedItems() or [
@@ -340,6 +361,7 @@ class PreferencesDialog(QDialog):
         for item in items:
             self.restored.append(str(item.data(Qt.ItemDataRole.UserRole)))
             self.hidden_messages.takeItem(self.hidden_messages.row(item))
+        self._update_message_rows()
 
     def accept(self) -> None:
         """Write the chosen values back to settings and close."""

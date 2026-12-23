@@ -13,6 +13,7 @@ from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QComboBox, QFormLayout, QGridLayout, QTabBar, QWidget
 
 from fdcad.samples.make import SAMPLE_DIR
+from fdcad.ui.layout_items import widget_at
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.property_panel import columns
 from fdcad.ui.property_panel.elide import is_cut
@@ -180,7 +181,7 @@ def test_no_table_of_a_panel_scrolls_sideways(window: MainWindow) -> None:  # no
 def test_drop_downs_under_long_words_fill_their_group(window: MainWindow) -> None:  # noqa: F811
     """D2801 in real panels: in Sweep and the Hole Tool every drop down that follows a
     word sits under it, flush with it and as wide as the group's rows, and none shows
-    a cut entry. The fields after an icon start one icon cell in, not 72 px in."""
+    a cut entry. Only icons and the short field names set the Sweep column."""
     tab = open_part(window, PART)
     for command, kind in (("feature.sweep", "sketch"), ("feature.hole", "face")):
         _start(window, tab, command, kind)
@@ -202,8 +203,15 @@ def test_drop_downs_under_long_words_fill_their_group(window: MainWindow) -> Non
             assert box.mapTo(root, QPoint(0, 0)).y() > label.mapTo(root, QPoint(0, 0)).y()
             assert not is_cut(box) or box.property("elides_entry"), command
         assert len({box.width() for box in under}) == 1, command
-        if command == "feature.sweep":  # its only word beside a field is a long one
-            assert columns.column_width(root) <= icon_cell(root)
+        if command == "feature.sweep":
+            widths = [icon_cell(root)]
+            form = window.panel.form
+            values = [form.fields[key] for key in ("scale_start", "scale_end", "show_section")]
+            for field in (form.profile_type, form.profile, *values):
+                label = widget_at(field.parentWidget().layout(), 0)
+                if field.isVisible() and _left(window, field) > _left(window, label):
+                    widths.append(label.width())
+            assert columns.column_width(root) == max(widths)
         window.panel.reject()
         pump(20)
 

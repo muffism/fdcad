@@ -280,6 +280,11 @@ def _path(t: SketchText, sketch: Any) -> _Path:
         if len(pts) < 2 or lens[-1] <= 0:
             raise TextError(f"The spline {t.curve} has no length. Pick another curve to follow.")
         return _Path("poly", pts[0], 0.0, lens[-1], points=pts, lengths=tuple(lens))
+    if entity is None:
+        raise TextError(
+            "The curve the text follows was deleted. Choose another curve with the Text tool, "
+            "or choose Straight From a Point."
+        )
     raise TextError(
         f"Text can follow a sketch line, arc, circle or spline; {t.curve} is none of these. "
         "Pick one of them to follow."

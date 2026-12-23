@@ -92,9 +92,12 @@ def roles_of(
     feature gave its bodies, TR386) apply where the user set none; a body set back to
     Part keeps a stored "part"."""
     from fdcad.core.body_visibility import body_names
+    from fdcad.core.features.solids import solids
 
     marks = {k: v for k, v in (defaults or {}).items() if v in ROLES}
     marks.update(stored_all(doc))
+    if not marks:
+        return [PART] * (len(solids(named.shape)) if named is not None else 0)
     out = []
     for names in body_names(named):
         out.append(next((marks[n] for n in sorted(names) if n in marks), PART))

@@ -8,24 +8,28 @@ of every drop down of each panel, since a choice can show rows that were hidden.
 
 The same sweep looks at two more things in every panel it opens (D2841, D2842,
 ``panel_checks.py``): no label is the bare name of a field, and no group has an
-empty row. The sweep runs once and each test reads what it found.
+empty row. It also asks the window how tall it must be, since a panel that does not
+scroll makes the whole window taller than the screen (D2933). The sweep runs once and
+each test reads what it found.
 """
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QComboBox, QTableView, QWidget
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QTableView, QWidget
 from pytestqt.qtbot import QtBot
 
 from fdcad.samples.make import SAMPLE_DIR
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.preferences.settings import Theme
 from fdcad.ui.property_panel.elide import is_cut, shown_text
+from fdcad.ui.property_panel.forms.sweep_form import SweepForm
 from fdcad.ui.property_panel.groups import Group
 from fdcad.ui.themes import app_style, theme
 from tests.ui.panel_checks import blank_rows, raw_labels
@@ -44,6 +48,8 @@ from tests.ui.sweep_support import (
 
 PART = SAMPLE_DIR / "enclosure.fdprt"
 KINDS = ("none", "face", "edge", "sketch")
+#: The tallest a panel may make the window: it fits a 768 px high screen.
+MOST_HEIGHT = 700
 #: The dialogs record of the window fixture now in use (one entry).
 _SHOWN: list[Dialogs] = []
 #: Commands that show a dialog and nothing in the left panel. They are left out (D2811):
@@ -203,6 +209,7 @@ class Found:
     wide: list[str] = field(default_factory=list)
     raw: list[str] = field(default_factory=list)
     blank: list[str] = field(default_factory=list)
+    tall: list[str] = field(default_factory=list)
 
     def look(self, win: MainWindow, where: str) -> None:
         """Note the bare names and the empty rows of what shows now, each once per
@@ -210,6 +217,9 @@ class Found:
         shown = win.properties.currentWidget() if win.properties is not None else None
         if shown is None:
             return
+        height = win.minimumSizeHint().height()
+        if height > MOST_HEIGHT:
+            self.tall.append(f"{where}: {type(shown).__name__}, window at least {height} px")
         for kept, new in ((self.raw, raw_labels(shown)), (self.blank, blank_rows(shown))):
             for text in new:
                 if f"{where}: {text}" not in kept:
@@ -299,6 +309,77 @@ def _none(found: list[str], what: str) -> None:
     assert not found, f"{len(found)} {what}:\n{listed}"
 
 
+def _named_choice(box: QComboBox, name: str) -> QLabel:
+    row = box.parentWidget()
+    assert row is not None and row.findChild(QLabel, "field_icon") is None
+    label = row.findChild(QLabel, "value_label")
+    assert label is not None and label.text() == name and label.isVisible()
+    assert label.buddy() is box and label.toolTip() == box.toolTip() != ""
+    assert label.width() >= label.fontMetrics().horizontalAdvance(name)
+    label.buddy().setFocus()
+    assert box.hasFocus()
+    return label
+
+
+def _aligned(window: MainWindow, *fields: QWidget) -> None:
+    pump(30)
+    assert window.panel is not None
+    # New rows find their width in a few turns of the event loop, which can take longer
+    # than that on a busy computer.
+    bar = window.panel.groups_scroll.horizontalScrollBar()
+    end = time.monotonic() + 2
+    while bar.maximum() > 0 and time.monotonic() < end:
+        pump(5)
+    assert bar.maximum() == 0
+    assert window.left_dock.width() == window.default_left_width()
+    assert not _cut_short(window)
+    assert all(field.isVisible() for field in fields)
+    assert len({field.mapTo(window.panel, QPoint()).x() for field in fields}) == 1
+
+
+def test_from_choices_share_the_depth_column(window: MainWindow) -> None:
+    window.resize(1280, 720)
+    tab = open_part(window, PART)
+    window.edit_feature(next(f.id for f in tab.session.document.features if f.type == "extrude"))
+    pump(30)
+    panel = window.panel
+    assert panel is not None and panel.start is not None
+    start = panel.start
+    _named_choice(panel.sketch_box, "Sketch")
+    _named_choice(start.condition, "Start")
+    for choice in ("surface", "vertex", "offset", "sketch_plane"):
+        start.condition.setCurrentIndex(start.condition.findData(choice))
+        fields = [panel.sketch_box, start.condition, panel.values["depth"]]
+        if choice in ("surface", "vertex"):
+            fields.append(start.pick)
+        if choice == "offset":
+            fields.append(start.offset_field)
+        _aligned(window, *fields)
+        assert start.pick_row.isVisible() == (choice in ("surface", "vertex"))
+        assert start.reverse.isVisible() == start.offset_field.isVisible() == (choice == "offset")
+
+
+def test_sweep_choices_share_the_path_column(window: MainWindow) -> None:
+    window.resize(1280, 720)
+    tab = open_part(window, SAMPLE_DIR / "twisted_sweep.fdprt")
+    window.edit_feature(next(f.id for f in tab.session.document.features if f.type == "sweep"))
+    pump(30)
+    assert window.panel is not None and isinstance(window.panel.form, SweepForm)
+    form = window.panel.form
+    _named_choice(form.profile_type, "Type")
+    profile = _named_choice(form.profile, "Profile")
+    assert form.path.parentWidget().findChild(QLabel, "field_icon").isVisible()
+    for choice in ("circular", "face", "sketch"):
+        form.profile_type.setCurrentIndex(form.profile_type.findData(choice))
+        fields = [form.profile_type, form.path]
+        if choice == "sketch":
+            fields.append(form.profile)
+        if choice == "circular":
+            fields.append(form.fields["diameter"])
+        _aligned(window, *fields)
+        assert profile.isVisible() == form.profile.isVisible() == (choice == "sketch")
+
+
 def test_no_panel_is_wider_than_the_default(window: MainWindow) -> None:
     _report(_found(window, deep=False).wide, window.default_left_width())
 
@@ -311,6 +392,11 @@ def test_no_panel_shows_the_bare_name_of_a_field(window: MainWindow) -> None:
 def test_no_group_of_a_panel_has_an_empty_row(window: MainWindow) -> None:
     """D2842: a note with no words took a row in the Hole Tool and in Draft."""
     _none(_found(window, deep=False).blank, "groups have an empty row")
+
+
+def test_no_panel_makes_the_window_taller_than_a_screen(window: MainWindow) -> None:
+    """D2933: Section View made the window 1755 px tall."""
+    _none(_found(window, deep=False).tall, "panels make the window too tall")
 
 
 @pytest.mark.slow

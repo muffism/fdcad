@@ -10,8 +10,10 @@ Two kinds of value:
   move to the next and previous label; Escape puts back what the box changed.
 - Sizes while drawing (T15.6): with no tool labels, typing a number while a
   line, rectangle, circle, arc or slot is being drawn opens the box for its
-  length, size or radius at the cursor. Enter locks it (``typed_size``); the
-  next click, or Enter again, finishes the shape with its dimension.
+  length, size or radius at the cursor. Enter after the last size places the
+  shape with its dimension in the direction the preview shows (D2950). With no
+  direction to follow yet it locks the size (``typed_size``) and waits for the
+  cursor to move; the next click, or Enter again, places it.
 """
 
 from __future__ import annotations
@@ -27,7 +29,14 @@ from fdcad.core.units import ExpressionError, Kind, UnitSystem, evaluate
 from fdcad.ui import strings
 from fdcad.ui.sketch_tools import tool_text
 from fdcad.ui.sketch_tools.tool_options import Option
-from fdcad.ui.sketch_tools.typed_size import RECTANGLES, next_target, size_target
+from fdcad.ui.sketch_tools.typed_size import (
+    RECTANGLES,
+    can_place,
+    direction_note,
+    next_target,
+    points_somewhere,
+    size_target,
+)
 from fdcad.ui.sketch_tools.value_box import ValueBox
 from fdcad.ui.themes.typography import Role, type_font
 
@@ -38,6 +47,8 @@ if TYPE_CHECKING:
 NUMBER_KINDS = ("length", "angle", "int", "number")
 #: Gap between the anchor and the first label, in pixels.
 LABEL_OFFSET = QPointF(14.0, 14.0)
+#: The mouse counts as still within this many pixels (Enter pressed twice, D2950).
+SAME_PLACE_PX = 5.0
 
 
 def value_options(tool: Any) -> list[Option]:
@@ -138,6 +149,9 @@ class CanvasValues(QObject):
         self._tool: object | None = None
         #: The box was opened by itself (on screen value input, T11.6, D513).
         self.auto = False
+        #: Where the mouse was when Enter placed a shape: one more Enter there is a
+        #: habit from pressing it twice, not Repeat Last Command (D2950).
+        self._placed_at: QPointF | None = None
 
     # Labels -----------------------------------------------------------------------------
 
@@ -265,13 +279,19 @@ class CanvasValues(QObject):
         """True while the box opened by itself and nothing was typed in it."""
         return self.auto and self.box is not None and not self.box.text().strip()
 
-    def click_through(self) -> None:
+    def click_through(self) -> bool:
         """A click in the sketch while the box is open: an untouched automatic box
-        closes without locking anything; a typed value is applied as before."""
+        closes without locking anything; a typed value is applied, and the click
+        places the point. False when the value is wrong: the click then does nothing,
+        so no shape is made without the size that was typed (D2950)."""
         if self.untouched():
             self.close(restore=False)
-        else:
-            self.apply()
+            return True
+        if not self.apply(place=False):
+            return False
+        if self.box is not None:  # the box for the next size gives way too
+            self.close(restore=False)
+        return True
 
     def follow(self, at: QPointF) -> None:
         """Keep an untouched automatic box beside the cursor."""
@@ -307,7 +327,7 @@ class CanvasValues(QObject):
         canvas = self.canvas
         box = ValueBox(text, canvas, kind, canvas.units, canvas.variables)
         box.tab_moves = True
-        box.accepted.connect(lambda: self.apply(close=True))
+        box.accepted.connect(lambda: self.apply(close=True, place=True))
         box.applied.connect(lambda: self.apply(close=False))
         box.rejected.connect(self.cancel)
         box.tabbed.connect(self.move)
@@ -326,14 +346,15 @@ class CanvasValues(QObject):
 
     # Applying ---------------------------------------------------------------------------
 
-    def apply(self, close: bool = True) -> bool:
-        """Apply the box. A wrong value keeps it open and red with the message (T15.7)."""
+    def apply(self, close: bool = True, place: bool = False) -> bool:
+        """Apply the box. A wrong value keeps it open and red with the message (T15.7).
+        ``place`` (Enter) also places the shape after its last size (D2950)."""
         box, key, canvas = self.box, self.key, self.canvas
         tool = canvas.tool
         if box is None or key is None or tool is None:
             return False
         if key.startswith("size:"):
-            return self._apply_size(key[len("size:") :], close)
+            return self._apply_size(key[len("size:") :], close, place)
         opt = next((o for o in value_options(tool) if o.key == key), None)
         if opt is None:
             self.close()
@@ -351,7 +372,7 @@ class CanvasValues(QObject):
             canvas.setFocus()
         return True
 
-    def _apply_size(self, target: str, close: bool) -> bool:
+    def _apply_size(self, target: str, close: bool, place: bool = False) -> bool:
         box, canvas = self.box, self.canvas
         tool = canvas.tool
         assert box is not None and tool is not None
@@ -371,31 +392,47 @@ class CanvasValues(QObject):
             box.show_error(strings.DIMENSION_POSITIVE)
             canvas.status_message.emit(strings.DIMENSION_POSITIVE)
             return False
+        shown = points_somewhere(tool, target)  # before the lock moves the cursor
         tool.locks[target] = Param(text, value)
-        if tool.cursor is not None:
-            canvas.snap = tool.track(tool.cursor)
-        name = tool_text.SIZE_NAMES.get(target, target)
-        canvas.status_message.emit(tool_text.SIZE_LOCKED.format(name=name, value=text))
+        if tool.aim is not None:
+            # From the mouse, not from the moved cursor: that would lose the point it
+            # is on and find another direction.
+            canvas.snap = tool.track(tool.aim)
+        names = tool_text.SIZE_NAMES
+        name, following = names.get(target, target), next_target(tool)
+        note = tool_text.SIZE_LOCKED if following is None else tool_text.SIZE_NEXT
+        other = names.get(following or "", "").lower()
+        hint = direction_note(tool)
+        canvas.status_message.emit(note.format(name=name, value=text, following=other, hint=hint))
         canvas.update()
         if close:
             self.close(restore=False)
-            following = next_target(tool)
             if following is not None:
                 self.open_size(following)  # a rectangle asks for its height next
+                self.auto = True  # empty, it gives way to a click like an automatic box
             else:
                 canvas.setFocus()
+                if place and shown:
+                    self.finish()
         return True
 
     def move(self, step: int) -> ValueBox | None:
         """Apply, then open the next (``step`` 1) or previous (-1) label (T15.3)."""
-        key = self.key
-        if key is None or not self.apply(close=False):
+        key, tool = self.key, self.canvas.tool
+        sides = tool is not None and tool.name in RECTANGLES
+        # An empty size has nothing to apply: Tab just goes to the other side.
+        empty = sides and self.box is not None and not self.box.text().strip()
+        if key is None or not (empty or self.apply(close=False)):
             return self.box
-        tool = self.canvas.tool
         if key.startswith("size:"):
             current = key[len("size:") :]
-            if tool is not None and tool.name in RECTANGLES and current in ("width", "height"):
-                return self.open_size("height" if current == "width" else "width")
+            if sides and current in ("width", "height"):
+                other = "height" if current == "width" else "width"
+                box = self.open_size(other)
+                self.auto = (
+                    tool is not None and other not in tool.locks
+                )  # empty, it gives way to a click
+                return box
             return self.box
         keys = [k for k, _r, _t in self.labels()]
         if key not in keys or len(keys) < 2:
@@ -403,21 +440,52 @@ class CanvasValues(QObject):
         return self.open_option(keys[(keys.index(key) + step) % len(keys)])
 
     def finish(self) -> bool:
-        """Enter with no box: finish a shape whose size was typed. False when there is none."""
+        """Place the step where the preview shows it: after the last typed size (D2950),
+        or Enter with no box. False when no size was typed."""
         canvas, tool = self.canvas, self.canvas.tool
-        if self.box is not None or tool is None or not tool.locks or tool.cursor is None:
+        if self.box is not None or tool is None or not tool.locks or tool.aim is None:
             return False
-        if tool.click(tool.track(tool.cursor)):
+        if not can_place(tool):
+            canvas.status_message.emit(direction_note(tool))
+            return True
+        before = len(tool.clicks)
+        placed = tool.click(tool.aim)
+        # The size note is done with; say what the tool waits for now.
+        canvas._say_ready()
+        if placed:
             canvas.changed()
+            canvas.edit.skip_next = False  # Tab skips one shape's relations (TR231)
+        canvas._tool_note()
+        canvas.tool_values_changed.emit()  # the panel's prompt names the next click
         canvas.snap = tool.cursor
+        if placed or len(tool.clicks) != before:  # not when it could not be made
+            self._placed_at = self._mouse()
         self.auto_open()
         canvas.update()
         return True
 
+    def spare_enter(self) -> bool:
+        """True for an Enter right after the Enter that placed a shape (D2950)."""
+        at = self._placed_at
+        return at is not None and (self._mouse() - at).manhattanLength() < SAME_PLACE_PX
+
+    def forget_enter(self) -> None:
+        """Another key, a click or the spare Enter itself: the next Enter counts again."""
+        self._placed_at = None
+
     def cancel(self) -> None:
         """Escape or the cross: close and put back what the box changed (T15.9)."""
+        wrong = self.box is not None and self.box.edit.property("error")
         self.close(restore=True)
         self.canvas.setFocus()
+        if wrong:
+            self.canvas._say_ready()  # the message was about the value that is gone
+
+    def back(self) -> None:
+        """The value is wrong: stay on its box, so typing or Escape acts on it."""
+        if self.box is not None:
+            self.box.edit.setFocus()
+            self.box.edit.selectAll()
 
     def close(self, restore: bool = False) -> None:
         """Close the box. With ``restore`` the tool options it changed go back."""
@@ -437,4 +505,5 @@ class CanvasValues(QObject):
     def tool_changed(self) -> None:
         """A new tool: close the box and forget the last label."""
         self.close(restore=False)
+        self.forget_enter()
         self.last_key = None

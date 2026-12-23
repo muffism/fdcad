@@ -28,6 +28,7 @@ import math
 from dataclasses import dataclass
 
 from fdcad.core.document.model import Param
+from fdcad.core.sketch.explain import item_names
 from fdcad.core.sketch.model import Arc, Circle, Line, Point, Sketch
 from fdcad.core.sketch.solver import (
     SketchSolveError,
@@ -55,12 +56,13 @@ class Proposal:
     entities: tuple[str, ...]
     value: float = 0.0  # mm or radians, for dimensions
 
-    def text(self, units: UnitSystem) -> str:
+    def text(self, units: UnitSystem, sketch: Sketch) -> str:
         """A row of the list the panel shows."""
+        items = item_names(sketch, self.entities)
         name = self.type.replace("_", " ").capitalize()
         if self.kind == "relation":
-            return f"{name}: {', '.join(self.entities)}"
-        return f"{name} {_typed(self.value, self.type, units)}: {', '.join(self.entities)}"
+            return f"{name}: {items}"
+        return f"{name} {_typed(self.value, self.type, units)}: {items}"
 
 
 class FullyDefineError(ValueError):

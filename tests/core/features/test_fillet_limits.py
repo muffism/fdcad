@@ -82,3 +82,16 @@ def test_largest_keeping_halves_towards_the_limit() -> None:
     found = largest_keeping(build, [("e", point)], 8.0)
     assert found is not None and 2.9 < found < 3.0
     assert largest_keeping(build, [("e", gp_Pnt(1e3, 1e3, 1e3))], 8.0) is None
+
+
+def test_kept_edge_fix_rechecks_the_rounded_value(monkeypatch: pytest.MonkeyPatch) -> None:
+    from fdcad.core.features import fillet_limits
+
+    doc, _ext, edge = _plate_edge(0.0)
+    fid = add_fillet(
+        doc, {"fillet_type": "constant", "radius": Param("2", 2.0)}, edges=[edge], keep_edges=[edge]
+    )
+    # The raw trial keeps the edge, but the rounded value loses it again.
+    monkeypatch.setattr(fillet_limits, "largest_keeping", lambda *_args: 1.0)
+    issue = rebuild(doc)[fid].issues[0]
+    assert not any(f.action == "set_param" for f in issue.fixes)

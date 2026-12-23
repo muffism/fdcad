@@ -148,6 +148,10 @@ FLAT_RECTANGLE = (
     "A rectangle needs a width and a height. Click the second corner away from the first, "
     "not straight across or up from it."
 )
+#: A corner radius that does not fit in every corner (D1313).
+ROUND_TOO_LARGE = (
+    "The corner radius is too large for this rectangle. Use a smaller radius or a larger rectangle."
+)
 #: Typed sizes that could not become driving dimensions (audit D2 item 13, D743).
 TYPED_NOT_DIMENSIONED = (
     "The shape was drawn, but {n} typed size(s) could not be added as dimensions. "
@@ -156,6 +160,10 @@ TYPED_NOT_DIMENSIONED = (
 TYPED_REFERENCE = (
     "The shape was drawn; {n} typed size(s) would over define the sketch, so they were "
     "added as reference dimensions. Delete a relation or dimension to make them driving."
+)
+PATTERN_REFERENCE = (
+    "The pattern was made. The sketch already gives {n} of its sizes, shown as reference "
+    "dimensions."
 )
 GROUP_MODIFY = "Modify"
 #: The offset relation that links offset copies to their sources (DECISIONS D272).
@@ -182,7 +190,19 @@ SIZE_NAMES = {
     "radius": "Radius",
 }
 #: Status bar note once a size is typed.
-SIZE_LOCKED = "{name} set to {value}. Move to set the direction, then click or press Enter."
+SIZE_LOCKED = "{name} set to {value}. {hint}"
+#: The same when the shape has another size to type (a rectangle, D2950).
+SIZE_NEXT = "{name} set to {value}. Type the {following} and press Enter, or click to place it."
+#: Enter while the cursor is still on the last click, so there is no direction (D2950).
+SIZE_DIRECTION = "Move to set the direction, then click or press Enter."
+#: The same when the third point would make the shape flat, or an arc has no turn.
+SIZE_FLAT = "Move away from the first side, then click or press Enter."
+SIZE_NO_TURN = "Move round the center to where the arc ends, then click or press Enter."
+
+# Text drawn in the sketch editor (D2951) ---------------------------------------------
+
+TEXT_NOT_DRAWN = "The text could not be laid out. Choose another font or change the text."
+TEXT_FAILED = "Text {id} is not shown. {why}"
 
 # Dynamic mirror (P2.8 item 4, D514) and curvature combs (P2.8 item 10) ----------------
 

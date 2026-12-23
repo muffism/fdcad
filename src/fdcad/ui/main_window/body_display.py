@@ -23,6 +23,7 @@ from fdcad.core.body_visibility import (
 )
 from fdcad.core.kernel import kernel_job
 from fdcad.ui import strings_phase3 as text
+from fdcad.ui.background import start_job
 from fdcad.ui.commands.document import SetHiddenBodies, SetSeeThroughBodies
 
 if TYPE_CHECKING:
@@ -136,7 +137,11 @@ class BodyDisplay(QObject):
                 if len(indices) == 1
                 else text.BODIES_HIDDEN.format(count=count)
             )
-            self.window.status.setText(message)
+        elif len(indices) == 1:
+            message = text.BODY_SHOWN_ONE.format(index=indices[0] + 1)
+        else:
+            message = text.BODIES_SHOWN_AGAIN.format(count=len(indices))
+        self.window.status.setText(message)
 
     def set_locked(self, tab: DocumentTab, indices: list[int], on: bool) -> None:
         """Lock or unlock the bodies at ``indices`` as one undoable step (TR269)."""
@@ -337,7 +342,7 @@ class BodyDisplay(QObject):
         job = HoverJob(body, hidden, ray)
         self._jobs.add(job)
         job.signals.done.connect(lambda hit, j=job, t=tab: self._hovered(t, j, hit))
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
 
     @staticmethod
     def _cursor_ray(tab: DocumentTab) -> tuple[Vec3, Vec3] | None:
@@ -375,7 +380,7 @@ class BodyDisplay(QObject):
         job.signals.done.connect(
             lambda found, j=job, t=tab: self._history_found(t, j, index, found)
         )
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
 
     def _history_found(
         self, tab: DocumentTab, job: Any, index: int, found: list[str] | None

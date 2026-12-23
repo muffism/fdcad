@@ -6,6 +6,8 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Added
 
+- Professional Light is the new default theme: quiet grey panels, a navy bar behind the menus and tabs, and full colour 3D icons for every tool in calm colours. Professional Dark goes with it. Kiddo Light and Kiddo Dark have bright blue panels, gold selections and vivid icons. Classic Light and Classic Dark have glossy, outlined icons. A theme you already chose stays (D2907, D2908, D2947).
+- The space to the left of a selected row in the tree has the colour of the row, not a solid blue block.
 - Edges and other lines in the 3D view are thinner on high resolution screens: 0.75 pt on a Retina screen instead of 1 pt. Nothing changes at 100 percent (D2874).
 - Report Problem, in error messages, in Help, Diagnostics and in the status bar after FDCAD closed unexpectedly: FDCAD saves a problem report with your name removed, copies it and opens your own mail app with a message to FDCAD@proton.me. FDCAD sends nothing itself; you read the message and press Send (D2871).
 - Flip puts a tangent reference plane on the other side of the cylinder, so the far side no longer needs a picked point there (D2629).
@@ -292,7 +294,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Corner Ears adds thin discs at the sharp corners of the bed face against warping (TR189 item 2, D1005).
 - A test checks the default keys against the Windows rules: no Ctrl and Alt pairs, no Windows key, no Alt and a menu letter, one key per command (TR380 item 5, D1003).
 - Help, Help for This Tool opens the user guide at the section for the tool in use (TR380 item 2, D1002).
-- Preferences Turn style: Free, Turntable (Z stays up) or Arcball (TR415 item 1, D1001).
+- Preferences Turn style: Free, Turntable (stays upright) or Arcball (TR415 item 1, D1001).
 - Scale gets a shear: Shear angle slides the bodies along one axis by their height along another (TR371 item 3, D1000).
 - Combine gets Fragments (every piece where bodies cross) and Inside at least (the volume inside a number of the picked bodies) (TR371 items 1 and 2, D999).
 - Shell's Check Walls finds the faces too tightly bent for the wall and the smallest bend radius (TR147 item 2, D998).
@@ -719,6 +721,27 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Changed
 
+- Professional, Kiddo and Classic have clearer feature, sketch, file, view, print and tree icons at small sizes. Filter and selection commands have their own marks for planes and sketches (D2908).
+- Professional and Kiddo use a thin grey cross to close a tab (D2908).
+- Mirror, Offset and the sketch patterns start with the curves that are selected, as Move Entities does (D2954).
+- The status bar says what a sketch tool waits for, such as the curves to mirror. It used to say "click to place" for tools that pick curves. The small bar beside the cursor hides when a sketch tool starts.
+- Typing a word in a size box now says that it is not a number and how to use a variable. The message used to say only that it needs a formula.
+- Typing sizes while you draw in a sketch needs one key less: Enter after the last size places the shape at once, in the direction the preview shows. A line goes on with its next segment. A click while the size in the box is wrong no longer draws the shape without it (D2950).
+- Welcome puts the first sketch steps together, whether a part is open or not. Close Welcome dismisses the tour without creating a part (D2904).
+- When Recent Parts is empty, you can open a sample or start a lesson right on the start page (D2903).
+- The rollback bar has a grip and a semibold label that lines up with feature names. Drag anywhere on the row to move it (D2902).
+- Extrude and Extruded Cut label the two choices in From as Sketch and Start. Sweep labels its profile choices as Type and Profile (D2900).
+- Tab and Shift+Tab show a thicker focus ring around the whole command button, including its menu strip (D2898).
+- Preferences shows Hidden messages: None in place of the empty list and Show Again (D2894).
+- Shortcut Bar in Preferences shows which keys open the bar, including changes you make in Shortcuts (D2894).
+- The Hole Tool keeps Type and Positions above the fields as you scroll (D2892).
+- Empty pick lists in patterns and body tools take one row. They expand on the first pick (D2892).
+- Show Me and Turn off hints each stay on one line when a panel hint wraps (D2892).
+- Command tabs show an arrow on each side with more tools. Click it to move one group at a time. Tab and Shift+Tab bring the whole focused tool into view (D2891).
+- Extrude labels Depth, Depth 2, End scale and Offset. Sweep labels Start scale and End scale. Sweep and Loft both label Show section (D2890).
+- Welcome explains how to start a part and finish a sketch. It also shows where to find the left panel tabs and what the Errors badge counts (D2884).
+- When there are no recent parts, the start page points to File > Open Sample and Help > Lessons (D2884).
+- OK on a feature that fails to build, such as a fillet that is too large, no longer finishes the command. The feature is not applied, and the panel opens again with your values and the error, so you can change a value or press Cancel (D2876).
 - The six proposals of the 3D view review are closed (D2820 to D2826), with before and after pictures in `docs/screenshots/view_proposals_2026-11-20/`.
 - Thin lines in the 3D view are drawn more evenly at 100 and 125 percent on graphics cards with memory of their own: eight smoothing samples in place of four, where that costs a view no more than a sixteenth of the card's memory. Built in graphics, the Mac, and screens at 150 percent and up, keep four (D2820).
 - A selected face or edge, and the one under the cursor, has a thin line beside its outline, white in the light themes and black in the dark ones, so a highlight reads on a part of any colour. On a red or orange part the selection was hard to see (D2821).
@@ -814,6 +837,127 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Small texts read better: the Open and Export dialogs are named without an ampersand, a note after an export starts a new sentence, closing a part that was never saved says so, sheet metal messages name the button that was clicked, showing a body again says so, the body count goes away with the last part, and counts of none and one read as words. Show Configuration is no longer cut in its panel.
+- M opens Measure, as the list of default shortcuts says. If you gave M to another command, it stays there.
+- The feature tree keeps the rows you opened open, and a selected body selected, after a change or a rebuild. Hiding a body used to close the Solid Bodies folder.
+- Flatten zooms out when the flat pattern does not fit in the view. When it fits, the view is left alone.
+- A file imported into an empty part now fills the view instead of showing as a speck, and Zoom to Fit takes imported meshes and reference curves in. An imported mesh is shaded triangle by triangle, so a box no longer has dark patches on its flat sides.
+- Starting a sketch, Appearance or Section View while a reference plane, axis or point is being set up now ends that setup, as starting a feature does. Its preview used to stay in the view after its panel was gone.
+- A part whose first solid fails no longer disappears: it stays in the view as a faint shape, with the reason in a bar above it. A value used above the node graph that sets it is the usual case, and its message now says which feature to select for Set Graph Position (D2975).
+- A Sheet Metal tool that cannot start, such as Flatten in a part without a sheet, leaves the open sketch open and says why. It closed the sketch first. Going to another part while drawing the sketch of a Base Flange no longer starts the flange in that other part, and a tool started while a plane is asked for ends that question.
+- Opening the Node Editor no longer makes the left panel too narrow for its own tabs.
+- The Insert menu fits on the screen. The everyday features stay in it, and the others are in submenus that mostly have the names of the command tabs: Holes and Grooves, Pattern, Direct Editing, Bodies, Deform, 3D Print, Sheet Metal and Import (D2974).
+- In Equations several variables can be typed one after the other: after the value of a new one, Enter goes on to the next name. Before, that name was typed into nothing and Enter closed the dialog. The Add rows show their whole text.
+- The search box for commands also finds File, Export, STL, STEP and 3MF, the Help entries and the other menu entries it left out.
+- In the node editor a new Number Slider gives the 5 it shows, not 0. Its slider runs over a newly typed minimum and maximum at once, the slider and the Value field follow each other, and the result under a node is drawn again when it changes. Searching for a node lists the titles that start with the typed text first.
+- Measure, Mass Properties, Interference and the other small tool windows open in the top right corner of the view instead of over the part, and Escape closes them. After closing one with its close button, the next click on its command opens it again; before, that click did nothing (D2973).
+- Tolerances, K-factors and relief settings no longer have a value label in the view, and a new command shows no labels before its first pick. They lay on the middle of the part and took the click meant for a face or body (D2972).
+- The result line in the status bar reads as a sentence for Split, Combine and the Flat Pattern, says how many bodies the part has when that changed, and gives the flat size of a sheet metal part.
+- Base Flange in a part without a free sketch asks for the sketch first, as Extruded Boss does. It opened a panel that asked for a sketch when there was none to choose. The tools of the Bodies, 3D Print and Sheet Metal tabs close an open sketch and go on, where they said only to exit the sketch first (D2971).
+- A Sensor can have only a low or only a high limit. The empty box counted as an error, so OK did nothing. The rib length of Crush Ribs, the barb diameter of Hose Fitting and the reach of Surface Push may be empty too, as their tooltips say.
+- The answer of a command shows at once in the status bar. The description of the button under the mouse covered it until the mouse moved away (D2970).
+- Help for This Tool (F1) shows the text of the page again. In a guide window that was already open, only the headings showed.
+- Escape, Undo and Redo work after you press a button or tick box in the sketch panel. In a field the first Escape leaves the field.
+- After Escape in a sketch tool the status bar names the step it is back at, not the one before.
+- Tab from a rectangle's width to its empty height works as Enter does: the next click places the rectangle. It said Enter a value.
+- After a click with a wrong value in the value box, the keyboard stays in the box. Escape closes the box first and keeps the shape you are drawing.
+- The sketch view no longer jumps to a text that was deleted while it was being worked out.
+- A rectangle with a corner radius that fits only some of its corners is no longer drawn half rounded. The status bar says to use a smaller radius.
+- Typed sizes are no longer thrown away when a shape cannot be made, such as a flat parallelogram or an arc with no turn. The shape stays open and the status bar says what is missing.
+- A typed length waits until you move the mouse. A second Enter, or a click on the same spot, no longer draws the shape to the right.
+- A typed length that ends on a point no longer joins it while snapping is off.
+- A slot drawn with typed sizes and Add dimensions gets each dimension once, with the formula you typed.
+- A rectangle with rounded corners gets the width and height you type. They were measured without the corners, so a 40 x 20 rectangle with a 3 mm radius came out 46 x 26.
+- Undo while a line chain is being drawn steps back to the end of the line before. The next line could get no length and make the sketch invalid. Other tools no longer keep a point that undo took away.
+- Rounding a corner on the origin keeps the relation that is on when another one there is switched off.
+- A line between two fixed points no longer over defines the sketch when it runs along lines that are already Parallel to each other. The group stays as it was.
+- Enter after a typed length keeps the direction the preview shows when the cursor is on a point. It could turn the line horizontal.
+- A sketch pattern on a dimensioned circle or line no longer over defines the sketch. A pattern size the sketch already has becomes a reference dimension.
+- Buttons and tick boxes of a tool's panel keep their words on one line where there is room. Circular Sketch Pattern broke them word by word.
+- Offset works on a center rectangle. Select chain also took its construction diagonals and stopped with a message about branches (D2953).
+- The sketch panel scrolls. With Offset and the values of a curve open it made the whole window more than 930 px tall.
+- A click while a dimension's value is wrong stays on that value. It used to open a second value box and leave the first one on the sketch. The message about a wrong value goes when the value is changed or cancelled.
+- Sketch Fillet and Sketch Chamfer on a corner that sits on the sketch origin no longer over define the sketch, and no longer say that a relation was removed when only the corner join was replaced.
+- The lengths typed along a chain of lines no longer cover each other.
+- Closing a loop of lines with typed lengths no longer over defines the sketch, and a typed last length joins the start point (D2952).
+- The sketch editor draws the text of a sketch. A sketch with text looked empty while it was open (D2951).
+- The dimensions of sizes typed while drawing a rectangle or slot stand outside the shape. They lay across it and hid what was drawn inside.
+- Exporting a build123d script or a flat pattern no longer closes FDCAD now and then, and always says when the file is written (D2989).
+- Undo on a large part no longer stops the window for seconds: the shape cache is written later, and not again when it is there already (D2988).
+- The window reacts faster while the mouse moves over the view and while a part rebuilds: the status bar no longer lays out the whole window for each new text (D2987).
+- A little memory is no longer lost each time the breadcrumbs, the context bar or the relation buttons are filled again (D2986).
+- FDCAD no longer starts with slow software drawing after a part was opened from its folder while FDCAD was already running (D2985).
+- Closing a part no longer freezes the window for up to 10 seconds while a part rebuilds, and the note that protects against a feature that closes FDCAD is kept until the rebuild has stopped (D2984).
+- A feature with curved faces, such as raised or inlaid letters, could fail once with "produced invalid geometry" and work at the next rebuild (D2983).
+- FDCAD could close by itself when a panel removed a row, or end with a crash after its window had closed. Qt and Python both deleted the same control; now only one does (D2980, D2981, D2982).
+- No sideways scroll bar flashes at the bottom of a panel that opens.
+- Thread and other panels that take an edge ask for an edge. They asked for faces.
+- Enter is OK and Escape is Cancel in the Plane, Axis, Point and Coordinate System panels, as in the other panels. Enter in the view began the command again without the typed values.
+- Plane starts from the plane selected in the tree. In an empty part it had to be found in a small menu.
+- Circles and other curves of sketches, helixes and reference curves are drawn round in the 3D view. They were shown as polygons.
+- Enter in the Delete dialog closes it and deletes nothing, as meant. It pressed Tick All, so nothing seemed to happen. With one dependent feature the text no longer says 1 features.
+- Escape drops the selection also with the cursor in a second view, and right after the second view is closed.
+- A pattern whose copies are all skipped no longer colours the whole part in its preview.
+- OK pressed at once after a pick takes that pick. It could still say that something must be picked, because the preview begun before the pick came back late.
+- A scale of 1, a twist of 0 and other plain values of a sweep or loft no longer have a label in the view.
+- The old size labels of a feature are hidden while its panel is open, and the depth label of a mid plane extrude is at the end of the solid.
+- Hole, Rib, Dome, Wrap, thread and many other features have the icon of their command in the tree, not a plain cube.
+- A double click with the Hole Tool makes one hole, not two at the same place.
+- A new sweep starts with Mitre corners, so a path of straight lines gives a whole body. Smooth, the old start value, could give a body with missing or inside out parts at a sharp corner without a word. A saved sweep keeps its shape and gets a warning that says what to set (D2969).
+- Escape in the 3D view drops the selection (D2968).
+- Edges and corners in the 3D view are as easy to pick from inside as from outside. The rim of a hole and inner edges had to be hit within one pixel. An edge hidden behind the face is not picked. Alt and a click still picks the face (D2967).
+- A preview that takes longer than 0.3 seconds shows the progress bar. Before, the old preview stayed with no sign that a new one was on its way.
+- A radius or other value that did not build is no longer offered as the start value of the next feature of that type (D2966).
+- The field being typed in stays where it is when the error card appears above it or goes. The panel jumped down by the height of the card (D2965).
+- The quick bar beside the cursor goes when a panel or a sketch opens. It stayed over the panel until the mouse moved away.
+- The preview of a pattern or mirror colours only the copies. Before, the whole part got the preview colour and the copies were hard to see (D2964).
+- Commands start from what is selected. The new feature is selected after OK, a pattern or mirror takes the features selected in the tree and the face or edge selected in the view, and a rib, sweep or loft takes the sketches that are not used yet, not the first sketch of the part. The path and profiles of a sweep or loft count as used, so they hide and nest under it (D2963).
+- A new Mirror, Pattern, Rib or other feature that only waits for a pick says what to pick in the message line. It no longer opens with a red error card. A feature that is edited, or that failed, still gets the card (D2962).
+- Revolved Boss on a sketch that was still open now offers the lines of that sketch as the axis in the view. Before, no line lit up, because the lines were asked for before the sketch was rebuilt. Another sketch chosen in the panel offers its own lines (D2961).
+- Moving the mouse over the tree no longer paints the part red. The faces of the feature under the cursor show in the hover colour, see through, with their edges (D2960). The faces a Move Face helper button would add look the same.
+- The sketch panel says once that the contour is open, not once per open end, and counts picks as "Items selected: 1".
+- The slot tool names the next click after each click, and a straight slot drawn close to horizontal or vertical gets that relation, so sizes typed later do not tilt it (D2922).
+- Esc, Enter and Ctrl+Z work right after a click on a command tab button. The tab no longer takes the keys, and a panel with no value field, such as Mirror, leaves them to the view.
+- A chain of lines goes on when a click lands on the origin or another point. Only a click on the chain's own start closes it (D2921).
+- Sketch Fillet and Sketch Chamfer keep the length dimensions of the two lines. They now measure to the sharp corner (D2920).
+- Enter in the size box of a sketch tool sets the typed size again, and Enter once more places the shape. Before, it ran the last command again, which switched the tool off and lost the shape.
+- The path above the view no longer names another sketch while you work in a sketch on a picked face.
+- A sketch on a back or left face opens the right way up. It was shown upside down. The sketch itself and saved parts do not change (D2934). New sketch text on these faces also stands upright on the part (D2946).
+- Section View, Coordinate System, Reference Plane and Reference Axis no longer make the window taller than the screen. Their settings scroll, with OK and Cancel always in view (D2933). Their pick boxes are as tall as their two lines of text.
+- Leaving a sketch with OK gives back the view you had before it, as Cancel does. A new boss or cut keeps that view too, unless it looks straight at the sketch and would hide the depth (D2932).
+- The preview lines of a fillet or chamfer stop at the edge of its faces. At a Blend corner they shot out of the view (D2931).
+- Turntable turning keeps the model upright. It turned about the wrong axis and could leave the part upside down (D2930).
+- Pick lists can be told apart: rows that read the same are numbered and their tooltip gives the size. Every pick in the open panel is marked in the view, pointing at a row or selecting it marks that item in another colour, and a pick you remove loses its mark. The plane list above a picked face no longer says "(none)" (D2943).
+- Small texts: "1 degrees of freedom left", "1 item(s) selected" and "1 picked item(s) were lost" read well for one, and the title of the Save As window has no stray "&".
+- When a sketch no longer follows the part edges it was placed from, a bar above the view says so, with an Update Copies button. Before, only the errors panel said it (D2945).
+- Picks of a cancelled command no longer go into the next one, and Fillet and Chamfer always open with their usual type. The last sizes are still remembered (D2944).
+- Messages, pick lists and tooltips no longer show the names FDCAD stores inside a file, such as `f6/side/e13`. They say what is meant, for example "a face of Extrude 1" or "line 4". The answer of Check Walls is also scrolled into sight (D2941).
+- A fillet or chamfer on an edge no longer warns that the edge is far from where it was picked when only a size changed and the edge moved along with its own wall (D2942).
+- Picks stay in the chosen face set of a face fillet, a full round and a face to face chamfer until you choose another set, in the list, with a click in the other set or with a right click in the view. A face can no longer be put in two sets (D2940).
+- On a Mac, the left panel tabs fit the panel when the Errors badge has two digits.
+- A new sketch says that it is empty and what to do next, not that it is fully defined (D2917).
+- Value labels keep clear of the edges you may want to click (D2916).
+- The first preview comes sooner after a panel opens: it starts at once, and the 3D view no longer waits for the screen at each redraw (D2915).
+- Prompts stay in the status bar while a command waits for you, and go when it ends (D2914).
+- Panel rows no longer flash over each other when a pick or a message is added (D2913).
+- A new feature opens at the top of its panel, with the picks and the first value in view. Pick lists are only as tall as their picks (D2912).
+- When a preview fails, the error and its fix buttons show in a red card under OK and Cancel, the title turns red and the old preview goes away. Extrude and the other panels that said nothing now say what is wrong, such as an empty sketch (D2910).
+- A fillet on an edge the kernel cannot round at any size, such as a tube mitre, now says that a smaller radius will not help and suggests a chamfer (D2906).
+- A fillet of many edges that fails now answers in well under a minute: it stops trying the edges together after 15 s and names the ones it did not check. Failure messages name at most 10 edges and say how many more (D2905).
+- A fillet or chamfer on an edge where two faces join smoothly now says there is no corner to round at any size, instead of asking for a smaller size. Picked beside sharp edges, such an edge gives a warning instead of being left out with no word (D2901).
+- Rounding or chamfering a picked face skips its seams and smooth edges, so a cylinder's side chamfers both ends and a face next to an earlier fillet rounds its sharp edges (D2901).
+- A fillet just past the size its faces allow no longer closes FDCAD on Windows. It fails with the largest radius that fits, like any other fillet that is too large (D2899).
+- Shortcuts in command tooltips are easier to read in all four themes. The keys appear in bold in the same colour as the description (D2897).
+- F1 (Cmd+? on a Mac) opens the user guide at the page of the open panel, the sketch tool in use or the last command. The Help button tooltip in a feature panel shows the current key (D2896).
+- The first launch instructions now agree for Mac and Windows. Getting started points to the book icon for Help and explains how to save your own copy of a sample (D2895).
+- Lessons shows every line of each step. In a small window, scroll through the steps while Start Over and Resume Later stay in view. Lessons also explains why opening a finished part can tick steps and how to practise with New Part (D2893).
+- Turning a part in Hidden Lines Removed or Hidden Lines Visible is smoother. While you drag, the view shows all edges. Release the middle button to see the full hidden line drawing at the new angle (D2889).
+- With no part open, modelling commands are dimmed. Point to one to see how to start. Trying one leaves Repeat and Recent Commands unchanged (D2886).
+- The Errors tab shows the first cause and its explanation as soon as you open it. All three headings fit at the default width. After a rebuild, the tab keeps the selected problem if it remains and updates its fixes. It tells you when the filters hide every problem (D2885).
+- The status bar names the failed feature before the rebuild time. After a failed edit it tells you when an input changed and the solid is out of date (D2883).
+- Fillet checks a smaller radius on all selected edges before offering it as a fix. If no radius passes the check in time, the error explains how to edit the fillet (D2882).
+- Reopening a part with a failed feature no longer adds duplicate warnings to the Errors tab. Fixing the feature clears the warnings about that failure (D2881).
+- Opening a feature for editing or moving between fields with Tab or Shift+Tab brings the whole field and its value into view (D2880).
 - The Mac app's licence notices cover the 26 image, compression and run time libraries that come with Open CASCADE. They named the wheel's `.dylibs` folder, which the app bundle calls `__dot__dylibs` (D2873).
 - The source offer gives FDCAD@proton.me as the address to ask for the source (D2870).
 - The installers carry every licence notice they must: a generated `THIRD_PARTY_NOTICES.txt` gives the version, licence, copyright lines and full licence text of every bundled component (Qt and the code inside it, PySide6, Open CASCADE, FreeImage, LibRaw, VTK, planegcs, Python, OpenSSL and more), and `SOURCE_OFFER.md` gives exact source links and a written offer of source. Both are beside FDCAD.exe, on the Mac disk image and in Help, About. The installer shows the GPL as information, not as terms to accept. PyYAML and typing_extensions, used only for development, no longer ship, and the Windows build takes Python's own OpenSSL (D2860 to D2868).

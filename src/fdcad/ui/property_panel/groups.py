@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QSize, Qt, Signal
 from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -157,6 +157,8 @@ class Group(QFrame):
     """A titled group that folds open and shut."""
 
     toggled = Signal(bool)  # checkable groups: ticked or not
+    #: The rows were laid out in less height than they need (D2913).
+    squeezed = Signal()
     #: Titles of plain groups the user folded, kept for the session (TR206, D861).
     folded: ClassVar[set[str]] = set()
 
@@ -226,6 +228,27 @@ class Group(QFrame):
         super().resizeEvent(event)
         if event.oldSize().width() != event.size().width():
             self.updateGeometry()
+        if self.is_squeezed():
+            self.squeezed.emit()
+
+    def event(self, event: QEvent) -> bool:
+        """Say so when new rows are laid out before the group got the height for them."""
+        done = super().event(event)
+        if event.type() == QEvent.Type.LayoutRequest and self.is_squeezed():
+            self.squeezed.emit()
+        return done
+
+    def is_squeezed(self) -> bool:
+        """True while the group is lower than its rows need at its width."""
+        layout = self.layout()
+        if layout is None or self.isHidden() or self.width() <= 0:
+            return False
+        need = (
+            layout.totalHeightForWidth(self.width())
+            if layout.hasHeightForWidth()
+            else layout.totalMinimumSize().height()
+        )
+        return self.height() < need
 
     def _arrow_clicked(self) -> None:
         open_ = not self.is_expanded()

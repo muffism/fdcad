@@ -27,5 +27,25 @@ def test_a_failed_feature_is_not_called_built() -> None:
     """D1041: the owner's Fillet 2 failed and the line read "built; the solid did not change"."""
     report = SimpleNamespace(change=Change("Fillet 2", 0.0, 0.0, 0, failed=True))
     line = change_text(report, _tab(UnitSystem.MM))  # type: ignore[arg-type]
-    assert line.startswith("Fillet 2 failed: the part is unchanged.")
+    assert line.startswith("Fillet 2 failed.") and "unchanged" not in line
     assert "built" not in line and "Open the Errors tab" in line
+
+
+def test_a_change_of_faces_or_bodies_alone_reads_as_a_sentence() -> None:
+    """It read "Split 1 9 more faces." and "Combine 1 1 fewer faces."."""
+    report = SimpleNamespace(change=Change("Split 1", 0.0, 0.0, 9, bodies=2), results={})
+    line = change_text(report, _tab(UnitSystem.MM))  # type: ignore[arg-type]
+    assert line == "Split 1 changed the part: 9 more faces, now 2 bodies."
+    report = SimpleNamespace(change=Change("Combine 1", 0.0, 0.0, -1, bodies=1), results={})
+    line = change_text(report, _tab(UnitSystem.MM))  # type: ignore[arg-type]
+    assert line == "Combine 1 changed the part: 1 fewer face, now 1 body."
+
+
+def test_the_flat_pattern_says_its_size() -> None:
+    """It read "Flat Pattern built; the solid did not change."."""
+    from fdcad.core.features.sheetmetal.flat_pattern import FlatResult
+
+    change = Change("Flat Pattern", 0.0, 0.0, 0, fid="f9")
+    report = SimpleNamespace(change=change, results={"f9": FlatResult(None, size=(100.0, 60.0))})
+    line = change_text(report, _tab(UnitSystem.MM))  # type: ignore[arg-type]
+    assert line == "Flat Pattern: the flat size is 100.00 mm x 60.00 mm."

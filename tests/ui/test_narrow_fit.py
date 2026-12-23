@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -360,3 +361,43 @@ def test_a_drop_down_the_fitter_left_alone_still_elides(qtbot: QtBot) -> None:
     assert not is_cut(box)
     box.setCurrentIndex(1)
     assert is_cut(box)  # and is drawn with an ellipsis, by ``elide._Elider``
+
+
+def test_a_button_on_two_lines_is_not_squeezed_by_its_row(qtbot: QtBot) -> None:
+    """D2933: the pick boxes of the reference panels showed half of each line."""
+    root = QWidget()
+    qtbot.addWidget(root)
+    row = QHBoxLayout(root)
+    button, small = QPushButton("Click here, then pick in the view"), QToolButton()
+    button.setMinimumHeight(24)  # what the style sheet gives every button
+    small.setFixedHeight(26)
+    row.addWidget(button, 1)
+    row.addWidget(small)
+    limit = 150
+    assert fit(root, limit) and "\n" in button.text()
+    root.resize(limit, root.minimumSizeHint().height())
+    root.show()
+    qtbot.wait(20)
+    assert button.height() >= button.sizeHint().height()
+
+
+def test_full_width_rows_do_not_pay_for_a_wide_field(qtbot: QtBot) -> None:
+    """Circular Sketch Pattern showed "Pick / Center / Point" on a button 210 px wide."""
+    panel = QWidget()
+    qtbot.addWidget(panel)
+    form = QFormLayout(panel)
+    button = QPushButton("Pick Center Point")
+    form.addRow(button)
+    word, field = QLabel("Angle"), QLineEdit()
+    form.addRow(word, field)
+    room = button.minimumSizeHint().width() + 4
+    field.setMinimumWidth(1)
+    field.setProperty("fitted_width", True)  # a width this module may change
+    margins = form.contentsMargins()
+    limit = room + margins.left() + margins.right()
+    _overfull = QLineEdit()
+    _overfull.setMinimumWidth(limit * 2)
+    _overfull.setProperty("fitted_width", True)
+    form.addRow(QLabel("Radius"), _overfull)
+    fit(panel, limit)
+    assert button.text() == "Pick Center Point"

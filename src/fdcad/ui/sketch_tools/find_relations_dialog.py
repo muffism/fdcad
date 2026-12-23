@@ -16,7 +16,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fdcad.core.sketch.explain import item_names
 from fdcad.core.sketch.find_relations import Suggestion, add_suggestions, suggest
+from fdcad.core.sketch.model import Sketch
 from fdcad.ui import strings
 
 if TYPE_CHECKING:
@@ -28,7 +30,9 @@ _ROLE = Qt.ItemDataRole.UserRole
 class FindRelationsDialog(QDialog):
     """The suggestions, all ticked to start with."""
 
-    def __init__(self, found: list[Suggestion], parent: QWidget | None = None) -> None:
+    def __init__(
+        self, found: list[Suggestion], sketch: Sketch, parent: QWidget | None = None
+    ) -> None:
         super().__init__(parent)
         self.found = found
         self.setWindowTitle(strings.FIND_RELATIONS_TITLE)
@@ -36,7 +40,7 @@ class FindRelationsDialog(QDialog):
         for i, s in enumerate(found):
             label = strings.RELATION_NAMES.get(s.type, s.type)
             item = QListWidgetItem(
-                strings.FIND_RELATIONS_ROW.format(name=label, ids=", ".join(s.entities))
+                strings.FIND_RELATIONS_ROW.format(name=label, ids=item_names(sketch, s.entities))
             )
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked)
@@ -76,7 +80,7 @@ def find_relations(canvas: SketchCanvas) -> int:
     if not found:
         canvas.status_message.emit(strings.FIND_RELATIONS_NONE)
         return 0
-    dialog = FindRelationsDialog(found, canvas)
+    dialog = FindRelationsDialog(found, canvas.edit.sketch, canvas)
     accepted = run(dialog)
     picked = dialog.picked() if accepted else []
     dialog.deleteLater()

@@ -6,6 +6,7 @@ import gc
 import threading
 import weakref
 
+import pytest
 from pytestqt.qtbot import QtBot
 
 from fdcad.ui import gc_guard
@@ -14,6 +15,11 @@ from fdcad.ui import gc_guard
 class _Node:
     def __init__(self) -> None:
         self.other: _Node | None = None
+
+
+def test_the_test_run_is_guarded_without_a_main_window(qtbot: QtBot) -> None:
+    """Keep this one first: the others install the guard themselves."""
+    assert gc_guard.installed()
 
 
 def test_cycles_are_collected_by_the_ui_timer(qtbot: QtBot) -> None:
@@ -54,3 +60,17 @@ def test_background_threads_never_collect(qtbot: QtBot) -> None:
     finally:
         gc.callbacks.remove(watch)
     assert "worker" not in collected
+
+
+def test_every_test_has_the_shared_safeguards(request: pytest.FixtureRequest) -> None:
+    """They keep a test off the owner's programs and settings, and answer dialogs. An
+    edit of conftest.py once dropped them, and only a long run showed it."""
+    assert {
+        "_fixture_app_version",
+        "_mesh_export_options_accepted",
+        "_no_outside_apps",
+        "_no_system_reduce_motion",
+        "_own_settings_file",
+        "_private_panel_prefs",
+        "_session_toggles_reset",
+    } <= set(request.fixturenames)

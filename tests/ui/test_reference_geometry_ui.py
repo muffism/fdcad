@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QSettings, Qt
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.document.model import Document, Feature, new_document
@@ -140,6 +140,32 @@ def test_commands_exist_with_icons_and_menu() -> None:
     ):
         assert cid in BY_ID
     assert icon_name(Feature("f9", "ref_axis", "Axis 1")) == "feature.ref_axis"
+
+
+def test_a_new_plane_starts_from_the_plane_selected_in_the_tree(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    """In an empty part no plane could be clicked in the view, so the one selected in the
+    tree had to be found again in the small menu of the box."""
+    doc = new_document()
+    top = next(f for f in doc.features if f.type == "plane" and f.name == "Top Plane")
+    tab = _open(qtbot, window, doc)
+    assert window.tree is not None
+    window.tree.select(top.id)
+    window.commands.trigger("feature.ref_plane")
+    panel = window.reference_tool.panel
+    assert panel is not None and panel.picks[0] == {"feature": top.id}
+    assert panel.method_name == "offset"
+    panel.fields["distance"].edit.setText("50")
+    assert not panel.fully_defined
+    qtbot.keyClick(panel.fields["distance"].edit, Qt.Key.Key_Return)  # before the preview
+    qtbot.waitUntil(lambda: not window.reference_tool.is_open, timeout=20000)
+    assert doc.features[-1].type == "ref_plane"
+    assert doc.features[-1].params["distance"].value == 50.0
+    qtbot.waitUntil(lambda: not tab.session.is_rebuilding, timeout=20000)
+    window.commands.trigger("feature.ref_plane")
+    window._escape()  # Escape in the view closes it
+    assert not window.reference_tool.is_open
 
 
 def test_new_plane_preview_ok_undo_and_display(qtbot: QtBot, window: MainWindow) -> None:

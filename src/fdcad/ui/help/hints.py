@@ -58,6 +58,6 @@ def hint_for(kind: str) -> str:
     if not line:
         return ""
     return (
-        f"{escape(line)} <a href='show'>{text.HINT_SHOW_ME}</a> · "
-        f"<a href='off'>{text.HINT_TURN_OFF}</a>"
+        f"{escape(line)} <a href='show' style='white-space: nowrap'>{text.HINT_SHOW_ME}</a> · "
+        f"<a href='off' style='white-space: nowrap'>{text.HINT_TURN_OFF}</a>"
     )

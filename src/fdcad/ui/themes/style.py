@@ -67,7 +67,7 @@ def image(name: str, color: str) -> str:
 def stylesheet(c: Chrome, p: Palette, font: QFont) -> str:
     """The whole style sheet for one theme."""
     u = unit(font)
-    r1, r2 = radii(u)
+    r1, r2 = radii(u, c.crisp)
     chevron, chevron_off = image("chevron", c.text), image("chevron", c.muted)
     tick = image("check", c.on_accent)
     closed, opened = image("branch_closed", c.muted), image("branch_open", c.muted)
@@ -80,8 +80,47 @@ def stylesheet(c: Chrome, p: Palette, font: QFont) -> str:
         "up_off": image("chevron_up", c.muted),
         "down_off": chevron_off,
     }
-    return _base(c, p, u, r1, r2, chevron, chevron_off, tick, closed, opened) + state_rules(
-        c, p, u, images
+    return (
+        _base(c, p, u, r1, r2, chevron, chevron_off, tick, closed, opened)
+        + state_rules(c, p, u, images)
+        + _crisp_rules(c, u, r1, r2)
+    )
+
+
+def _crisp_rules(c: Chrome, u: int, r1: int, r2: int) -> str:
+    """Flat tabs and the dark bar of the Professional themes (D2947)."""
+    if not c.crisp:
+        return ""
+    tabs = "QTabWidget#command_tab_widget > QTabBar"
+    rules = f"""
+QScrollArea#ribbon_scroll {{ border-radius: 0; border-left: none; border-right: none; }}
+{tabs}::tab {{
+    background: transparent; border: none; border-bottom: {u - 1}px solid transparent;
+    border-radius: 0; margin: {u}px {u // 2}px 0 {u // 2}px;
+}}
+{tabs}::tab:selected {{
+    background: transparent; color: {c.accent}; border-bottom-color: {c.accent};
+}}
+"""
+    if not c.header:
+        return rules
+    return (
+        rules
+        + f"""
+QMenuBar {{ background: {c.header}; color: {c.on_header}; }}
+QMenuBar::item:selected, QMenuBar::item:pressed {{ background: {c.header_hover}; }}
+QToolBar#command_tabs, {tabs}, QWidget[ribbon="true"] {{ background: {c.header}; }}
+{tabs}::tab {{ color: {c.on_header}; }}
+{tabs}::tab:hover {{ background: {c.header_hover}; }}
+{tabs}::tab:selected {{
+    background: {c.raised}; color: {c.text}; border-bottom-color: {c.raised};
+    border-top-left-radius: {r2}px; border-top-right-radius: {r2}px;
+}}
+{tabs}[keyfocus="true"]::tab:selected {{ border: 2px solid {c.accent}; border-radius: {r1}px; }}
+QToolButton#command_tabs_button {{ color: {c.on_header}; }}
+QToolButton#command_tabs_button:hover {{ background: {c.header_hover}; }}
+QToolButton#command_tabs_button[keyfocus="true"] {{ border-color: {c.on_header}; }}
+"""
     )
 
 
@@ -98,6 +137,7 @@ def _base(
     opened: str,
 ) -> str:
     """The base rules: colours and layout of every widget type."""
+    tab_fill = f"background: {c.selected_tab}; " if c.selected_tab else ""
     return f"""
 QMainWindow, QDialog {{ background: {c.window}; }}
 QMainWindow::separator {{ background: {c.window}; width: {u}px; height: {u}px; }}
@@ -120,6 +160,7 @@ QMenu {{
     background: {c.raised}; color: {c.text}; border: 1px solid {c.border_strong};
     border-radius: {r2}px; padding: {u}px;
 }}
+QMenu::item:disabled {{ color: {c.muted}; }}
 QMenu::separator {{ height: 1px; background: {c.border}; margin: {u}px {2 * u}px; }}
 
 QToolBar {{ background: {c.window}; border: none; spacing: {u}px; padding: 0; }}
@@ -133,7 +174,7 @@ QTabBar::tab {{
     margin: 0 {u // 2}px;
 }}
 QTabBar::tab:hover {{ color: {c.text}; background: {c.hover}; }}
-QTabBar::tab:selected {{ color: {c.text}; border-bottom-color: {c.accent}; }}
+QTabBar::tab:selected {{ {tab_fill}color: {c.text}; border-bottom-color: {c.accent}; }}
 QTabBar::scroller {{ width: {12 * u}px; }}
 
 QTabWidget#command_tab_widget > QTabBar {{ background: {c.window}; }}
@@ -143,7 +184,7 @@ QTabWidget#command_tab_widget > QTabBar::tab {{
 }}
 QTabWidget#command_tab_widget > QTabBar::tab:first {{ margin-left: {2 * u}px; }}
 QTabWidget#command_tab_widget > QTabBar::tab:selected {{
-    background: {c.raised}; color: {c.text}; border-color: {c.border};
+    background: {c.selected_tab or c.raised}; color: {c.text}; border-color: {c.border};
 }}
 QLineEdit#command_search {{ margin: 0 {u + u // 2}px {u + u // 2}px 0; }}
 QToolButton#command_tabs_button {{ margin: 0 0 {u + u // 2}px {u // 2}px; }}
@@ -152,6 +193,14 @@ QScrollArea#ribbon_scroll {{
     background: {c.raised}; border: 1px solid {c.border}; border-radius: {r2}px;
 }}
 QWidget#ribbon_content {{ background: transparent; }}
+QToolButton#ribbon_step {{
+    background: {c.raised}; color: {c.text}; padding: 0; border: none;
+    border-radius: 0;
+}}
+QToolButton#ribbon_step[previous="true"] {{ border-right: 1px solid {c.border}; }}
+QToolButton#ribbon_step[previous="false"] {{ border-left: 1px solid {c.border}; }}
+QToolButton#ribbon_step:hover {{ background: {c.hover}; }}
+QToolButton#ribbon_step:pressed {{ background: {c.pressed}; }}
 QScrollArea#ribbon_scroll QScrollBar:horizontal {{ height: {u}px; }}
 QScrollArea#ribbon_scroll QScrollBar::handle:horizontal {{
     margin: 0 {u // 2}px; border-radius: {u // 2}px;
@@ -188,7 +237,7 @@ QLabel#empty_state[compact="true"] {{ padding: {u}px {2 * u}px {2 * u}px {2 * u}
 QTabWidget#left_tabs > QTabBar {{ background: {c.surface}; }}
 QTabWidget#left_tabs > QTabBar::tab {{
     border: 1px solid transparent; border-radius: {r1}px;
-    margin: {u}px 0 {u}px {u}px; padding: {u // 2 + 1}px {u + u // 2}px; min-height: {5 * u}px;
+    margin: {u}px 0 {u}px {u}px; padding: {u // 2 + 1}px {u - 1}px; min-height: {5 * u}px;
 }}
 QTabWidget#left_tabs > QTabBar::tab:selected {{
     background: {c.selected}; border-color: transparent;
@@ -205,6 +254,7 @@ QTreeView::item, QListView::item {{
 }}
 QTreeView::item {{ padding-left: {u + u // 2}px; }}
 QTreeView::branch {{ background: transparent; border-image: none; }}
+QTreeView::branch:selected {{ background: {c.selected}; }}
 QTreeView::branch:has-children:closed {{ image: url({closed}); }}
 QTreeView::branch:has-children:open {{ image: url({opened}); }}
 QTreeView::item:hover, QListView::item:hover {{ background: {c.hover}; }}
@@ -224,6 +274,8 @@ QHeaderView::section {{
     padding: {u}px {2 * u}px;
 }}
 QHeaderView::section:last {{ border-right: none; }}
+QTableWidget#errors_table QHeaderView::section {{ padding: {u}px {u // 2}px; }}
+QTextEdit#error_detail {{ background: transparent; border: none; padding: 0; }}
 QTableCornerButton::section {{
     background: {c.surface}; border: none; border-bottom: 1px solid {c.border};
 }}
@@ -308,12 +360,12 @@ QToolButton {{ border-radius: {r1}px; }}
 QToolButton:hover {{ background: {c.hover}; }}
 
 QWidget#start_page {{ background: {c.surface}; }}
-QLabel#start_what {{ color: {c.muted}; }}
+QLabel#start_what, QLabel#start_hint {{ color: {c.muted}; }}
 QListWidget#start_recent {{
     background: {c.raised}; border: 1px solid {c.border}; border-radius: {r2}px;
     padding: {2 * u}px;
 }}
-QLabel#start_empty, QLabel#empty_box {{
+QFrame#start_empty, QLabel#empty_box {{
     color: {c.muted}; border: 1px dashed {c.border_strong}; border-radius: {r2}px;
     padding: {6 * u}px;
 }}
@@ -330,7 +382,7 @@ QWidget#panel_header {{ background: {c.surface}; border-bottom: 1px solid {c.bor
 QLabel#panel_title {{ color: {c.text}; }}
 QLabel#panel_message {{ color: {c.muted}; padding: 0 {3 * u}px; }}
 QLabel#panel_hint {{
-    background: {c.selected}; color: {c.text}; border-radius: {r1}px;
+    background: {c.hint or c.selected}; color: {c.text}; border-radius: {r1}px;
     padding: {2 * u}px {3 * u}px; margin: 0 {3 * u}px;
 }}
 QFrame#panel_group {{
@@ -386,7 +438,7 @@ QTabWidget#document_tabs > QTabBar::tab {{
 }}
 QTabWidget#document_tabs > QTabBar::tab:hover {{ background: {c.hover}; color: {c.text}; }}
 QTabWidget#document_tabs > QTabBar::tab:selected {{
-    background: {p.viewport_top}; color: {c.text}; border-top-color: {c.accent};
+    background: {c.selected_tab or p.viewport_top}; color: {c.text}; border-top-color: {c.accent};
 }}
 QToolButton#tab_close {{ border: none; border-radius: {r1}px; padding: 0; margin: 0; }}
 QToolButton#tab_close:hover {{ background: {rgba(c.text, 0.12)}; }}

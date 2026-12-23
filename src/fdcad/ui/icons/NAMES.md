@@ -11,7 +11,8 @@ Every icon in this folder, one per line in the lists below. The file for a name 
 - A closed outline has a light fill in its own line colour, so parts and faces read as solid. Dashed and half strength outlines stay empty. The main tools are drawn as lit solids: a light left face and a darker right face. See `docs/DESIGN_LANGUAGE.md` section 4.
 - `#DANGER` is used only for the cancel mark.
 - Keep shapes inside 2 to 22 so they still read at 16 px.
-- `tools/icon_sheet.py` draws every icon at 16, 24 and 48 px in both themes for review.
+- `tools/icon_sheet.py` draws every icon at 16, 24 and 48 px in every theme for review.
+- Each name also needs a full colour drawing in `modern` and in `classic`, for the Professional, Kiddo and Classic themes (D2908, D2947). The Professional themes mute the `modern` colours by hue family, so keep to the hues of the set.
 
 ## Sketch tools
 
@@ -186,6 +187,7 @@ Feature rows use the feature icons above and `tree.sketch` for sketches.
 - tree.find
 - tree.flat
 - tree.link
+- tree.rollback
 - tree.graph
 - tree.graph_body
 
@@ -374,6 +376,8 @@ Feature rows use the feature icons above and `tree.sketch` for sketches.
 
 ## Interface
 
+- ribbon.step_next
+- ribbon.step_previous
 - ui.preferences
 - ui.toggle_left
 - ui.toggle_toolbars

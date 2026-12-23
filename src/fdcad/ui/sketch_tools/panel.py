@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, QSize, Qt, Signal
+from PySide6.QtGui import QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
+    QAbstractSpinBox,
     QCheckBox,
     QComboBox,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QPushButton,
@@ -19,10 +22,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fdcad.core.sketch.explain import item_names
 from fdcad.core.sketch.model import Spline
 from fdcad.core.sketch.solver import SketchStatus
 from fdcad.ui import icons, strings
 from fdcad.ui.empty_state import EmptyOverlay, empty_label
+from fdcad.ui.layout_items import take_widgets
+from fdcad.ui.property_panel.scroll import PanelScroll
 from fdcad.ui.sketch_tools import tool_text
 from fdcad.ui.sketch_tools.canvas import SketchCanvas, relation_index
 from fdcad.ui.sketch_tools.dimension_panel import DimensionPanel
@@ -30,6 +36,7 @@ from fdcad.ui.sketch_tools.edit import ordered_for, relations_for
 from fdcad.ui.sketch_tools.pick_panel import PickToolPanel
 from fdcad.ui.sketch_tools.shape_panel import ShapeValues, ToolOptions
 from fdcad.ui.themes.style import unit
+from fdcad.ui.themes.theme import chrome
 from fdcad.ui.themes.typography import Role, type_font
 
 
@@ -125,10 +132,14 @@ class SketchPanel(QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
         outer.addWidget(header_box)
-        layout = QVBoxLayout()
-        layout.setContentsMargins(3 * u, 3 * u, 3 * u, 3 * u)  # 12 px, as the header
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        # 12 px, as the header; less on the right, where the scroll bar makes the gap.
+        layout.setContentsMargins(3 * u, 3 * u, u, 3 * u)
         layout.setSpacing(2 * u)
-        outer.addLayout(layout, 1)
+        # A tool's options and a shape's values together are taller than some screens, and
+        # a panel that cannot scroll makes the whole window that tall (D2933).
+        outer.addWidget(PanelScroll(body), 1)
         layout.addWidget(self.status)
         layout.addWidget(self.issues)
         layout.addWidget(self.tool_options)
@@ -196,6 +207,20 @@ class SketchPanel(QWidget):
         index = item.data(256)
         self.canvas.set_hot_relation(index if isinstance(index, int) else None)
 
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
+        """Escape, Undo and Redo that the focused control has no use for go to the sketch.
+        In a field Escape only leaves the field."""
+        undo = (QKeySequence.StandardKey.Undo, QKeySequence.StandardKey.Redo)
+        escape = event.key() == Qt.Key.Key_Escape
+        if not escape and not any(event.matches(k) for k in undo):
+            super().keyPressEvent(event)
+            return
+        at = self.focusWidget()
+        self.canvas.setFocus()
+        if not (escape and isinstance(at, QLineEdit | QAbstractSpinBox)):
+            self.canvas.keyPressEvent(event)
+        event.accept()
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
         """The cursor left the relation list: no tag stays highlighted."""
         if watched is self.existing.viewport() and event.type() == QEvent.Type.Leave:
@@ -211,12 +236,14 @@ class SketchPanel(QWidget):
             SketchStatus.UNDER.value: pal.sketch_under,
             SketchStatus.FULL.value: pal.sketch_full,
             "dangling": pal.state_warning,  # TR38 (D1301)
+            "empty": chrome().muted,
         }.get(status.display or status.state.value, pal.sketch_over)
         text = strings.SKETCH_STATUS[status.display or status.state.value].format(
             dof=status.dof, message=status.message
         )
         self.status.setText(f'<span style="color:{color}">{text}</span>')
-        self.issues.setText("\n".join(i.message for i in status.issues))
+        # Every open end gives the same sentence; the marks in the view tell them apart.
+        self.issues.setText("\n".join(dict.fromkeys(i.message for i in status.issues)))
         self.issues.setVisible(bool(status.issues))
         self._fill_relations()
         self._fill_existing()
@@ -225,11 +252,8 @@ class SketchPanel(QWidget):
         self._show_sections()
 
     def _fill_relations(self) -> None:
-        while self.relation_grid.count():
-            item = self.relation_grid.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.deleteLater()
+        for widget in take_widgets(self.relation_grid):
+            widget.deleteLater()
         self.relation_buttons = {}
         sk = self.canvas.edit.sketch
         ids = [s for s in self.canvas.selection if s in sk.entities]
@@ -272,7 +296,7 @@ class SketchPanel(QWidget):
             icon.setPixmap(
                 icons.icon(f"relation.{rel.type}").pixmap(QSize(16, 16), self.devicePixelRatioF())
             )
-            text = QLabel(f"{label} ({', '.join(rel.entities)})")
+            text = QLabel(f"{label} ({item_names(sk, rel.entities)})")
             if index in bad:
                 text.setStyleSheet(f"color: {self.canvas.palette_colors.sketch_over}")
             delete = QToolButton()

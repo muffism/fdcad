@@ -82,8 +82,8 @@ def last_used(ftype: str) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
 
 
-def set_last_used(ftype: str, params: dict[str, Any]) -> None:
-    """Remember the settings of a feature just made."""
+def set_last_used(ftype: str, params: dict[str, Any] | None) -> None:
+    """Remember the settings of a feature just made. None forgets them."""
     settings()._set_json(f"presets/last/{ftype}", params)
 
 

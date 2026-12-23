@@ -242,6 +242,8 @@ class SketchCanvas(QWidget):
         self._tags: list[tuple[QRectF, str, int]] = []
         self.scale = 4.0  # pixels per mm
         self.center: Vec = (0.0, 0.0)
+        #: Show the sketch turned half round: its Y axis points down the part (D2934).
+        self.turned = False
         self.tool: Tool | None = None
         self.dimension_mode = False
         #: The faint dimension of a selection, placed by a click (TR110).
@@ -271,6 +273,8 @@ class SketchCanvas(QWidget):
         self._labels: dict[str, QRectF] = {}
         self.editor: QLineEdit | None = None
         self.value_box: ValueBox | None = None
+        #: The tool's prompt as last shown in the status bar.
+        self._prompt_said = ""
         #: Tool values typed in the canvas (T15.5, T15.6).
         self.values = CanvasValues(self)
         self._editing_dim: str | None = None
@@ -304,6 +308,13 @@ class SketchCanvas(QWidget):
         #: The selection filter (T14.3.2): False for items that may not be selected.
         self.select_filter: Callable[[str], bool] | None = None
         self._box_mods = (False, False)  # Shift, Ctrl when the box started
+        from fdcad.ui.sketch_tools.text_outlines import TextOutlines
+
+        #: The outlines of the sketch's text, drawn under the geometry (D2951).
+        self.text_outlines = TextOutlines(self)
+        #: The zoom and centre the last fit gave, so text that arrives later can still
+        #: be fitted while the user has not moved the view.
+        self._fitted: tuple[float, Vec] | None = None
         self._defined_timer = QTimer(self)
         self._defined_timer.setSingleShot(True)
         self._defined_timer.setInterval(120)
@@ -317,18 +328,25 @@ class SketchCanvas(QWidget):
     # View -----------------------------------------------------------------------------
 
     def to_screen(self, p: Vec) -> QPointF:
-        """Sketch millimetres to widget pixels (Y up)."""
+        """Sketch millimetres to widget pixels (Y up, or down when ``turned``)."""
+        k = self.scale * self._way
         return QPointF(
-            self.width() / 2 + (p[0] - self.center[0]) * self.scale,
-            self.height() / 2 - (p[1] - self.center[1]) * self.scale,
+            self.width() / 2 + (p[0] - self.center[0]) * k,
+            self.height() / 2 - (p[1] - self.center[1]) * k,
         )
 
     def to_sketch(self, p: QPointF) -> Vec:
         """Widget pixels to sketch millimetres."""
+        k = self.scale * self._way
         return (
-            self.center[0] + (p.x() - self.width() / 2) / self.scale,
-            self.center[1] - (p.y() - self.height() / 2) / self.scale,
+            self.center[0] + (p.x() - self.width() / 2) / k,
+            self.center[1] - (p.y() - self.height() / 2) / k,
         )
+
+    @property
+    def _way(self) -> float:
+        """1 with sketch X to the right and Y up on screen, -1 when ``turned``."""
+        return -1.0 if self.turned else 1.0
 
     @property
     def tolerance(self) -> float:
@@ -353,6 +371,10 @@ class SketchCanvas(QWidget):
         for line in self.reference:
             xs += [p[0] for p in line]
             ys += [p[1] for p in line]
+        text = self.text_outlines.bounds()
+        if not text.isEmpty():
+            xs += [text.left(), text.right()]
+            ys += [text.top(), text.bottom()]
         if not xs or (max(xs) - min(xs) < 1e-6 and max(ys) - min(ys) < 1e-6):
             self.center = (xs[0], ys[0]) if xs else (0.0, 0.0)
             self.scale = 4.0
@@ -361,7 +383,17 @@ class SketchCanvas(QWidget):
             h = max(max(ys) - min(ys), 1e-3)
             self.center = ((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2)
             self.scale = 0.8 * min(max(self.width(), 200) / w, max(self.height(), 150) / h)
+        self._fitted = (self.scale, self.center)
         self.update()
+
+    def text_arrived(self) -> None:
+        """The text outlines of a sketch that was just opened are there: fit again when
+        some of the text is out of view and the user has not moved the view (D2951)."""
+        box = self.text_outlines.bounds()
+        ends = [self.to_screen(p) for p in ((box.left(), box.top()), (box.right(), box.bottom()))]
+        inside = all(self.rect().contains(p.toPoint()) for p in ends)
+        if not inside and (self.scale, self.center) == self._fitted:
+            self.fit()
 
     def set_reference(self, lines: list[Polyline], circles: list[RefCircle] | None = None) -> None:
         """Show the part outline on the sketch plane. ``circles`` are its round edges."""
@@ -381,6 +413,7 @@ class SketchCanvas(QWidget):
         if hasattr(self.tool, "model_curves"):
             self.tool.model_curves = dict(curves)  # type: ignore[union-attr]
             self.tool_values_changed.emit()  # the prompt changes
+            self._tool_note()
         self.update()
 
     def set_curve_sources(self, curves: list[ProjectedCurve]) -> None:
@@ -487,14 +520,25 @@ class SketchCanvas(QWidget):
         self._prev_cursor = None
         self.setCursor(tool_cursor(name))
         self.tool_changed.emit(name or "")
-        if self.tool is not None:
+        self._say_ready()
+        self.dimension_focus.emit()
+        self.update()
+
+    def _say_ready(self) -> None:
+        """Show what the active tool waits for in the status bar."""
+        prompt = self._prompt_said = str(getattr(self.tool, "prompt", ""))
+        if self.tool is not None and prompt:  # a tool that picks says what to pick
+            self.status_message.emit(
+                strings.SKETCH_PICK_HINT.format(
+                    tool=self.tool.label, prompt=prompt[0].lower() + prompt[1:]
+                )
+            )
+        elif self.tool is not None:
             self.status_message.emit(strings.SKETCH_TOOL_HINT.format(tool=self.tool.label))
         elif self.dimension_mode:
             self.status_message.emit(strings.DIMENSION_HINT)
         else:
             self.status_message.emit(strings.READY)
-        self.dimension_focus.emit()
-        self.update()
 
     def set_tool_option(self, key: str, value: object) -> None:
         """Set a tool option, as its panel field does (the panel and the canvas labels, T15.5)."""
@@ -694,12 +738,31 @@ class SketchCanvas(QWidget):
     def undo(self) -> None:
         """Undo inside the sketch."""
         self.edit.undo()
-        self.changed()
+        self._after_undo()
 
     def redo(self) -> None:
         """Redo inside the sketch."""
         self.edit.redo()
+        self._after_undo()
+
+    def _after_undo(self) -> None:
+        """Bring the tool in line with the undone or redone sketch: it must not hold items
+        that are gone, since a new item can get the same id."""
+        found = self.edit.sketch.entities
+        if any(i not in found for i in self.dim_picks):
+            self.dim_picks, self.dim_clicks, self.dim_preview = [], {}, None
+        self.dim_copies = {i: depth for i, depth in self.dim_copies.items() if i in found}
+        tool = self.tool
+        if tool is not None:
+            self.values.close()
+            tool.after_undo()
         self.changed()
+        if tool is not None:
+            if self.mouse is not None:
+                self.snap = tool.track(self._snap_at(self.mouse))
+            self._tool_note()
+            self.tool_values_changed.emit()
+            self.values.auto_open()
 
     def _on_locked_layer(self, eid: str) -> bool:
         """True when the item (or the curve a point belongs to) is on a locked layer."""
@@ -916,6 +979,7 @@ class SketchCanvas(QWidget):
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
         """Draw, pick for a dimension, select, or start a drag."""
         self.setFocus()
+        self.values.forget_enter()
         pos = event.position()
         self._ctrl = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
         if event.button() == Qt.MouseButton.MiddleButton:
@@ -934,23 +998,31 @@ class SketchCanvas(QWidget):
 
     def _left_press(self, event: QMouseEvent, pos: QPointF) -> None:
         """Left button: draw, pick for a dimension, select, or start a drag."""
-        self._commit_editor()
+        if not self._commit_editor():
+            self._back_to_value()
+            return
         self._close_prompt()
         if self.mirror_pick:
             self._pick_mirror_line(pos)
             return
-        if self.values.is_open():
-            self.values.click_through()  # an untouched automatic box gives way (D513)
+        if self.values.is_open() and not self.values.click_through():
+            self.values.back()
+            return  # the typed value is wrong: its box says why (D2950)
         if self.tool is not None and (key := self.values.label_at(pos)) is not None:
             self.values.open_option(key)  # a value label opens the value box (T15.5)
             return
         if self.tool is not None:
             self._set_tool_keys(event.modifiers())
             snap = self._snap_at(pos)
-            if self.tool.click(snap):
+            typed, before = bool(self.tool.locks), len(self.tool.clicks)
+            placed = self.tool.click(snap)
+            if typed and (placed or len(self.tool.clicks) != before):
+                self._say_ready()  # the note about the typed size is done with
+            if placed:
                 self.changed()
                 self.edit.skip_next = False  # Tab skips one click's relations (TR231)
             self._tool_note()
+            self.tool_values_changed.emit()  # the panel's prompt names the next click
             if self.tool.finished:
                 self._end_finished_tool()
                 return
@@ -1040,7 +1112,8 @@ class SketchCanvas(QWidget):
         if self._pan is not None:
             d = pos - self._pan
             self._pan = pos
-            self.center = (self.center[0] - d.x() / self.scale, self.center[1] + d.y() / self.scale)
+            k = self.scale * self._way
+            self.center = (self.center[0] - d.x() / k, self.center[1] + d.y() / k)
             self.update()
             return
         if self._label_drag is not None:
@@ -1161,7 +1234,7 @@ class SketchCanvas(QWidget):
             elif self.menu_handler is not None:
                 self.menu_handler(event.position())  # right click menu (T9.2, T9.3)
             elif self.tool is not None and self.tool.busy:
-                self._cancel_tool()
+                self._cancel_tool(say=True)
             elif self.tool is not None or self.dimension_mode:
                 self.set_tool(None)
             self.update()
@@ -1618,12 +1691,15 @@ class SketchCanvas(QWidget):
             if hasattr(self.tool, "ctrl"):  # Convert: Ctrl click takes a loop (TR118)
                 self.tool.ctrl = bool(modifiers & Qt.KeyboardModifier.ControlModifier)
 
-    def _cancel_tool(self) -> bool:
+    def _cancel_tool(self, say: bool = False) -> bool:
         """Escape, double click or right click in a tool. A tool that finishes a shape
-        on cancel (the spline, P2.8 item 10) reports it, so the sketch refreshes."""
+        on cancel (the spline, P2.8 item 10) reports it, so the sketch refreshes. With
+        ``say`` the status bar names what the tool waits for now."""
         assert self.tool is not None
         tool = self.tool
         ended = tool.cancel()
+        if say and not ended:
+            self._say_ready()
         take = getattr(tool, "take_changed", None)
         if take is not None and take():
             if self.edit.mirror_axis is not None:
@@ -1680,6 +1756,8 @@ class SketchCanvas(QWidget):
         note = (take() if take is not None else "") or self.edit.take_note()
         if note:
             self.status_message.emit(note)
+        elif str(getattr(self.tool, "prompt", "")) != self._prompt_said:
+            self._say_ready()  # the tool waits for something else now
 
     def _release_tool(self, event: QMouseEvent) -> None:
         """Press, drag, release places the next point like a second click does."""
@@ -1704,6 +1782,8 @@ class SketchCanvas(QWidget):
         if self.tool.click(self._snap_at(pos)):
             self.changed()
             self.edit.skip_next = False
+        self._tool_note()
+        self.tool_values_changed.emit()
         self.snap = self.tool.cursor
         self.values.auto_open()
         self.update()
@@ -1717,7 +1797,9 @@ class SketchCanvas(QWidget):
         dim = self._dimension(did)
         if dim is None:
             return
-        self._commit_editor()
+        if not self._commit_editor():  # one box at a time: the wrong value comes first
+            self._back_to_value()
+            return
         if not dim.driving:
             # Reference dimensions update but cannot be typed (T1.4.4).
             self.status_message.emit(strings.DIMENSION_VALUE_TIP)
@@ -1770,6 +1852,7 @@ class SketchCanvas(QWidget):
         if self.editor is None or self._editing_dim is None:
             return True
         text = self.editor.text().strip()
+        self._clear_value_error()
         error = self.apply_dimension_text(self._editing_dim, text)
         if error:
             self.editor.setToolTip(error)
@@ -1882,10 +1965,27 @@ class SketchCanvas(QWidget):
     def _cancel_editor(self) -> None:
         """Escape or the cross: close the box; a just placed dimension goes away (T4.2.4)."""
         depth = self._new_dim_depth
+        self._clear_value_error()
         self._close_editor()
         if depth is not None:
             self.edit.rollback(depth)
             self.changed()
+
+    def _back_to_value(self) -> None:
+        """The value in the box is wrong: stay on it, so it is changed or cancelled."""
+        if self.editor is not None:
+            self.editor.setFocus()
+            self.editor.selectAll()
+
+    def _clear_value_error(self) -> None:
+        """Take a wrong value's mark and message away, before a new try or on Escape."""
+        if self.editor is None or not self.editor.property("error"):
+            return
+        self.editor.setToolTip("")
+        self.editor.setProperty("error", False)
+        self.editor.style().unpolish(self.editor)
+        self.editor.style().polish(self.editor)
+        self._say_ready()
 
     def _close_editor(self) -> None:
         if self.value_box is not None:
@@ -1908,7 +2008,9 @@ class SketchCanvas(QWidget):
             and (
                 _sketch_key(event)
                 or (self.editor is not None and _is_return(event))
+                or (_is_return(event) and self.values.is_open())  # not Repeat Last Command
                 or (_is_return(event) and self._tool_wants_enter())
+                or (_is_return(event) and self.values.spare_enter())
                 or self._typing_key(event)
             )
         ):
@@ -1918,6 +2020,10 @@ class SketchCanvas(QWidget):
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
         """Escape, Delete, undo and redo inside the sketch."""
+        spare = _is_return(event) and self.values.spare_enter()
+        self.values.forget_enter()
+        if spare:
+            return  # Enter pressed twice after a typed size (D2950)
         if event.key() == Qt.Key.Key_Escape:
             if self.mirror_pick:
                 self.set_dynamic_mirror(None)  # Escape cancels picking the mirror line
@@ -1925,9 +2031,13 @@ class SketchCanvas(QWidget):
                 self.over_prompt.cancelled.emit()
             elif self.editor is not None:
                 self._cancel_editor()
+            elif self.values.is_open():
+                self.values.cancel()  # the box first, then the shape
             elif self.tool is not None:
-                if self._cancel_tool():
+                if self._cancel_tool(say=True):
                     self.set_tool(None)
+                else:
+                    self.tool_values_changed.emit()  # back to the first prompt
             elif self.dimension_mode:
                 if self.dim_picks:
                     self._drop_copy(self.dim_picks.pop())  # Esc drops the last pick (T4.1)
@@ -1942,7 +2052,7 @@ class SketchCanvas(QWidget):
                 self.selection_changed.emit()
             self.update()
         elif self.editor is None and _is_return(event) and self.values.finish():
-            pass  # Enter again finishes a shape with a typed size (T15.6)
+            pass  # Enter with no box places a shape with a typed size (T15.6)
         elif self.editor is None and _is_return(event) and self.tool_enter():
             pass  # Enter applies a tool's typed values (T15.5, TR1.7)
         elif self.editor is None and self._typing_key(event):
@@ -1960,6 +2070,7 @@ class SketchCanvas(QWidget):
             dx, dy = _NUDGE[Qt.Key(event.key())]
             shift = event.modifiers() & Qt.KeyboardModifier.ShiftModifier
             step = self.nudge_step / (10 if shift else 1)
+            step *= self._way  # the arrow's own direction on screen
             self.nudge(dx * step, dy * step)
         elif event.key() == Qt.Key.Key_Tab and self._point_picked():
             self.pick_next_point()  # TR293 (D2209): Tab picks the next sketch point
@@ -2104,6 +2215,7 @@ class SketchCanvas(QWidget):
         if self.shade_regions:
             self._paint_all_regions(painter)  # TR335
         self._paint_region(painter)  # TR39
+        self.text_outlines.paint(painter)  # D2951
         self._paint_sketch(painter)
         self._paint_handles(painter)  # TR43
         if self.show_curvature:
@@ -2235,8 +2347,8 @@ class SketchCanvas(QWidget):
             painter.setPen(QPen(QColor(self.palette_colors.grid), 1))
             self._paint_polar_grid(painter, step)
             return
-        x0, y1 = self.to_sketch(QPointF(0, 0))
-        x1, y0 = self.to_sketch(QPointF(self.width(), self.height()))
+        a, b = self.to_sketch(QPointF(0, 0)), self.to_sketch(QPointF(self.width(), self.height()))
+        (x0, x1), (y0, y1) = sorted((a[0], b[0])), sorted((a[1], b[1]))
         painter.setPen(QPen(QColor(self.palette_colors.grid), 1))
         x = math.floor(x0 / step) * step
         while x <= x1:
@@ -2256,9 +2368,9 @@ class SketchCanvas(QWidget):
         x_mark.setAlpha(170)
         y_mark.setAlpha(170)
         painter.setPen(QPen(x_mark, 1))
-        painter.drawLine(origin, origin + QPointF(30, 0))
+        painter.drawLine(origin, origin + QPointF(30, 0) * self._way)
         painter.setPen(QPen(y_mark, 1))
-        painter.drawLine(origin, origin - QPointF(0, 30))
+        painter.drawLine(origin, origin - QPointF(0, 30) * self._way)
 
     def _paint_reference(self, painter: QPainter) -> None:
         if self.model_index is not None and self.options.model_snaps:
@@ -2448,8 +2560,8 @@ class SketchCanvas(QWidget):
             if not len(comb.bases):
                 continue
             ends = np.stack([comb.bases, comb.tips])  # 2, n, 2 in mm
-            sx = half[0] + (ends[..., 0] - self.center[0]) * self.scale
-            sy = half[1] - (ends[..., 1] - self.center[1]) * self.scale
+            sx = half[0] + (ends[..., 0] - self.center[0]) * self.scale * self._way
+            sy = half[1] - (ends[..., 1] - self.center[1]) * self.scale * self._way
             base = [QPointF(x, y) for x, y in zip(sx[0], sy[0], strict=True)]
             tip = [QPointF(x, y) for x, y in zip(sx[1], sy[1], strict=True)]
             out += list(zip(base, tip, strict=True))
@@ -2693,6 +2805,7 @@ class SketchCanvas(QWidget):
             2 * r * self.scale,
         )
         # Qt angles are in 1/16 degree, counter clockwise on screen, which matches Y up.
+        a0, a1 = (a0 + math.pi, a1 + math.pi) if self.turned else (a0, a1)
         painter.drawArc(rect, round(math.degrees(a0) * 16), round(math.degrees(a1 - a0) * 16))
 
     def _paint_preview(self, painter: QPainter) -> None:
@@ -2732,7 +2845,7 @@ class SketchCanvas(QWidget):
             n = math.hypot(dx, dy)
             if n < 1e-12:
                 continue
-            ux, uy = dx / n, -dy / n  # screen y runs down
+            ux, uy = dx / n * self._way, -dy / n * self._way  # screen y runs down
             a = self.to_screen(tail)
             b = a + QPointF(ux * self.ARROW_PX, uy * self.ARROW_PX)
             out.append((a, b))
@@ -3136,7 +3249,7 @@ class SketchCanvas(QWidget):
                 if dim.type == "radius"
                 else self.to_screen((c[0] - r * math.cos(angle), c[1] - r * math.sin(angle)))
             )
-            out = edge + QPointF(math.cos(angle) * off, -math.sin(angle) * off)
+            out = edge + QPointF(math.cos(angle) * off, -math.sin(angle) * off) * self._way
             return out, [(start, out)]
         if dim.type == "angle":
             l1, l2 = ents

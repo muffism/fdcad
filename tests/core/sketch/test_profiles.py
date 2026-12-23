@@ -129,7 +129,7 @@ def test_duplicates_and_overlaps() -> None:
 
 
 def test_empty_sketch() -> None:
-    with pytest.raises(ProfileError, match="no closed contour"):
+    with pytest.raises(ProfileError, match="sketch is empty"):
         build_profile(Sketch(), BASIS_PLANES["xy"])
 
 

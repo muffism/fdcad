@@ -22,6 +22,7 @@ from OCP.TopoDS import TopoDS_Edge, TopoDS_Face
 from fdcad.core.document.model import Feature, Param
 from fdcad.core.features.base import BuildContext, Datum, FeatureError, Issue
 from fdcad.core.plane_normal import plane_normal
+from fdcad.core.sketch.explain import item_number
 from fdcad.core.sketch.model import Arc, Circle, Line, Point
 from fdcad.core.sketch.profiles import SketchPlane
 
@@ -240,8 +241,8 @@ def _sketch_geo(fid: str, eid: str, ctx: BuildContext, owner: str) -> Geo:
         centre = _pnt(plane.to_3d(*out.model.xy(ent.center)))
         return Geo("line", centre, plane.normal, length=2 * out.model.radius(ent.id))
     raise FeatureError(
-        f"{owner}: the sketch item {eid} is gone or is not a point, line, arc or circle. "
-        "Pick it again."
+        f"{owner}: the sketch item {item_number(eid)} is gone or is not a point, line, arc "
+        "or circle. Pick it again."
     )
 
 

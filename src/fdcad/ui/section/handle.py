@@ -19,6 +19,7 @@ from fdcad.core.features.preview import PreviewGeometry
 from fdcad.core.kernel import kernel_job
 from fdcad.core.section import SectionState, _cross, _rotate, _unit
 from fdcad.core.units import Kind, UnitSystem
+from fdcad.ui.background import start_job
 from fdcad.ui.property_panel.panel import format_value, typed_angle, typed_length
 from fdcad.ui.viewport.preview import ARROW_FRACTION, ARROW_MIN, PreviewData, arrow_shape
 
@@ -205,7 +206,7 @@ class SectionHandle(QObject):
         job = _Job(handles, size, self._generation)
         self._jobs.add(job)
         job.signals.done.connect(lambda data, gen, j=job: self._ready(data, gen, j))
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
 
     def clear(self) -> None:
         """Remove the arrow and stop listening to the view."""

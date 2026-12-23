@@ -29,6 +29,8 @@ DATA_FOLDER = "FDCAD Data"
 
 #: The preferences file inside the data folder.
 SETTINGS_FILE = "settings.ini"
+#: Names a file to keep the preferences in instead of the system's own place (D2990).
+SETTINGS_ENV = "FDCAD_SETTINGS_FILE"
 
 _ACTIVE: Path | None = None
 
@@ -75,11 +77,14 @@ def enable(
 
 def settings() -> QSettings:
     """The preferences store: ``settings.ini`` in the data folder when portable, else
-    the system's own place (the registry on Windows)."""
+    the system's own place (the registry on Windows). ``FDCAD_SETTINGS_FILE`` names
+    another file; the tests set it."""
     from PySide6.QtCore import QSettings
 
     if _ACTIVE is not None:
         return QSettings(str(_ACTIVE / SETTINGS_FILE), QSettings.Format.IniFormat)
+    if named := os.environ.get(SETTINGS_ENV):
+        return QSettings(named, QSettings.Format.IniFormat)
     return QSettings("FDCAD", "FDCAD")
 
 

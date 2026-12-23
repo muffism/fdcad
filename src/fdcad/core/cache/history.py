@@ -118,6 +118,9 @@ def _storable(result: FeatureResult) -> bool:
 
 
 def _issue_data(result: FeatureResult) -> list[dict[str, Any]]:
+    from fdcad.core.rebuild.engine import NOT_REBUILT
+
+    # The first failure belongs to this report, not the feature's cache key (D2881).
     return [
         {
             "state": i.state.value,
@@ -127,6 +130,7 @@ def _issue_data(result: FeatureResult) -> list[dict[str, Any]]:
             "code": i.code,
         }
         for i in result.issues
+        if i.code != NOT_REBUILT
     ]
 
 
@@ -318,6 +322,7 @@ def load_history(folder: Path, key: str) -> list[FeatureResult]:
     """The results stored under the part's ``key``, in build order; empty when there is
     none, it is damaged, or another build of FDCAD wrote it."""
     from fdcad.core.features.base import FeatureResult, FeatureState, Fix, Issue, ThreadMark
+    from fdcad.core.rebuild.engine import NOT_REBUILT
 
     meta_path, shape_path = history_files(folder, key)
     try:
@@ -356,6 +361,7 @@ def load_history(folder: Path, key: str) -> list[FeatureResult]:
                     str(i["code"]),
                 )
                 for i in entry["issues"]
+                if i["code"] != NOT_REBUILT  # older histories may hold several copies
             ]
             threads = [
                 ThreadMark(

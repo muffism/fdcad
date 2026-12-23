@@ -256,6 +256,15 @@ def test_circular_pattern_equal_spacing_and_direction_two() -> None:
     )
 
 
+def _area(shape: Any) -> float:
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+
+    props = GProp_GProps()
+    BRepGProp.SurfaceProperties_s(shape, props)
+    return float(props.Mass())
+
+
 def test_partial_preview_shows_fewer_copies() -> None:
     from fdcad.core.features.preview import build_preview
 
@@ -270,9 +279,13 @@ def test_partial_preview_shows_fewer_copies() -> None:
     )
     geometry = build_preview(doc, doc.feature(fid), report)
     assert geometry.shape is not None, geometry.error
-    assert volume_of(geometry.shape) == pytest.approx(
-        math.pi * 900 * 10 - 2 * math.pi * 90, rel=1e-9
-    )
+    # Only the walls of the copies are shown (D2964): one copy, of the five in full.
+    wall = 2 * math.pi * 3 * 10
+    assert _area(geometry.shape) == pytest.approx(wall, rel=1e-9)
+    doc.feature(fid).params["preview"] = "full"
+    geometry = build_preview(doc, doc.feature(fid), report)
+    assert geometry.shape is not None, geometry.error
+    assert _area(geometry.shape) == pytest.approx(5 * wall, rel=1e-9)
 
 
 # Sketch driven -------------------------------------------------------------------------

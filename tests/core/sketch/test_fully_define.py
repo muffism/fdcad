@@ -43,7 +43,7 @@ def _check(sk: Sketch, **options: object) -> list:  # type: ignore[type-arg]
     proposals = propose(sk, MM, **options)  # type: ignore[arg-type]
     apply(sk, proposals, MM)
     result = solve(sk)
-    assert result.status is SketchStatus.FULL, (result.dof, [p.text(MM) for p in proposals])
+    assert result.status is SketchStatus.FULL, (result.dof, [p.text(MM, sk) for p in proposals])
     assert check_unmoved(before, sk) < 1e-6
     return proposals
 
@@ -56,7 +56,7 @@ def test_a_rectangle_gets_relations_and_dimensions() -> None:
     assert kinds.count(("relation", "horizontal")) == 2
     assert kinds.count(("relation", "vertical")) == 2
     assert ("dimension", "distance") in kinds  # a length
-    texts = [p.text(MM) for p in proposals]
+    texts = [p.text(MM, sk) for p in proposals]
     assert any("30mm" in t for t in texts) and any("20mm" in t for t in texts)
 
 
@@ -128,7 +128,7 @@ def test_inch_text() -> None:
     sk = _base()
     sk.add_circle(25.4, 0.0, 12.7)
     proposals = propose(sk, UnitSystem.IN)
-    assert proposals[0].text(UnitSystem.IN).startswith("Diameter 1in")
+    assert proposals[0].text(UnitSystem.IN, sk).startswith("Diameter 1in")
 
 
 def test_origin_is_found() -> None:

@@ -32,6 +32,7 @@ from fdcad.core.units import Kind, UnitSystem
 from fdcad.ui import strings
 from fdcad.ui.property_panel.header import PanelHeader
 from fdcad.ui.property_panel.panel import ValueField, typed_angle, typed_length
+from fdcad.ui.property_panel.scroll import PanelScroll
 from fdcad.ui.themes.style import unit
 
 
@@ -198,10 +199,12 @@ class SectionPanel(QWidget):
         self.ok_button.clicked.connect(self.accepted.emit)
         self.cancel_button.clicked.connect(self.rejected.emit)
         outer.addWidget(self.header)
-        layout = QVBoxLayout()
-        layout.setContentsMargins(3 * u, 3 * u, 3 * u, 3 * u)  # 12 px, as the header
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        # 12 px, as the header; less on the right, where the scroll bar makes the gap.
+        layout.setContentsMargins(3 * u, 3 * u, u, 3 * u)
         layout.setSpacing(2 * u)
-        outer.addLayout(layout, 1)
+        outer.addWidget(PanelScroll(body), 1)  # the rows are taller than most screens (D2933)
         self.rows: list[_PlaneRow] = []
         for i in range(3):
             setting = state.planes[i] if i < len(state.planes) else PlaneSetting()

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from fdcad.core.units import Kind
@@ -43,6 +43,8 @@ class Field:
     multiple: bool = False
     when: Callable[[Values], bool] | None = None
     disabled: tuple[str, ...] = ()  # choices shown greyed (not built yet)
+    #: A typed value that may be left empty: the feature then works it out or skips it.
+    optional: bool = False
 
     @property
     def label(self) -> str:
@@ -829,8 +831,8 @@ SENSOR = Form(  # TR86 (D1022)
             (
                 Field("source", "choice", choices=("volume", "area", "mass", "formula")),
                 _count("value", when=lambda v: v.get("source") == "formula"),
-                _count("low"),
-                _count("high"),
+                replace(_count("low"), optional=True),
+                replace(_count("high"), optional=True),
             ),
         ),
     ),
@@ -1232,7 +1234,7 @@ CRUSH_RIBS = Form(  # TR403 (D891)
                 _count("rib_count"),
                 _length("rib_width"),
                 _length("rib_height"),
-                _length("rib_length"),
+                replace(_length("rib_length"), optional=True),
                 _length("rib_tip"),
                 Field("from_end", "choice", choices=("start", "end"), default="start"),
             ),
@@ -1689,7 +1691,7 @@ HOSE_FITTING = Form(  # TR406 (D914)
                     default="barb",
                 ),
                 _length("hose_diameter", when=_barb),
-                _length("barb_diameter", when=_barb),
+                replace(_length("barb_diameter", when=_barb), optional=True),
                 _count("ring_count", when=_barb),
                 _length("ring_length", when=_barb),
                 _length("body_diameter", when=_luer),

@@ -95,9 +95,9 @@ from fdcad.ui.viewport.handles import (
     HandleDrag,
     label_box,
     label_hit,
+    place_labels,
     polyline_distance,
     snap_point,
-    spread_labels,
     travel_to,
 )
 from fdcad.ui.viewport.native import native_window_usable, set_native_handle
@@ -128,6 +128,7 @@ from fdcad.ui.viewport.views import (
     Vec3,
     blend_pose,
     ease,
+    level_tilt,
     view_for_normal,
 )
 
@@ -215,6 +216,13 @@ def unclipped(item: AIS_Shape) -> None:
     planes = Graphic3d_SequenceOfHClipPlane()
     planes.SetOverrideGlobal(True)
     item.SetClipPlanes(planes)
+
+
+def smooth_lines(item: AIS_Shape) -> None:
+    """Draw the curves of ``item`` with many short lines. The kernel's usual 20 degrees a
+    line showed a circle of a sketch as a polygon."""
+    item.SetOwnDeviationAngle(math.radians(3))
+    item.SetOwnDeviationCoefficient(1e-4)
 
 
 def preview_solid(shape: TopoDS_Shape, accent: Quantity_Color) -> AIS_Shape:
@@ -313,6 +321,10 @@ class ViewportWidget(QWidget):
         self.setMinimumSize(200, 150)
 
         self._driver = OpenGl_GraphicDriver(Aspect_DisplayConnection())
+        # Every redraw waited for the screen's next refresh, up to 17 ms on the UI thread.
+        # Opening a panel redraws about eight times (D2915). The desktop still shows
+        # whole frames.
+        self._driver.SetVerticalSync(False)
         self._viewer = V3d_Viewer(self._driver)
         self._setup_lights()
         self._context = AIS_InteractiveContext(self._viewer)
@@ -343,6 +355,7 @@ class ViewportWidget(QWidget):
         self._future: list[Any] = []  # cameras Previous View left, for a swipe (TR380)
         self._through: tuple[object, Any] | None = None  # see through subshapes (TR224)
         self._turning_simple = False
+        self._hidden_lines_paused = False
         #: Smoothing samples of this view (D2820), and whether it has its window yet.
         self._samples = look.MSAA_SAMPLES
         self._drawing = False
@@ -420,6 +433,11 @@ class ViewportWidget(QWidget):
         #: The thin ground coloured line beside the outline of a highlight (D2821).
         self.rim = HighlightRim(self)
         self.selection_changed.connect(self.rim.set_selected)
+        from fdcad.ui.viewport.pick_marks import PickMarks
+
+        #: Marks on what the open panel's lists hold (D2943).
+        self.pick_marks = PickMarks(self)
+        self.selection_changed.connect(self.pick_marks.set_selected)
         #: Sketch regions offered by the Selected Regions box (T5.3.2).
         self._regions = RegionLayer(self._context, lambda: _hex(ACCENT[is_dark()]))
         self._labels: list[tuple[str, tuple[float, float, float], AIS_TextLabel]] = []
@@ -464,6 +482,11 @@ class ViewportWidget(QWidget):
         self._handle_value = 0.0
         #: Value labels of fields without a handle (T15.2): param, placed point, text, item.
         self._value_items: list[tuple[str, Vec3, str, AIS_TextLabel]] = []
+        self._labels_wanted: list[ValueLabel] = []
+        self._label_timer = QTimer(self)
+        self._label_timer.setSingleShot(True)
+        self._label_timer.setInterval(120)
+        self._label_timer.timeout.connect(self._place_labels_again)
 
     # Qt plumbing -----------------------------------------------------------
 
@@ -497,7 +520,10 @@ class ViewportWidget(QWidget):
         self._sync_size()
 
     def event(self, event: QEvent) -> bool:
-        """Handle screen changes (DPI) and trackpad pinch gestures."""
+        """Handle interrupted turns, screen changes (DPI) and trackpad gestures."""
+        if event.type() in keynav.TURN_INTERRUPTED and self._drag == "rotate":
+            self._drag, self._press = None, None
+            self._end_rotation()
         if event.type() in (QEvent.Type.DevicePixelRatioChange, QEvent.Type.ScreenChangeInternal):
             self._sync_size()
         if (
@@ -554,6 +580,7 @@ class ViewportWidget(QWidget):
             return
         had_selection = self._context.NbSelected() > 0
         self.rim.clear()  # its shapes belong to the old part
+        self.pick_marks.clear()
         if self._part is not None:
             self._context.Remove(self._part, False)
             self._part = None
@@ -802,10 +829,11 @@ class ViewportWidget(QWidget):
     def show_value_labels(self, labels: list[ValueLabel]) -> None:
         """Show the values of fields without a drag handle at their anchor (T15.2).
 
-        Labels never cover each other or the handle's value: later ones move
-        down the screen until they are clear.
+        Labels never cover each other, the handle's value or the edges they belong to
+        (D2916): each moves to the nearest clear place on the screen.
         """
         self._remove_value_labels()
+        self._labels_wanted = list(labels)
         if self._view is None or not labels:
             if self._view is not None:
                 self._context.UpdateCurrentViewer()
@@ -819,8 +847,10 @@ class ViewportWidget(QWidget):
         boxes = [
             label_box(at, label.text, height) for at, label in zip(screens, labels, strict=True)
         ]
-        for label, at, dy in zip(labels, screens, spread_labels(boxes, taken), strict=True):
-            point = self._moved_down(label.point, at, dy)
+        avoid = next((label.avoid for label in labels if label.avoid), ())
+        lines = [[self._screen(p) for p in line] for line in avoid]
+        for label, at, move in zip(labels, screens, place_labels(boxes, lines, taken), strict=True):
+            point = self._moved_on_screen(label.point, at, move)
             item = AIS_TextLabel()
             look.style_value(item, self._palette, ACCENT[is_dark()], self._dpr)
             item.SetPosition(gp_Pnt(*point))
@@ -829,12 +859,28 @@ class ViewportWidget(QWidget):
             self._value_items.append((label.param, point, label.text, item))
         self._context.UpdateCurrentViewer()
 
-    def _moved_down(self, point: Vec3, at: tuple[float, float], dy: float) -> Vec3:
-        """``point`` moved ``dy`` device pixels down the screen, in the view plane."""
-        if dy == 0 or self._view is None:
+    def _view_moved(self) -> None:
+        """The user turned, moved or zoomed the view: place the value labels again once
+        it rests, since they keep their distance on the screen (D2916)."""
+        if self._value_items:
+            self._label_timer.start()
+
+    def _place_labels_again(self) -> None:
+        if not self._value_items:
+            return
+        if self._turn is not None or self._drag in ("rotate", "pan", "zoom", "roll"):
+            self._label_timer.start()
+            return
+        self.show_value_labels(self._labels_wanted)
+
+    def _moved_on_screen(
+        self, point: Vec3, at: tuple[float, float], move: tuple[float, float]
+    ) -> Vec3:
+        """``point`` moved by ``move`` device pixels right and down, in the view plane."""
+        if move == (0.0, 0.0) or self._view is None:
             return point
         x0, y0, z0, *_rest = self._view.ConvertWithProj(int(at[0]), int(at[1]))
-        x1, y1, z1, *_more = self._view.ConvertWithProj(int(at[0]), int(at[1] + dy))
+        x1, y1, z1, *_more = self._view.ConvertWithProj(int(at[0] + move[0]), int(at[1] + move[1]))
         return (point[0] + x1 - x0, point[1] + y1 - y0, point[2] + z1 - z0)
 
     def value_label_pos(self, param: str) -> QPoint | None:
@@ -1112,6 +1158,7 @@ class ViewportWidget(QWidget):
         self._palette = palette
         look.style_highlights(self._context, palette, self._dpr)
         self.rim.restyle()
+        self.pick_marks.restyle()
         if self._part is not None:
             look.style_part(self._part.Attributes(), palette, self._dpr)
             self._context.Redisplay(self._part, False)
@@ -1308,6 +1355,7 @@ class ViewportWidget(QWidget):
         turn, self._turn = self._turn, None
         if turn is None:
             return
+        self._view_moved()
         if self._view is not None:
             self._set_pose(turn[1])
             self._view.Redraw()
@@ -1321,6 +1369,7 @@ class ViewportWidget(QWidget):
                 self._remember()
             self._fit_content(update=False)
             self._view.Redraw()
+            self._view_moved()
 
     def _fit_content(self, update: bool) -> None:
         """Fit the part, its sketches and the preview, centred in the view.
@@ -1337,7 +1386,10 @@ class ViewportWidget(QWidget):
             self._view.FitAll(look.FIT_MARGIN, update)
             return
         box = Bnd_Box()
-        items = [self._part, *self._sketches, self._preview_shape, *self._overlay]
+        references = getattr(self, "_reference_items", [])
+        items = [
+            self._part, *self._sketches, self._preview_shape, *self._overlay, *references
+        ]  # fmt: skip
         for item in items:
             if item is not None:
                 BRepBndLib.Add_s(item.Shape(), box)
@@ -1345,6 +1397,27 @@ class ViewportWidget(QWidget):
             self._view.FitAll(look.FIT_MARGIN, update)
             return
         self._view.FitAll(box, look.FIT_MARGIN, update)
+
+    def part_outside_view(self) -> bool:
+        """True when the box around the shown part is not all inside the view."""
+        if self._view is None or self._part is None:
+            return False
+        from OCP.Bnd import Bnd_Box
+        from OCP.BRepBndLib import BRepBndLib
+
+        box = Bnd_Box()
+        BRepBndLib.Add_s(self._part.Shape(), box)
+        if box.IsVoid():
+            return False
+        lo, hi = box.CornerMin(), box.CornerMax()
+        camera = self._view.Camera()
+        for x in (lo.X(), hi.X()):
+            for y in (lo.Y(), hi.Y()):
+                for z in (lo.Z(), hi.Z()):
+                    seen = camera.Project(gp_Pnt(x, y, z))  # -1 to 1 across the view
+                    if max(abs(seen.X()), abs(seen.Y())) > 1.0:
+                        return True
+        return False
 
     def _centre_on_part(self) -> None:
         """Move the view so the part's middle is in the middle, keeping zoom and direction."""
@@ -1495,8 +1568,38 @@ class ViewportWidget(QWidget):
         params = self._view.ChangeRenderingParams()
         params.NbMsaaSamples = 0 if on else self._samples
         params.IsAntialiasingEnabled = not on
-        if not on:
+        if not on and not self._hidden_lines_paused:  # otherwise resume_hidden_lines redraws
             self._view.Redraw()
+
+    def pause_hidden_lines(self, view: V3d_View) -> bool:
+        """During a turn draw the existing edges in just the moving view (D2889)."""
+        if self.display_style not in HIDDEN_LINE_STYLES or not view.ComputedMode():
+            return False
+        # The next camera position invalidates the visibility of every edge.
+        view.SetComputedMode(False)
+        self._hover_timer.stop()
+        self._hover_pos = None
+        self._context.ClearDetected(False)
+        self.sync_hover_rim()
+        if self._plane_hover is not None:
+            self._plane_hover = None
+            self._restyle_planes()
+        self._regions.set_hover(None)
+        self.cursor_point.emit(None)
+        return True
+
+    def resume_hidden_lines(self, view: V3d_View) -> None:
+        """Draw the final angle using the style selected at the end of the turn."""
+        if self.display_style in HIDDEN_LINE_STYLES:
+            view.SetComputedMode(True)
+        view.Redraw()
+
+    def _end_rotation(self) -> None:
+        self._orbit_start = None
+        self._simple_while_turning(False)
+        if self._hidden_lines_paused and self._view is not None:
+            self._hidden_lines_paused = False
+            self.resume_hidden_lines(self._view)
 
     def set_edge_options(self, smooth: str, hidden: str) -> None:
         """Smooth edges shown, dashed or removed; hidden edges dashed or solid (TR212)."""
@@ -1852,6 +1955,7 @@ class ViewportWidget(QWidget):
             color = own[i] if i < len(own) else None
             item.SetColor(_hex(color or self._palette.sketch_under))
             item.SetWidth(look.line_width(look.SKETCH_WIDTH, self._dpr))
+            smooth_lines(item)
             self._context.Display(item, AIS_WireFrame, -1, False)
             self._context.Deactivate(item)
             self._sketches.append(item)
@@ -1891,6 +1995,10 @@ class ViewportWidget(QWidget):
                 _hex(self._palette.mesh_reference if meshy else self._palette.sketch_under)
             )
             item.SetWidth(look.line_width(look.REFERENCE_WIDTH, self._dpr))
+            if meshy:
+                look.shade_flat(item.Attributes())
+            else:
+                smooth_lines(item)
             self._context.Display(item, 1 if meshy else AIS_WireFrame, -1, False)
             self._context.Deactivate(item)
             self._reference_items.append(item)
@@ -2286,8 +2394,10 @@ class ViewportWidget(QWidget):
     # Turning about a picked point (TR209, D832) ------------------------------------
 
     turn_centre: Vec3 | None = None
-    #: Keep the model's Z axis upright while turning (a preference).
+    #: Keep the model upright while turning (a preference).
     lock_up: bool = False
+    #: The part's up axis: Y, unless its standard views were set another way (D955).
+    up_axis: Callable[[], Vec3] = staticmethod(lambda: (0.0, 1.0, 0.0))
     #: Turn like a ball under the pointer (TR415, D1001; a preference).
     arcball: bool = False
     _orbit_start: Any = None
@@ -2302,7 +2412,7 @@ class ViewportWidget(QWidget):
 
     def _orbit(self, moved: QPointF) -> None:
         """Turn the camera from where the drag started, about the turning centre (or the
-        view's centre), keeping Z up when ``lock_up``."""
+        view's centre), keeping the part's up axis upright when ``lock_up`` (D2930)."""
         from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
 
         eye0, centre0, up0 = self._orbit_start
@@ -2313,11 +2423,17 @@ class ViewportWidget(QWidget):
         right = sight.Crossed(gp_Vec(up0.XYZ()))
         if right.Magnitude() < 1e-12:
             return
-        across = gp_Dir(0, 0, 1) if self.lock_up else up0
+        across, tilted = up0, moved.y() * self.ORBIT_RATE
+        if self.lock_up:
+            axis = self.up_axis()
+            across = gp_Dir(*axis)
+            tilted = level_tilt(
+                (-sight.X(), -sight.Y(), -sight.Z()), (up0.X(), up0.Y(), up0.Z()), axis, tilted
+            )
         side = gp_Trsf()
         side.SetRotation(gp_Ax1(pivot, across), -moved.x() * self.ORBIT_RATE)
         tilt = gp_Trsf()
-        tilt.SetRotation(gp_Ax1(pivot, gp_Dir(right)), -moved.y() * self.ORBIT_RATE)
+        tilt.SetRotation(gp_Ax1(pivot, gp_Dir(right)), -tilted)
         turn = side.Multiplied(tilt)
         if self._view is None:
             return
@@ -2480,6 +2596,7 @@ class ViewportWidget(QWidget):
         self._pending_sketches = None
         if self._view is not None:
             self.rim.forget()
+            self.pick_marks.forget()
             self._context.RemoveAll(False)
             self._part = None
             steps.append("shown items")
@@ -2514,6 +2631,7 @@ class ViewportWidget(QWidget):
         self._last = event.position()
         if button == Qt.MouseButton.MiddleButton:
             self.nav_count += 1
+            self._view_moved()
             self._drag = keynav.middle_drag(self.mouse_preset, mods)  # TR312
             self._press = event.position()
             self._remember()
@@ -2564,6 +2682,8 @@ class ViewportWidget(QWidget):
         if self._view is None:
             return super().mouseMoveEvent(event)
         pos = event.position()
+        if self._drag == "rotate" and not self._hidden_lines_paused:
+            self._hidden_lines_paused = self.pause_hidden_lines(self._view)
         if self._drag == "handle" or (self._drag is None and self._click_handle):
             alt = bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
             self._drag_handle(pos, snap=alt)
@@ -2622,8 +2742,7 @@ class ViewportWidget(QWidget):
             return super().mouseReleaseEvent(event)
         drag, press = self._drag, self._press
         self._drag, self._press = None, None
-        self._orbit_start = None
-        self._simple_while_turning(False)
+        self._end_rotation()
         if (
             (drag == "rotate" or (drag == "pan" and not event.modifiers()))  # TR312
             and press is not None
@@ -2675,7 +2794,7 @@ class ViewportWidget(QWidget):
                 self._ruler = None
         elif drag == "pick":
             x, y = self._px(pos)
-            self._context.MoveTo(x, y, self._view, False)
+            bordered = self.detect(x, y, self._view)
             plane = self._picked_in(self._planes)
             if plane is not None:
                 self.plane_picked.emit(plane)
@@ -2708,7 +2827,9 @@ class ViewportWidget(QWidget):
                 self.selection_changed.emit(self.selected())
                 event.accept()
                 return
-            if mods & Qt.KeyboardModifier.AltModifier and self._context.HasNextDetected():
+            if mods & Qt.KeyboardModifier.AltModifier and bordered:
+                self._context.MoveTo(x, y, self._view, False)  # Alt: the face behind the edge
+            elif mods & Qt.KeyboardModifier.AltModifier and self._context.HasNextDetected():
                 self._context.HilightNextDetected(self._view, False)
             scheme = AIS_SelectionScheme_XOR if add else AIS_SelectionScheme_Replace
             self._context.SelectDetected(scheme)
@@ -2888,6 +3009,7 @@ class ViewportWidget(QWidget):
             return
         self._remember_once()
         self.nav_count += 1
+        self._view_moved()
         pixel = event.pixelDelta()
         is_trackpad = not pixel.isNull() and event.phase() != Qt.ScrollPhase.NoScrollPhase
         if is_trackpad:
@@ -2919,6 +3041,7 @@ class ViewportWidget(QWidget):
             if action is not None:
                 self._remember()
                 self.nav_count += 1
+                self._view_moved()
                 self._apply_action(action)
                 event.accept()
                 return
@@ -2988,7 +3111,8 @@ class ViewportWidget(QWidget):
     def _hover(self) -> None:
         if self._view is not None and self._hover_pos is not None and self._drag is None:
             x, y = self._px(self._hover_pos)
-            self._context.MoveTo(x, y, self._view, True)
+            self.detect(x, y, self._view)
+            self._view.RedrawImmediate()
             self.sync_hover_rim()
             hover = self._picked_in(self._planes)
             if hover != self._plane_hover:
@@ -2998,6 +3122,17 @@ class ViewportWidget(QWidget):
             if self._regions.set_hover(self._regions.under_cursor()):
                 self._context.UpdateCurrentViewer()
             self.cursor_point.emit(self._point_under_cursor())
+
+    def detect(self, x: int, y: int, view: Any) -> bool:
+        """Find what is under the pixel (``x``, ``y``) of ``view``, to highlight or pick.
+        True when an edge or corner next to it was taken before the face there (D2967)."""
+        from fdcad.ui.viewport.near_edge import prefer
+
+        def aim() -> None:
+            self._context.MoveTo(x, y, view, False)
+
+        aim()
+        return prefer(self._context, self._part, view, aim)
 
     def sync_hover_rim(self) -> None:
         """Give the face or edge under the cursor its rim, after a hover (D2821)."""
@@ -3027,7 +3162,7 @@ class ViewportWidget(QWidget):
             self._context.Activate(self._part, AIS_Shape.SelectionMode_s(_KINDS[kind]))
 
     def _apply_style(self, update: bool) -> None:
-        computed = self.display_style in HIDDEN_LINE_STYLES
+        computed = self.display_style in HIDDEN_LINE_STYLES and not self._hidden_lines_paused
         if self._part is not None:
             drawer = self._part.Attributes()
             # The hidden line pass copies the flag from the default drawer each time it

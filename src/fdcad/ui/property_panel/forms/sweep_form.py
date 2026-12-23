@@ -18,6 +18,7 @@ from fdcad.core.features.sweep import TWISTS
 from fdcad.core.naming.names import NamedShape
 from fdcad.core.units import Kind
 from fdcad.ui import strings
+from fdcad.ui.property_panel.columns import with_label
 from fdcad.ui.property_panel.end_group import ThinControls
 from fdcad.ui.property_panel.forms.base import FeatureForm, PickList, form, ref_label
 from fdcad.ui.property_panel.forms.fillet_form import default_length
@@ -98,7 +99,7 @@ class SweepForm(FeatureForm):
         self.profile_type.setCurrentIndex(
             max(self.profile_type.findData(f.params.get("profile_type")), 0)
         )
-        source.form.addRow(with_icon("field.sketch", _TIP["profile_type"], self.profile_type))
+        source.form.addRow(with_label(strings.FIELD_PROFILE_TYPE, self.profile_type))
         self.profile_face = PickList(self.doc, strings.SWEEP_PROFILE_FACE_TIP)  # TR138
         self.profile_face.set_refs(f.refs.get("profile_face", []))
         self.profile_face.changed.connect(lambda: self.changed.emit())
@@ -110,7 +111,7 @@ class SweepForm(FeatureForm):
         source.form.addRow(self.tool_body)
         current = f.refs.get("profile", {}).get("feature")
         self.profile = sketch_box(self, current, _TIP["sweep_profile"])
-        self.profile_row = with_icon("field.sketch", _TIP["sweep_profile"], self.profile)
+        self.profile_row = with_label(strings.FIELD_PROFILE, self.profile)
         source.form.addRow(self.profile_row)
         self.field(source, "diameter", Kind.LENGTH, _TIP["diameter"], default_length(units, 5.0))
         self.path = sketch_box(self, f.refs.get("path", {}).get("feature"), _TIP["sweep_path"])
@@ -199,8 +200,22 @@ class SweepForm(FeatureForm):
         options.form.addRow(self.ground_ends)
         self.merge = merge_box(self, options)
         # Scale along the path (TR241, D816).
-        self.field(options, "scale_start", Kind.NUMBER, strings.SWEEP_SCALE_TIP, ("1", 1.0))
-        self.field(options, "scale_end", Kind.NUMBER, strings.SWEEP_SCALE_TIP, ("1", 1.0))
+        self.field(
+            options,
+            "scale_start",
+            Kind.NUMBER,
+            strings.SWEEP_SCALE_TIP,
+            ("1", 1.0),
+            label=strings.SWEEP_SCALE_START,
+        )
+        self.field(
+            options,
+            "scale_end",
+            Kind.NUMBER,
+            strings.SWEEP_SCALE_TIP,
+            ("1", 1.0),
+            label=strings.SWEEP_SCALE_END,
+        )
         self.scale_law = QComboBox()
         self.scale_law.setToolTip(strings.SWEEP_SCALE_TIP)
         for key, label in strings.SWEEP_SCALE_LAWS.items():
@@ -208,7 +223,14 @@ class SweepForm(FeatureForm):
         self.scale_law.setCurrentIndex(max(self.scale_law.findData(f.params.get("scale_law")), 0))
         self.scale_law.currentIndexChanged.connect(lambda _i: self.changed.emit())
         options.form.addRow(strings.SWEEP_SCALE_LAW, self.scale_law)
-        self.field(options, "show_section", Kind.NUMBER, strings.SHOW_SECTION_TIP, ("0", 0.0))
+        self.field(
+            options,
+            "show_section",
+            Kind.NUMBER,
+            strings.SHOW_SECTION_TIP,
+            ("0", 0.0),
+            label=strings.SHOW_SECTION,
+        )
         self.section_values = QLineEdit(str(f.params.get("section_values", "")))  # TR396
         self.section_values.setPlaceholderText("d1 = 10 + 10 * t")
         self.section_values.setToolTip(strings.SECTION_VALUES_TIP)

@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QTabBar, QTabWidget, QToolBut
 
 from fdcad.ui import icons, strings, strings_import, strings_phase3
 from fdcad.ui.command_tabs.phase4_groups import PHASE4_SKETCH_GROUPS
-from fdcad.ui.command_tabs.ribbon import RibbonPanel, command_icon, tooltip
+from fdcad.ui.command_tabs.ribbon import RibbonPanel, command_icon
 from fdcad.ui.input.commands import BY_ID
 from fdcad.ui.print_tools.tab_groups import EVALUATE_PRINT_GROUPS
 
@@ -601,9 +601,7 @@ class CommandTabs(QTabWidget):
             if cid not in BY_ID:
                 continue
             action.setIcon(command_icon(cid))
-            keys = self.commands.shortcuts.keys(cid)
-            action.setToolTip(tooltip(cid, BY_ID[cid].label, keys))
-            action.setStatusTip(strings.TOOLTIP_TEXT.get(cid, ""))
+            self.commands.update_tip(cid)
 
     def _scheme_changed(self, _scheme: object) -> None:
         self.theme_changed()
@@ -612,4 +610,6 @@ class CommandTabs(QTabWidget):
         """Draw the icons again in the new theme's colours."""
         icons.clear_cache()
         self.refresh()
+        for panel in self.panels():
+            panel.refresh_icons()  # the step arrows (D2891)
         self.icons_changed.emit()

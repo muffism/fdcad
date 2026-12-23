@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 from fdcad.core.kernel import kernel_job
 from fdcad.core.select_similar import RULES, convert, similar_faces
 from fdcad.ui import strings_extra as text
+from fdcad.ui.background import start_job
 
 if TYPE_CHECKING:
     from fdcad.ui.main_window.window import MainWindow
@@ -143,7 +144,7 @@ class SelectSimilar:
         job = SimilarJob(part, faces[0], rules)
         self._jobs.add(job)
         job.signals.done.connect(lambda found, j=job, v=view: self._found(j, v, part, found))
-        QThreadPool.globalInstance().start(job)
+        start_job(QThreadPool.globalInstance(), job)
         return True
 
     def _found(self, job: SimilarJob, view: Any, part: Any, found: list[Any] | None) -> None:

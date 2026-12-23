@@ -56,16 +56,25 @@ def log_tail(folder: Path, count: int = LOG_LINES) -> list[str]:
 
 
 def last_fault(folder: Path) -> str:
-    """What faulthandler wrote in the newest FDCAD session of ``crash.log`` that holds
-    a fault, looking at the newest two sessions only (the running one never holds one),
-    or ""."""
+    """What faulthandler wrote in the newest FDCAD session of ``crash.log`` that ended in
+    a fault, looking at the newest two sessions only, or "".
+
+    A session that closed normally only holds faults the kernel recovered from (D2899),
+    and so does the session still running when this process writes to ``folder``."""
+    from fdcad.applog import SESSION_CLOSED, fault_file_folder
+
     sessions: list[list[str]] = []
     for line in _read_tail(folder / "crash.log", CRASH_TAIL_BYTES).splitlines():
         if SESSION_START.match(line.strip()):
             sessions.append([line])
         elif sessions:
             sessions[-1].append(line)
+    live = fault_file_folder()
+    if sessions and live is not None and live.resolve() == folder.resolve():
+        sessions.pop()  # the running session has not crashed
     for session in reversed(sessions[-2:]):
+        if any(line.strip() == SESSION_CLOSED for line in session):
+            continue
         if any(line.strip() for line in session[1:]):
             return "\n".join([session[0], *session[1:][-CRASH_LINES:]]).strip()
     return ""

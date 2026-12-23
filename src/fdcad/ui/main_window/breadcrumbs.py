@@ -14,6 +14,7 @@ from PySide6.QtCore import QPoint, Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QMenu, QToolButton, QWidget
 
 from fdcad.core.breadcrumbs import Crumb, crumbs
+from fdcad.ui.layout_items import take_widgets
 
 if TYPE_CHECKING:
     from PySide6.QtWidgets import QTreeWidgetItem
@@ -43,11 +44,8 @@ class Breadcrumbs(QWidget):
 
     def set_chain(self, chain: list[Crumb]) -> None:
         """Show ``chain``, or hide the row when it is empty."""
-        while self._layout.count() > 1:
-            item = self._layout.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.deleteLater()
+        for widget in take_widgets(self._layout, keep=1):
+            widget.deleteLater()
         self.chain, self.buttons = list(chain), []
         for i, crumb in enumerate(chain):
             if i:

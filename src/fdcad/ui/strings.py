@@ -18,11 +18,18 @@ def clause(reason: object) -> str:
     return text or type(reason).__name__
 
 
+def with_notes(done: str, *notes: str) -> str:
+    """``done``, and as sentences of their own the notes that say something."""
+    said = [n for n in notes if n]
+    return " ".join([done.rstrip(".") + ".", *said]) if said else done
+
+
 # Menus
 MENU_FILE = "&File"
 MENU_EDIT = "&Edit"
 MENU_VIEW = "&View"
 MENU_INSERT = "&Insert"
+MENU_HOLES = "Holes and Grooves"
 MENU_TOOLS = "&Tools"
 MENU_HELP = "&Help"
 MENU_WINDOW = "&Window"  # Mac only (TR376)
@@ -31,10 +38,11 @@ WINDOW_ZOOM = "Zoom"
 WINDOW_FRONT = "Bring All to Front"
 MENU_RECENT = "Open &Recent"
 MENU_EXPORT = "&Export"
+EXPORT_TITLE = "Export"
 
 # Commands
 NEW = "&New Part..."
-OPEN = "&Open..."
+OPEN = "Open"  # the title of the file dialog
 SAVE = "&Save"
 SAVE_AS = "Save &As..."
 CLOSE = "&Close"
@@ -78,8 +86,11 @@ GROUP_CUT = "Remove Material"
 GROUP_SKETCH = "Sketch"
 GROUP_DRAW = "Draw"
 GROUP_SKETCH_TOOLS = "Tools"
+#: Arrow buttons over the hidden ends of a command tab (D2891).
+RIBBON_PREVIOUS_GROUP = "Previous Group"
+RIBBON_NEXT_GROUP = "Next Group"
 TOOLTIP = "<b>{name}</b><br>{text}"
-TOOLTIP_SHORTCUT = "<br><span style='color:gray'>Shortcut: {keys}</span>"
+TOOLTIP_SHORTCUT = "<br>Shortcut: <b>{keys}</b>"
 TOOLTIP_TEXT = {
     "feature.extrude": "Extends a sketch in one or two directions to make a solid.",
     "feature.extruded_cut": "Removes material by extending a sketch through the part.",
@@ -279,6 +290,7 @@ FILTER_3MF = "3MF files (*.3mf)"
 READY = "Ready"
 REBUILDING = "Rebuilding {name} ({index} of {total})"
 REBUILT = "Rebuilt in {seconds:.2f} s"
+SAVED_PREVIEW = "Showing the saved shape while the part opens."
 #: The opened part is its saved solid, not rebuilt (D1106).
 SHOWN_SAVED = (
     "Opened the saved shape without rebuilding. Sketches and planes appear after a "
@@ -298,6 +310,18 @@ OPEN_FAILED = "Could not open {name}: {reason}"
 OPEN_FAILED_SYSTEM = (
     "Could not open {name}: {reason}. Check that the file exists and that you can read it."
 )
+#: Nothing of the part builds any more (D2975); {reason} is the failed feature's message.
+LAST_GOOD_BAR = "{reason} Until then the part is empty. The faint shape shows it as it was."
+#: A sketch whose copies of part edges are out of date (D2945).
+STALE_LINKS_ONE = (
+    "{name} no longer follows the part. The part edges it was placed from have moved, and "
+    "the part is still built with the old places."
+)
+STALE_LINKS_MANY = (
+    "{name} no longer follow the part. The part edges they were placed from have moved, and "
+    "the part is still built with the old places."
+)
+STALE_LINKS_UPDATE = "Update Copies"
 #: What opening a part left out or changed (audit D3 item 21, D2678); {notes} are the
 #: reader's sentences.
 LOAD_WARNINGS_BAR = (
@@ -341,9 +365,16 @@ EXPORT_MESH_ONLY = (
 )
 RECOVERY_TITLE = "Recover Parts"
 RECOVERY = (
-    "FDCAD closed unexpectedly. {count} part(s) with unsaved changes can be recovered. "
+    "FDCAD closed unexpectedly. {parts} with unsaved changes can be recovered. "
     "Yes opens them, Discard deletes the copies, Cancel keeps them for the next start."
 )
+
+
+def recovery(count: int) -> str:
+    """The question about ``count`` parts from before a crash."""
+    return RECOVERY.format(parts="1 part" if count == 1 else f"{count} parts")
+
+
 RECOVERY_NEWER = (
     "A recovered part's file was saved again after the autosave, so the copy opened "
     "without a name. Use Save As to keep it beside the newer file."
@@ -362,6 +393,8 @@ FIELD_END_CONDITION = "End condition"
 FIELD_DIRECTION = "Direction"
 FIELD_DEPTH = "Depth"
 FIELD_DEPTH2 = "Depth 2"
+FIELD_END_SCALE = "End scale"
+FIELD_PROFILE_OFFSET = "Offset"
 FIELD_ANGLE = "Angle"
 FIELD_ANGLE2 = "Angle 2"
 FIELD_REVERSE = "Reverse direction"
@@ -410,8 +443,14 @@ PANEL_TIPS = {
     "merge": "Merge result: join this feature with the part. Untick to keep a separate body.",
 }
 FIX_ERRORS = "Fix the highlighted values, then press OK."
+#: Under a value the user may leave out, while its box is empty.
+VALUE_NOT_SET = "Not set."
 FEATURE_UNDONE = (
     "{name} is no longer in the part because of Undo. Press Cancel, then use Redo to get it back."
+)
+#: OK on a feature that then failed to build (D2876).
+OK_NOT_APPLIED = (
+    "{name} was not applied because it failed. Change a value and press OK again, or press Cancel."
 )
 CHOOSE_SKETCH = "Choose a sketch."
 CHOOSE_AXIS = (
@@ -559,6 +598,10 @@ PICK_LABELS = {
     "vertex": "Vertex of {feature}",
     "loop": "Edge loop of {feature}",  # TR138 (D1908)
 }
+#: Rows that read the same get a number, and the tooltip tells the size (D2943).
+PICK_NUMBERED = "{item} ({number})"
+PICK_RADIUS = "{item}, radius {size}"
+PICK_LENGTH = "{item}, {size} long"
 PICK_REMOVE = "Remove"
 PICK_REMOVE_TIP = "Remove the selected items from the list."
 PICK_UP = "Move Up"
@@ -571,13 +614,14 @@ PICK_CLEAR_GONE_TIP = "Removes every lost item from the list."
 PICK_TOO_LATE = "{feature} cannot use geometry made by itself or a later feature. Pick another one."
 PICK_EDGES_OR_FACES = "Pick edges or faces of the part."
 PICK_FACES = "Pick faces of the part."
+PICK_EDGES = "Pick edges of the part."
+PICK_ONE_EDGE = "Pick an edge of the part."
 PICK_ADD_FEATURE = "Add Feature"
 PREVIEW_MODES = {"full": "Full preview", "partial": "Partial preview", "none": "No preview"}
 SET_ALL = "Set All"
 GROUP_FILLET_TYPE = "Fillet Type"
 FILLET_TYPES = {"constant": "Constant Size", "variable": "Variable Size"}
 GROUP_ITEMS_FILLET = "Items to Fillet"
-FILLET_PICK_HINT = "Click edges or faces in the view. A face adds all its edges."
 GROUP_FILLET_PARAMS = "Fillet Parameters"
 FIELD_MULTIPLE_RADIUS = "Multiple radius"
 GROUP_VARIABLE = "Variable Radii"
@@ -590,7 +634,10 @@ FILLET_NEEDS_ITEMS = "Pick edges, faces or features to fillet."
 PANEL_TIPS.update(
     {
         "fillet_type": "Fillet type: one radius, or a radius that changes along each edge.",
-        "fillet_items": "Items to fillet: click edges or faces in the view. Remove takes them out.",
+        "fillet_items": (
+            "Items to fillet: click edges or faces in the view. A face adds all its edges. "
+            "Remove takes them out."
+        ),
         "item_feature": "Add every edge of an earlier feature.",
         "preview_mode": (
             "Preview: Full shows the finished part. Partial draws only the outline "
@@ -615,7 +662,6 @@ CHAMFER_TYPES = {
 CHAMFER_METHODS = {"symmetric": "Symmetric", "asymmetric": "Asymmetric"}
 GROUP_ITEMS_CHAMFER = "Items to Chamfer"
 GROUP_CHAMFER_PARAMS = "Chamfer Parameters"
-CHAMFER_PICK_HINT = "Click edges or faces in the view. A face adds all its edges."
 CHAMFER_VERTEX_HINT = "Click a corner where three straight edges meet."
 CHAMFER_NEEDS_ITEMS = "Pick edges or faces to chamfer."
 CHAMFER_NEEDS_VERTEX = "Pick a vertex to chamfer."
@@ -625,7 +671,10 @@ FIELD_EQUAL_DISTANCE = "Equal distance"
 PANEL_TIPS.update(
     {
         "chamfer_type": "Chamfer type: an angle and a distance, two distances, or a corner.",
-        "chamfer_items": "Items to chamfer: click edges, faces or a vertex in the view.",
+        "chamfer_items": (
+            "Items to chamfer: click edges, faces or a vertex in the view. "
+            "A face adds all its edges."
+        ),
         "chamfer_method": "Symmetric: one distance on both faces. Asymmetric: two distances.",
         "flip": "Flip direction: measure the first distance on the other face of each edge.",
         "distance": "Distance: size of the chamfer. Type a value, a unit or a formula.",
@@ -643,6 +692,7 @@ CHAMFER_METHODS.update({"width": "Width"})
 GROUP_FACE_SETS = "Face Sets"
 FACE_SET_1 = "Face Set 1"
 FACE_SET_2 = "Face Set 2"
+FACE_IN_OTHER_SET = "That face is already in {set}. Remove it there first to put it in this set."
 SIDE_SET_1 = "Side Face Set 1"
 CENTRE_SET = "Centre Face Set"
 SIDE_SET_2 = "Side Face Set 2"
@@ -669,7 +719,9 @@ AUTO_EDGE_LABELS = {
 }
 PANEL_TIPS.update(
     {
-        "face_sets": "Face sets: click faces in the view. They go to the set chosen above.",
+        "face_sets": "Face sets: click faces in the view. They go to the set chosen above until "
+        "you choose another one, there or with a click in its list. A right click in the view "
+        "goes on to the next set.",
         "face_set_target": "Pick into: the face set that takes the next faces you click.",
         "assistant": (
             "Fillet assistant: add every convex or concave edge of the whole part or of one "
@@ -747,6 +799,8 @@ PANEL_TIPS.update(
 
 # Sweep and loft panels (PHASE2_SPEC P2.2, P2.3)
 GROUP_PROFILE_PATH = "Profile and Path"
+FIELD_PROFILE_TYPE = "Type"
+FIELD_PROFILE = "Profile"
 GROUP_OPTIONS = "Options"
 GROUP_PROFILES = "Profiles"
 GROUP_START_END = "Start and End Constraints"
@@ -797,6 +851,7 @@ SWEEP_DIRECTION_TIP = (
     "When the profile sits part way along the path: sweep along the path, against it, "
     "or both ways. A profile at an end of the path sweeps along it."
 )
+SHOW_SECTION = "Show section"
 SHOW_SECTION_TIP = (  # TR139 (D1909)
     "Show section: step through the sections from 1 (the start) to 11 (the end) to find "
     "where the shape goes wrong. It is drawn in the view. 0 shows none."
@@ -817,8 +872,8 @@ SWEEP_MERGE_FACES_TIP = (
     "instead of one per piece."
 )
 SWEEP_CORNERS_TIP = (
-    "How the section passes a sharp corner of the path: Smooth lets the section turn, "
-    "Mitre meets in a sharp edge, Round rounds the outside of the corner."
+    "How the section passes a sharp corner of the path: Mitre meets in a sharp edge, "
+    "Round rounds the outside of the corner. Smooth is only for a path without sharp corners."
 )
 TWISTS = {
     "none": "None",
@@ -935,6 +990,7 @@ EXIT_SKETCH_TIP = "Exit the sketch and keep the changes"
 DISCARD_MARK = "✕"
 DISCARD_TIP = "Exit the sketch and discard the changes"
 SKETCH_TOOL_HINT = "{tool}: click to place. Right click or Escape to stop."
+SKETCH_PICK_HINT = "{tool}: {prompt} Right click or Escape to stop."
 DIMENSION_HINT = "Smart Dimension: click one or two items, then click where the dimension goes."
 DIMENSION_MADE_REFERENCE = (
     "The dimension would over define the sketch, so it was added as a reference dimension."
@@ -976,6 +1032,7 @@ SHAPE_FIELDS = {
     "height": "Height",
 }
 SHAPE_VALUE_POSITIVE = "A size must be greater than zero. Type a positive value."
+SHAPE_VALUE_ROUNDS = "The rounded corners do not fit in this size. Type a larger value."
 SHAPE_VALUE_HELD = (
     "This value is held by relations or dimensions, so nothing moved. "
     "Change or delete the dimension or relation that sets it."
@@ -1029,8 +1086,10 @@ VALUE_STEP_TIP = (
 )
 SELECT_PLANE = "Select a plane or flat face, or a plane in the tree. Press Escape to cancel."
 SKETCH_STATUS = {
-    "under": "Under defined: {dof} degrees of freedom left",
+    "under": "Under defined, degrees of freedom left: {dof}",
     "full": "Fully defined",
+    #: Nothing is drawn yet (D2917).
+    "empty": "Empty sketch: pick a tool and draw",
     "over": "Over defined: {message}",
     # TR38 (D1301): states shown by the sketch editor beside the three above.
     "dangling": "Dangling: {message} Click here to open the problem list.",
@@ -1120,7 +1179,7 @@ SELECTION_STATE = {
     "over": "Selection: over defined",
 }
 NOTHING_SELECTED = "Select sketch items to add relations."
-SELECTED_COUNT = "{count} item(s) selected"
+SELECTED_COUNT = "Items selected: {count}"
 DISCARD_SKETCH_TITLE = "Discard Sketch Changes"
 DISCARD_SKETCH = "Discard the changes to {name}?"
 RELATION_NAMES = {
@@ -1196,10 +1255,16 @@ SELECT_FACE_FOR_NORMAL = "Select a flat face or a plane first, then use Normal T
 TAB_GENERAL = "General"
 #: Colour scheme choices in Preferences, General (D437): label and stored value.
 THEME_CHOICES = (
-    ("Beige", "beige"),
+    ("Professional Light", "pro_light"),
+    ("Professional Dark", "pro_dark"),
     ("Light Gray", "light"),
     ("Dark Grey", "dark"),
+    ("Beige", "beige"),
     ("Stealth (black)", "stealth"),
+    ("Kiddo Light", "colour_light"),
+    ("Kiddo Dark", "colour_dark"),
+    ("Classic Light", "colour_classic_light"),
+    ("Classic Dark", "colour_classic_dark"),
     ("Follow system", "system"),
 )
 VIEW_SELECTOR_FACES = {
@@ -1375,6 +1440,9 @@ TAB_ERRORS = "Errors"
 TAB_ERRORS_COUNT = "Errors ({count})"
 OPEN_FEATURE = "Open Feature"
 NO_PROBLEMS = "No warnings or errors."
+NO_FILTER_MATCH = (
+    "No problems match these filters. Tick Show Errors or Show Warnings above to see them."
+)
 ERROR = "Error"
 WARNING = "Warning"
 BODIES = "Solid Bodies ({count})"
@@ -2111,6 +2179,10 @@ DELETE_LIST_INTRO = (
     "{count} features use {name}. The ticked ones are deleted with it; untick a feature "
     "to keep it (it then reports what it lost)."
 )
+DELETE_LIST_ONE = (
+    "{name} is used by one feature. It is deleted too while it is ticked; untick it to keep "
+    "it (it then reports what it lost)."
+)
 DELETE_TICK_ALL = "Tick All"
 DELETE_TICK_NONE = "Tick None"
 DELETE_GRAPHS = "These graphs read it and will change: {names}."
@@ -2383,8 +2455,8 @@ ALONG_PICK_EDGE = "Pick a straight edge for the direction."
 DEPTH_MEASURED = "Depth measured"
 DEPTH_ALONG = {"direction": "Along the direction", "normal": "Square to the sketch"}
 # Sweep scale along the path (TR241, D816)
-SWEEP_SCALE_START = "Scale at start"
-SWEEP_SCALE_END = "Scale at end"
+SWEEP_SCALE_START = "Start scale"
+SWEEP_SCALE_END = "End scale"
 SWEEP_SCALE_LAW = "Scale change"
 SWEEP_SCALE_LAWS = {"linear": "Even", "smooth": "Smooth"}
 SWEEP_SCALE_TIP = (
@@ -2476,6 +2548,8 @@ SHOW_TYPE_NAMES = {
 HIDE_ALL_TYPES = "Hide All Types"
 # Errors table (TR202, D820)
 ERRORS_KIND = "Kind"
+ERRORS_NAME = "Name"
+ERRORS_ISSUE = "Issue"
 ERRORS_FEATURE = "Feature"
 ERRORS_MESSAGE = "Message"
 ERRORS_SHOW_ERRORS = "Show Errors"
@@ -2521,10 +2595,10 @@ NEXT_PICK_BOX = "Now picking: {name}. Right click again for the next box, or OK 
 # Rotate about a picked item (TR209, D832)
 PREF_TURN_STYLE = "Turn style"  # TR415 (D1001)
 PREF_TURN_STYLE_TIP = (
-    "How dragging with the middle button turns the view. Turntable keeps the model's Z axis "
-    "pointing up. Arcball rolls the model like a ball under your pointer."
+    "How dragging with the middle button turns the view. Turntable keeps the model "
+    "upright. Arcball rolls the model like a ball under your pointer."
 )
-PREF_TURN_STYLES = {"free": "Free", "turntable": "Turntable (Z stays up)", "arcball": "Arcball"}
+PREF_TURN_STYLES = {"free": "Free", "turntable": "Turntable (stays upright)", "arcball": "Arcball"}
 TURN_CENTRE_SET = "The view now turns about the clicked point. Middle click off the part to undo."
 TURN_CENTRE_CLEARED = "The view turns about its centre again."
 # Part templates (TR217, D833)
@@ -2692,13 +2766,21 @@ RELATION_NAMES.update(
 CHANGE_LINE = "{name} {what}."
 CHANGE_ADDED = "added {v:.3g} {unit}"
 CHANGE_REMOVED = "removed {v:.3g} {unit}"
-CHANGE_FACES_MORE = "{n} more faces"
-CHANGE_FACES_LESS = "{n} fewer faces"
+CHANGE_FACES_MORE = "{n} more {faces}"
+CHANGE_FACES_LESS = "{n} fewer {faces}"
+#: When only the faces or bodies changed: "Split 1 changed the part: 9 more faces, ...".
+CHANGE_PART = "changed the part: {what}"
+CHANGE_BODIES = "now {count}"
+CHANGE_FLAT = "{name}: the flat size is {size}."
 CHANGE_AND = ", "
 CHANGE_NONE = "{name} built; the solid did not change."
-# A failed feature leaves the part as it was. It used to read as CHANGE_NONE (D1041).
-CHANGE_ERROR = (
-    "{name} failed: the part is unchanged. Open the Errors tab for the reason and what to do."
+# The feature can fail even though the new inputs are in the document (D2883).
+CHANGE_ERROR = "{name} failed. Open the Errors tab for details."
+REBUILD_TIME = " Rebuild took {seconds:.2f} s."
+RADIUS_CHANGED = "The radius changed."
+INPUT_CHANGED = "An input changed."
+EDIT_FAILED = (
+    "{name} failed. {what} The solid is out of date. Open the Errors tab or undo the edit."
 )
 # Results that did not rebuild (TR352, D881)
 STALE_RESULTS = (
@@ -2756,7 +2838,7 @@ SHELL_CHECK_WORKING = "Checking the faces."
 SHELL_CHECK_NEEDS = "Enter a wall thickness above zero, then check again."
 SHELL_CHECK_FAILED = "The check could not run ({reason}). Rebuild the part and check again."
 SHELL_CHECK_TIGHT = (
-    "{count} faces bend tighter than the {wall} wall (smallest radius {radius}): {names}. "
+    "{count} tighter than the {wall} wall (smallest radius {radius}): {names}. "
     "Use a thinner wall, or remove or round those faces."
 )
 SHELL_CHECK_FITS = "Every face fits the {wall} wall. The tightest bend has a {radius} radius."
@@ -2947,7 +3029,7 @@ LIMIT_NOT_FLAT = "The limiting face must be flat. Pick a flat face or a plane."
 RESET_SKIPPED = "Reset Skipped Faces"
 # TR346 (D1405)
 SPLIT_FILLET_UNDO = "Split {name}"
-SPLIT_FILLET_IN_PANEL = "To split the fillet, click OK, then click the fix in the errors panel."
+SPLIT_FILLET_IN_PANEL = "Give the edges you leave out a fillet of their own."
 # TR132 (D1404)
 CHANGE_FILLET_EDGE = "Change Fillet Edge"
 CHANGE_FILLET_EDGE_INTRO = "Give this edge of {name} its own radius, or remove it from the fillet."
@@ -3183,6 +3265,9 @@ MESSAGE_NAMES = {
     "view_only": "Open for viewing only",
 }
 PREF_HIDDEN_MESSAGES = "Hidden messages"
+PREF_NOTHING_HIDDEN = "None"  # beside Hidden messages when the list is empty (D2894)
+PREF_BAR_KEYS = "Press {keys} to open the shortcut bar at the pointer."
+PREF_BAR_KEY_UNSET = "To open the shortcut bar with a key, assign one in Shortcuts."
 PREF_HIDDEN_MESSAGES_TIP = (
     "Messages you chose not to see again. Pick some and press Show Again to see them again."
 )

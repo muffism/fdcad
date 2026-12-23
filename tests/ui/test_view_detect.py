@@ -21,6 +21,7 @@ import pytest
 from OCP.AIS import AIS_ColoredShape, AIS_Shape
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
 from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt
+from OCP.Graphic3d import Graphic3d_Camera
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_VERTEX
 from OCP.TopoDS import TopoDS_Shape
 from PySide6.QtCore import QPointF, Qt
@@ -273,3 +274,178 @@ def test_select_other_lists_faces_and_edges(
     rows = popup.candidates
     assert rows[0].kind == "face" and rows[0].payload.IsSame(face)
     assert all(r.payload.ShapeType() in PARTS for r in rows if r.kind != "plane")
+
+
+def test_a_circle_of_a_sketch_is_drawn_round(view: Any) -> None:
+    """The kernel's usual 20 degrees for one line showed it as a polygon."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
+    from OCP.gp import gp_Ax2, gp_Circ
+
+    around = gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1))
+    circle = BRepBuilderAPI_MakeEdge(gp_Circ(around, 30.0)).Edge()
+    _show(view, _box())
+    view.show_sketches([circle])
+    view.show_references([circle])
+    for item in (view._sketches[0], view._reference_items[0]):
+        assert item.Attributes().DeviationAngle() < 0.06
+
+
+# Edges beside the face under the cursor (D2967) ---------------------------------------
+
+
+def _step() -> TopoDS_Shape:
+    """A block with a step: an inner corner along Y at X 5, Z 10."""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse
+
+    return BRepAlgoAPI_Fuse(_box(), BRepPrimAPI_MakeBox(5.0, 10.0, 20.0).Shape()).Shape()
+
+
+def _side(shape: TopoDS_Shape, kind: Any, at: tuple[float, float, float]) -> TopoDS_Shape:
+    """The face, edge or corner of ``shape`` whose middle is ``at``."""
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    from OCP.TopExp import TopExp_Explorer
+
+    explorer = TopExp_Explorer(shape, kind)
+    while explorer.More():
+        props = GProp_GProps()
+        if kind == TopAbs_FACE:
+            BRepGProp.SurfaceProperties_s(explorer.Current(), props)
+        else:
+            BRepGProp.LinearProperties_s(explorer.Current(), props)
+        p = props.CentreOfMass()
+        if p.Distance(gp_Pnt(*at)) < 1e-6:
+            return explorer.Current()
+        explorer.Next()
+    raise AssertionError(f"nothing at {at}")
+
+
+class _Listed:
+    """A context that detected ``shapes`` of ``part``, nearest first. Picking along a ray
+    has no width, so the order found six pixels beside an edge is given here."""
+
+    def __init__(self, part: Any, shapes: list[TopoDS_Shape]) -> None:
+        from OCP.StdSelect import StdSelect_BRepOwner
+
+        self.owners = [StdSelect_BRepOwner(s, part, 5) for s in shapes]
+        self.at, self.last = 0, 0
+
+    def HasDetected(self) -> bool:  # noqa: N802
+        return bool(self.owners)
+
+    def DetectedOwner(self) -> Any:  # noqa: N802
+        return self.owners[self.last]
+
+    def InitDetected(self) -> None:  # noqa: N802
+        self.at = 0
+
+    def MoreDetected(self) -> bool:  # noqa: N802
+        return self.at < len(self.owners)
+
+    def NextDetected(self) -> None:  # noqa: N802
+        self.at += 1
+
+    def DetectedCurrentOwner(self) -> Any:  # noqa: N802
+        return self.owners[self.at]
+
+    def MainSelector(self) -> Any:  # noqa: N802
+        return self
+
+    def NbPicked(self) -> int:  # noqa: N802
+        return len(self.owners)
+
+    def Picked(self, rank: int) -> Any:  # noqa: N802
+        return self.owners[rank - 1]
+
+    def PickedPoint(self, rank: int) -> int:  # noqa: N802
+        return rank
+
+    def HilightNextDetected(self, _view: Any, _redraw: bool) -> None:  # noqa: N802
+        self.last = (self.last + 1) % len(self.owners)
+
+
+@pytest.fixture
+def hidden(monkeypatch: pytest.MonkeyPatch) -> set[int]:
+    """The ranks of the picks that are out of sight; all are in sight at first."""
+    from fdcad.ui.viewport import near_edge
+
+    ranks: set[int] = set()
+    monkeypatch.setattr(near_edge, "in_sight", lambda _s, _p, _v, point: point not in ranks)
+    return ranks
+
+
+def _prefer(context: _Listed, part: Any) -> bool:
+    from fdcad.ui.viewport.near_edge import prefer
+
+    return prefer(context, part, None, lambda: setattr(context, "last", 0))
+
+
+def test_an_inner_corner_is_picked_from_beside_it(hidden: set[int]) -> None:
+    """Both faces of an inner corner lie nearer the eye than its edge, so the edge could
+    only be picked on the one pixel it is drawn on."""
+    step = _step()
+    part = AIS_ColoredShape(step)
+    tread = _side(step, TopAbs_FACE, (7.5, 5.0, 10.0))
+    inner = _side(step, TopAbs_EDGE, (5.0, 5.0, 10.0))
+    context = _Listed(part, [tread, inner])
+    assert _prefer(context, part)
+    assert context.DetectedOwner().Shape().IsSame(inner)
+    hidden.add(2)
+    context = _Listed(part, [tread, inner])
+    assert not _prefer(context, part)
+    assert context.DetectedOwner().Shape().IsSame(tread)
+
+
+def test_an_edge_behind_the_face_is_not_picked(hidden: set[int]) -> None:
+    """Only the edges of the face in front count, not those behind it, and an item that
+    is no face, or of something else in the view, stays as the kernel found it."""
+    step = _step()
+    part = AIS_ColoredShape(step)
+    top = _side(step, TopAbs_FACE, (2.5, 5.0, 20.0))
+    behind = _side(step, TopAbs_EDGE, (0.0, 5.0, 0.0))
+    context = _Listed(part, [top, behind])
+    assert not _prefer(context, part)
+    assert context.DetectedOwner().Shape().IsSame(top)
+    assert not _prefer(_Listed(part, [behind, top]), part)
+    other = AIS_ColoredShape(_box())
+    assert not _prefer(_Listed(other, [top, behind]), part)
+    assert not _prefer(_Listed(part, []), part)
+
+
+def _sees(view: Any, at: tuple[float, float, float], eye: tuple[float, float, float]) -> bool:
+    """True when the part's point ``at`` can be seen from the direction ``eye``."""
+    from fdcad.ui.viewport.near_edge import in_sight
+
+    view._view.SetProj(*eye)
+    return in_sight(view._context.MainSelector(), view._part, view._view, gp_Pnt(*at), 0.1)
+
+
+def test_the_far_rim_and_seam_of_a_round_wall_are_out_of_sight(view: Any) -> None:
+    """They are edges of the wall under the cursor, and were picked through it."""
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
+
+    _show(view, BRepPrimAPI_MakeCylinder(10.0, 20.0).Shape())
+    front = (0.0, -1.0, 0.4)  # from the front and a little above
+    assert _sees(view, (0, -10, 0), front) and _sees(view, (0, -10, 20), front)
+    assert _sees(view, (0, 10, 20), front)  # the far side of the top rim
+    assert not _sees(view, (0, 10, 0), front)  # the far side of the bottom rim
+    assert _sees(view, (10, 0, 10), (1.0, -0.5, 0.0))  # the seam, at X
+    assert not _sees(view, (10, 0, 10), (-1.0, -0.5, 0.0))
+    view._view.Camera().SetProjectionType(Graphic3d_Camera.Projection_e.Projection_Perspective)
+    assert not _sees(view, (0, 10, 0), front) and _sees(view, (0, -10, 0), front)
+
+
+def test_the_rims_of_a_hole_and_the_seam_of_a_ring_in_sight(view: Any) -> None:
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakeTorus
+
+    block = BRepPrimAPI_MakeBox(gp_Pnt(-20, -20, 0), gp_Pnt(20, 20, 10)).Shape()
+    _show(view, BRepAlgoAPI_Cut(block, BRepPrimAPI_MakeCylinder(10.0, 10.0).Shape()).Shape())
+    above = (0.0, -0.5, 1.0)
+    assert _sees(view, (0, 10, 10), above) and _sees(view, (0, -10, 10), above)
+    assert _sees(view, (0, 10, 0), above)  # the bottom rim, through the hole
+    assert not _sees(view, (0, -10, 0), above)  # behind the near wall of the block
+    _show(view, BRepPrimAPI_MakeTorus(20.0, 5.0).Shape())
+    assert _sees(view, (25, 0, 0), (1.0, 0.0, 0.2))  # the outer seam
+    assert not _sees(view, (25, 0, 0), (-1.0, 0.0, 0.2))
+    assert not _sees(view, (15, 0, 0), (1.0, 0.0, 0.0))  # inside, behind the ring

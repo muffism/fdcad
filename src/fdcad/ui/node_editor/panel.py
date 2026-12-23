@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
-from fdcad.core.document.model import Feature
+from fdcad.core.document.model import Feature, Param
 from fdcad.core.graph.drive import make_env
 from fdcad.core.graph.engine import MAX_NODES, GraphResult, wire_problem
 from fdcad.core.graph.model import Graph, Group, Node, Wire, new_graph, node_from_json, node_to_json
@@ -191,6 +191,13 @@ class NodeEditorPanel(QWidget):
         self.status.setText(text)
         self.status_changed.emit(text)
 
+    def _tell(self, text: str) -> None:
+        """Say it in the main status bar too: a preview soon takes the panel's own line."""
+        self._say(text)
+        status = getattr(self.window_, "status", None)
+        if status is not None:
+            status.setText(text)
+
     # Editing -------------------------------------------------------------------------
 
     def edit(self, change: Callable[[Graph], object], text: str, merge: str | None = None) -> bool:
@@ -239,6 +246,9 @@ class NodeEditorPanel(QWidget):
             params: dict[str, Any] = {}
             if type_name == "comment":
                 params["text"] = strings.COMMENT_TEXT
+            elif type_name == "slider":  # with no stored value it gives its minimum
+                start = next(s.default for s in ntype.settings if s.name == "value")
+                params["value"] = Param(start.expr, start.value)
             g.nodes.append(Node(nid, type_name, params, round(pos.x()), round(pos.y())))
             made.append(nid)
 
@@ -487,11 +497,14 @@ class NodeEditorPanel(QWidget):
         doc = self.session.document
         feature = next((f for f in doc.features if f.id == fid), None)
         if feature is None:
-            self._say(strings.POSITION_NEEDS_FEATURE)
+            self._tell(strings.POSITION_NEEDS_FEATURE)
             return False
         done = self.edit(lambda g: setattr(g, "position", feature.id), strings.UNDO_POSITION)
         if done and self.graph is not None:
-            self._say(strings.POSITION_SET.format(graph=self.graph.name, feature=feature.name))
+            note = strings.POSITION_SET.format(graph=self.graph.name, feature=feature.name)
+            self._tell(note)
+            if self.window_ is not None:
+                self.window_.note_after_rebuild = note  # kept past the rebuild (D708)
         return done
 
     def fit(self) -> None:
@@ -557,6 +570,9 @@ class NodeEditorPanel(QWidget):
         signature = self._form_signature()
         if self._from_form:
             self._form_sig = signature
+            ids = self.scene.selected_ids()
+            if len(ids) == 1 and self.graph is not None:
+                self.form.follow(self.graph.find(ids[0]))
             return
         if signature == self._form_sig:
             return

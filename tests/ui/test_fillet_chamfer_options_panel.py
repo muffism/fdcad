@@ -2,6 +2,7 @@
 fillet assistant (D518, D519) and offset face and face to face chamfers (D520)."""
 
 import pytest
+from PySide6.QtCore import Qt
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.document.model import Param
@@ -63,9 +64,11 @@ def test_full_round_shows_three_sets_and_hides_the_radius(
     assert form.face_sets.labels["faces1"].text() == "Side Face Set 1"
     b = _body(session)
     assert panel.current_feature() is None  # nothing picked yet
-    # One click per set: the target moves on after each pick.
+    # A right click in the view moves on to the next set (D2940).
     for name in (f"{rib}/side/e8", f"{rib}/cap/end", f"{rib}/side/e6"):
         assert form.take_shapes(b, [_face(b, name)]) is None
+        moved = form.next_pick()
+    assert moved is None  # no set after the last one
     result = panel.current_feature()
     assert result is not None
     assert result.params["fillet_type"] == "full_round"
@@ -86,6 +89,7 @@ def test_face_fillet_two_sets_and_radius(qtbot: QtBot, panel: PropertyPanel) -> 
     b = _body(session)
     form.take_shapes(b, [_face(b, f"{rib}/side/e6")])
     assert panel.current_feature() is None  # set 2 is still empty
+    assert form.next_pick() == "Face Set 2"
     form.take_shapes(b, [_face(b, f"{ext}/cap/end#2")])
     form.fields["radius"].edit.setText("1.5")
     result = panel.current_feature()
@@ -100,6 +104,30 @@ def test_face_fillet_two_sets_and_radius(qtbot: QtBot, panel: PropertyPanel) -> 
     again = panel.current_feature()
     assert again is not None
     assert "faces1" not in again.refs and "edges" in again.refs
+
+
+def test_picks_stay_in_the_chosen_face_set(qtbot: QtBot, panel: PropertyPanel) -> None:
+    """User test finding 5 (D2940): every click went to the other set, and one face could
+    be in both sets."""
+    session, ext, rib = _open(qtbot, panel, "fillet")
+    form = panel.form
+    assert isinstance(form, FilletForm)
+    form.kind.setCurrentIndex(form.kind.findData("face"))
+    b = _body(session)
+    sets = form.face_sets
+    first = [f"{rib}/side/e6", f"{rib}/side/e8", f"{rib}/cap/end"]
+    for name in first:
+        assert form.take_shapes(b, [_face(b, name)]) is None
+    assert sets.lists["faces1"].names() == first
+    assert sets.target.currentText() == "Face Set 1"
+    # A click in the empty list of the other set chooses it.
+    qtbot.mouseClick(sets.lists["faces2"].list.viewport(), Qt.MouseButton.LeftButton)
+    assert sets.target.currentText() == "Face Set 2"
+    said = form.take_shapes(b, [_face(b, first[0])])
+    assert said is not None and "already in Face Set 1" in said
+    assert sets.lists["faces2"].names() == [] and not sets.note.isHidden()
+    assert form.take_shapes(b, [_face(b, f"{ext}/cap/end#2")]) is None
+    assert sets.lists["faces2"].names() == [f"{ext}/cap/end#2"] and sets.note.isHidden()
 
 
 def test_assistant_buttons_add_convexity_items(qtbot: QtBot, panel: PropertyPanel) -> None:
@@ -199,6 +227,7 @@ def test_face_to_face_sets_and_width(qtbot: QtBot, panel: PropertyPanel) -> None
     assert form.fields["distance"].parentWidget().isHidden()
     b = _body(session)
     form.take_shapes(b, [_face(b, f"{ext}/cap/start")])
+    assert form.next_pick() == "Face Set 2"
     form.take_shapes(b, [_face(b, f"{ext}/side/e6")])
     form.fields["width"].edit.setText("1.5")
     result = panel.current_feature()
