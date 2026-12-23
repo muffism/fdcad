@@ -16,6 +16,7 @@ FDCAD has no paid developer certificate. The Mac app is ad hoc signed. Only cont
 
 1. **Mac (Apple Silicon)**. Open the `.dmg` and drag FDCAD to Applications. Open FDCAD from Applications. If macOS blocks it, go to System Settings, then Privacy & Security. Scroll down to FDCAD, click **Open Anyway** and confirm.
 2. **Windows (x64)**. Run the file ending in `-windows-x64-setup.exe`. If SmartScreen shows "Windows protected your PC", choose **More info**, then **Run anyway**. Start FDCAD at the end of setup or from the Start menu.
+3. **Windows without installing**. Download `FDCAD-portable.exe` and double click it. It keeps its settings in a folder named `FDCAD Data` beside it, and takes longer to start than an installed FDCAD. SmartScreen can show the same warning.
 
 On first launch, click **Close Welcome**. Choose **New Part** or try **File > Open Sample > Bracket**. Use **File > Save As** to keep your own copy. **Help > Open User Guide** works offline.
 

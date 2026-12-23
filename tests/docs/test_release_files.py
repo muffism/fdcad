@@ -8,6 +8,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+from tools.release_notes import LIMIT, release_notes
 from tools.set_version import set_version
 
 from fdcad import __version__
@@ -52,6 +53,49 @@ def test_set_version_writes_both_places(tmp_path: Path) -> None:
 def test_release_workflow_refuses_a_tag_that_does_not_match() -> None:
     text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert text.count('if [[ "$V" != "$APP" ]]') == 2
+
+
+def test_a_release_version_is_the_one_in_the_notices() -> None:
+    if ".dev" in __version__:
+        return
+    data = tomllib.loads((ROOT / "packaging/notices/components.toml").read_text(encoding="utf-8"))
+    own = next(c for c in data["component"] if c["id"] == "fdcad")
+    assert own["version"] == __version__
+
+
+def test_the_release_text_of_this_version_fits_on_github() -> None:
+    """The 1.0.0 section of the change log is far over what GitHub takes (D2991)."""
+    version = __version__.split(".dev")[0]
+    text = release_notes(version)
+    assert 500 < len(text) <= LIMIT
+    assert not text.startswith("# ")
+    assert "to be set" not in text
+
+
+def test_release_text_falls_back_to_the_change_log(tmp_path: Path) -> None:
+    log = tmp_path / "CHANGELOG.md"
+    log.write_text(
+        "# Changelog\n\n## [1.1.0] - 2027-01-01\n\n- New.\n\n## [1.0.0]\n\n- Old.\n",
+        encoding="utf-8",
+    )
+    assert release_notes("1.1.0", tmp_path) == "- New.\n"
+    assert release_notes("1.0.0", tmp_path) == "- Old.\n"
+    with pytest.raises(ValueError, match="No release text"):
+        release_notes("2.0.0", tmp_path)
+    log.write_text("## [1.1.0]\n" + "x" * (LIMIT + 1), encoding="utf-8")
+    with pytest.raises(ValueError, match="shorter"):
+        release_notes("1.1.0", tmp_path)
+
+
+def test_release_workflow_ships_the_tested_portable_file() -> None:
+    text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    build = text.index('FDCAD_ONEFILE: "1"')
+    smoke = text.index("smoke_test.sh dist/FDCAD-portable.exe")
+    upload = text.index("            dist/FDCAD-portable.exe")
+    assert build < smoke < upload
+    for name in ("LICENSE", "THIRD_PARTY_NOTICES.txt", "SOURCE_OFFER.md"):
+        assert f"            dist/{name}\n" in text
+    assert "python3 tools/release_notes.py" in text
 
 
 def test_owner_review_uses_manual_build_names_and_readme_launch_steps() -> None:

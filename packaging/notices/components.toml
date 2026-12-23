@@ -23,8 +23,7 @@ fdcad_source = """FDCAD's source code, with the build files used to make the ins
 (`packaging/fdcad.spec`, `packaging/windows/fdcad.iss`, `packaging/macos/make_dmg.sh` and \
 `.github/workflows/release.yml`), is kept in the repository https://github.com/muffism/fdcad. \
 Each release is the commit tagged with its version, for example `v1.0.0`. The repository is \
-private for now, so it cannot be downloaded yet. Until it is public, the written offer below \
-applies."""
+public, so anyone can download that source. The written offer below applies as well."""
 written_offer = """For at least three years after the last copy of this FDCAD version is given \
 out, the FDCAD maintainers will give anyone who has a copy of FDCAD's object code a complete \
 copy of the Corresponding Source of that version, as the GNU GPL version 3, section 6, \
@@ -68,7 +67,7 @@ Help, About FDCAD, Licenses."""
 id = "fdcad"
 kind = "self"
 name = "FDCAD"
-version = "1.0.0.dev0"
+version = "1.0.0"
 license = "GPL-3.0-or-later"
 copyright = ["Copyright (C) 2026 the FDCAD contributors"]
 texts = []

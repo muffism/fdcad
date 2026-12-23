@@ -1,20 +1,21 @@
 # FDCAD 1.0 release notes
 
-Release date: to be set when the owner tags v1.0.0.
+Release date: 2026-12-23.
 
 FDCAD 1.0 is the first complete release. It is a free, open source parametric part modeller for Windows (x64) and Mac (Apple Silicon), aimed at parts for 3D printing and general mechanical parts. You draw sketches, turn them into features, and change any value later; the part rebuilds from its feature tree.
 
 FDCAD works fully offline. It sends nothing over the network and collects no usage data. Opening a part file never runs code.
 
-This page sums up what 1.0 can do, area by area. `CHANGELOG.md` has the full list.
+This page sums up what 1.0 can do, area by area. The [change log](https://github.com/muffism/fdcad/blob/v1.0.0/CHANGELOG.md) has the full list.
 
 ## Getting started
 
-1. Windows: run `FDCAD-1.0.0-windows-x64-setup.exe`. It adds FDCAD to the Start menu, opens `.fdprt` part files (and older `.fdef` files) on a double click and has an uninstaller in Settings, Apps.
-2. Mac: open `FDCAD-1.0.0-macos-arm64.dmg` and drag FDCAD into Applications. The app is signed ad hoc, so the first start needs a right click on the app and Open.
-3. The first start shows a short welcome: how to start a sketch, the command tabs, the left panel and where Preferences and the themes are. Help, Welcome shows it again.
-4. Help, Open User Guide opens the guide inside FDCAD. It has a page for each tool group and twelve tutorials built on the sample parts in File, Open Sample.
-5. Help, Keyboard Shortcuts lists every command and its keys. Change the keys in Preferences, on the Shortcuts tab.
+1. Windows: run `FDCAD-1.0.0-windows-x64-setup.exe`. It adds FDCAD to the Start menu, opens `.fdprt` part files (and older `.fdef` files) on a double click and has an uninstaller in Settings, Apps. FDCAD has no paid developer certificate, so SmartScreen can show "Windows protected your PC": choose More info, then Run anyway.
+2. Windows without installing: download `FDCAD-portable.exe` and double click it. It keeps its settings in a folder named `FDCAD Data` beside it, and takes longer to start than an installed FDCAD.
+3. Mac: open `FDCAD-1.0.0-macos-arm64.dmg` and drag FDCAD into Applications. If macOS blocks the first start, go to System Settings, then Privacy & Security, scroll down to FDCAD and click Open Anyway.
+4. The first start shows a short welcome: how to start a sketch, the command tabs, the left panel and where Preferences and the themes are. Help, Welcome shows it again.
+5. Help, Open User Guide opens the guide inside FDCAD. It has a page for each tool group and nineteen tutorials built on the sample parts in File, Open Sample.
+6. Help, Keyboard Shortcuts lists every command and its keys. Change the keys in Preferences, on the Shortcuts tab.
 
 ## Sketching
 
@@ -76,7 +77,7 @@ Base flange, edge flange, miter flange, hem, jog, sketched bend, closed and brok
 
 ## Working in the app
 
-1. Choose Colourful Light (the default), Colourful Dark, Colourful Classic Light, Colourful Classic Dark, Light Gray, Dark Grey, Beige or Stealth. You can also follow the system setting.
+1. Choose Professional Light (the default), Professional Dark, Kiddo Light, Kiddo Dark, Classic Light, Classic Dark, Light Gray, Dark Grey, Beige or Stealth. You can also follow the system setting.
 2. Mouse or trackpad navigation, editable shortcuts, mouse gestures and a shortcut bar with search.
 3. Undo and redo for every change, including steps inside a sketch.
 4. Errors and warnings say what failed and what to do next. Many come with one click fixes in the Errors tab. FDCAD never changes geometry to fix an error without asking.
@@ -84,9 +85,8 @@ Base flange, edge flange, miter flange, hem, jog, sketched bend, closed and brok
 ## Known limits
 
 1. Surface bodies are not part of FDCAD, so the Delete option of Delete Face stays greyed out.
-2. A few fillet, chamfer and draft options the kernel cannot do reliably were left out. They are listed in `DECISIONS.md` (D529).
+2. A few fillet, chamfer and draft options the kernel cannot do reliably were left out. They are listed in [DECISIONS.md](https://github.com/muffism/fdcad/blob/v1.0.0/DECISIONS.md) (D529).
 3. The Mac build is checked by the automated build only. Please report anything that looks wrong on a Mac.
-4. The speed and memory budgets are tested in CI. Confirming them on the two baseline machines is part of the owner review (`docs/OWNER_REVIEW_1.0.md`).
 
 ## Thanks and licenses
 

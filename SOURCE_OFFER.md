@@ -6,7 +6,7 @@ This file is written by `tools/third_party_notices.py` from `packaging/notices`.
 
 ## 1. FDCAD's own source
 
-FDCAD's source code, with the build files used to make the installers (`packaging/fdcad.spec`, `packaging/windows/fdcad.iss`, `packaging/macos/make_dmg.sh` and `.github/workflows/release.yml`), is kept in the repository https://github.com/muffism/fdcad. Each release is the commit tagged with its version, for example `v1.0.0`. The repository is private for now, so it cannot be downloaded yet. Until it is public, the written offer below applies.
+FDCAD's source code, with the build files used to make the installers (`packaging/fdcad.spec`, `packaging/windows/fdcad.iss`, `packaging/macos/make_dmg.sh` and `.github/workflows/release.yml`), is kept in the repository https://github.com/muffism/fdcad. Each release is the commit tagged with its version, for example `v1.0.0`. The repository is public, so anyone can download that source. The written offer below applies as well.
 
 ### Written offer
 
@@ -116,4 +116,4 @@ Python libraries and data stay readable: no FDCAD file is encrypted or locked to
 
 Windows: `THIRD_PARTY_NOTICES.txt`, `SOURCE_OFFER.md` and `LICENSE` are beside `FDCAD.exe` in the install folder and in the folder zip, and in Help, About FDCAD, Licenses. macOS: they are in `FDCAD.app/Contents/Resources`, beside the app on the disk image, and in Help, About FDCAD, Licenses.
 
-FDCAD 1.0.0.dev0. Copyright (C) 2026 the FDCAD contributors.
+FDCAD 1.0.0. Copyright (C) 2026 the FDCAD contributors.
