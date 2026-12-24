@@ -15,7 +15,7 @@ A compression spring: a 2 mm round wire wound along a helix of 20 mm diameter, w
 2. Select Front Plane and click **Sketch** (S).
 3. Draw a **Circle** (C) centred on the origin. Dimension it to a diameter of 20 with **Smart Dimension** (D).
 4. Exit the sketch and rename it to `Spring Circle`.
-5. With the sketch selected, click **Helix and Spiral** in the Curves dropdown of the Features tab, Reference and Curves group (also Insert, Curves).
+5. With the sketch selected, click **Helix and Spiral** on the Features tab, Reference and Curves group (also Insert, Curves).
 6. In Defined By, choose Pitch and Turns. Type `6` for Pitch and `5` for Turns. Leave Constant Pitch.
 7. Click OK. Rename the curve to `Spring Path`.
 8. Click **Swept Boss** (Shift+S).

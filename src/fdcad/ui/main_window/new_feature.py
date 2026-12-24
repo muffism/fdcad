@@ -148,8 +148,8 @@ def _is_outline(sketch: Feature) -> bool | None:
 def seed_sketches(doc: Document, feature: Feature, selected: list[str]) -> None:
     """Give a new feature the sketches it most likely is for: those selected in the tree,
     else those no feature uses yet (D2963). A sweep takes the closed one as its profile and
-    the open one as its path, a loft every closed one. Nothing is guessed when it is not
-    clear which one is meant."""
+    the open one as its path, a loft every closed one, a pipe the only one. Nothing is
+    guessed when it is not clear which one is meant."""
     from fdcad.ui.body_tools.forms import form_for
     from fdcad.ui.property_panel.forms.base import FORMS
 
@@ -171,6 +171,8 @@ def seed_sketches(doc: Document, feature: Feature, selected: list[str]) -> None:
                 feature.refs["profiles"] = [{"feature": sid} for sid in several]
         return
     ids = wanted or free
+    if feature.type == "pipe" and len(ids) == 1:
+        feature.refs["path"] = {"feature": ids[0]}
     layout = getattr(FORMS.get(feature.type), "layout", ())
     body_tool = form_for(feature.type)
     fields = [f for g in layout for f in g.fields]

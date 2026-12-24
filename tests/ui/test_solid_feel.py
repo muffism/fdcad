@@ -174,6 +174,21 @@ def test_a_rib_starts_on_the_new_sketch() -> None:
     assert rib.refs["sketch"] == {"feature": used}
 
 
+def test_a_pipe_starts_with_the_one_sketch_that_is_meant() -> None:
+    """D3092: the path drawn a moment ago had to be chosen in the list again."""
+    doc, _ids = block_with_hole_and_boss()
+    path = _path_sketch(doc, (0, 0), (40, 0), (40, 30))
+    pipe = Feature("new", "pipe", "Pipe 1")
+    seed_sketches(doc, pipe, [])
+    assert pipe.refs == {"path": {"feature": path}}
+    second = _path_sketch(doc, (0, 0), (0, 30))
+    unclear = Feature("new", "pipe", "Pipe 1")
+    seed_sketches(doc, unclear, [])
+    assert unclear.refs == {}  # two could be meant, so nothing is guessed
+    seed_sketches(doc, unclear, [second])
+    assert unclear.refs == {"path": {"feature": second}}
+
+
 def test_a_sweep_and_a_loft_start_with_the_free_sketches() -> None:
     doc, _ids = block_with_hole_and_boss()
     path = _path_sketch(doc, (0, 0), (40, 0), (40, 30))
