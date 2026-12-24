@@ -6,6 +6,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Thread and Cosmetic Thread: a 5.5 or 6.6 mm hole in a metric part gets a metric thread, not an inch one (D2995).
 - Hole Tool: a click on a face places the first hole at once and opens the Positions tab. Before, the click did nothing until that tab was open (D2994).
 - Heal Edges, Parting Line, Push Pull, Remove Fillets, Replace Face and Split Line have icons of their own in every theme: in the tree, at the top of their panel and in the menu of a face. They showed a plain block or nothing (D3060).
 - Fifteen icons that were hard to tell from another one are redrawn, among them Zoom to Selection, Mirror Part, Close, Revert to Saved, Part Notes, Hide, Shaded and Suggest Orientation (D3061).

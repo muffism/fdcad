@@ -4615,6 +4615,10 @@ D2994: The first click on a face places a hole from the Type tab too (2026-12-24
 Status: Default
 Reason: A click on the part with the Hole Tool open means "a hole here".
 
+D2995: A thread takes a size of the other system only for a real match (2026-12-24, refines D3000 item 1). A 5.5 or 6.6 mm hole, the clearance holes of M5 and M6, is no metric tap drill, so in a metric part it got 1/4-32 or 5/16-18 without a word. The other system now counts within 0.03 mm only, and for a hole by its tap drill only: that is a hole drawn for it. A hole that then still has no size gets the part's own size with the nearest tap drill within 0.3 mm. With none that near, the size in the panel stays and the warning of D3000 says when it does not hold.
+Status: Default
+Reason: Nobody with a metric part expects an inch thread.
+
 D3000: Threads fit the hole or shaft, or say that they do not (2026-12-23). (1) `thread_fit.fitting_size` picks the size for a round edge: a shaft its major diameter, a hole its tap drill, the nearest one within 0.15 mm. A hole that is no tap drill gets the size it is as wide as. D589 said the same, but the code tried the major diameter first, so a 12 mm hole got M12. The part's own sizes, metric or inch, come first (D589: always metric), so an inch part does not get M8 for 5/16. (2) `fit_note` gives a warning when less than a quarter of the thread's height is left to cut or add: for a Thread by its method and form, for a Cosmetic Thread as if it were cut. A sketch profile is not checked. The geometry does not change; a saved part with such a thread shows the warning. (3) A feature can warn in the panel before OK: `FeatureType.preview_warning` runs with the preview, and the box under OK and Cancel shows it in the warning colour. The title stays as it is and OK works.
 Status: Default
 Reason: A part that looks threaded but holds no screw is wrong without a word. The panel is where the user can still change it.

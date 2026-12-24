@@ -12,6 +12,10 @@ from fdcad.core.features import hole_data
 
 #: How close a hole or shaft must be to a size's drill or diameter to pick it, mm (D589).
 SIZE_MATCH = 0.15
+#: The same for a size of the other system, metric or inch: only a real match counts.
+OTHER_MATCH = 0.03
+#: A hole that matches nothing gets the part's own size with a tap drill this near, mm.
+LOOSE_MATCH = 0.3
 #: A thread lower than this share of its full height does not hold.
 LEAST_HEIGHT = 0.25
 #: Height of the basic 60 degree thread per pitch (ISO 68: 5/8 of the triangle).
@@ -20,13 +24,13 @@ ISO_HEIGHT = 0.541266
 _HEIGHTS = {"iso": ISO_HEIGHT, "printable": 0.3125, "round": 0.25}
 
 
-def _nearest(standard: str, diameter: float, drill: bool) -> str | None:
+def _nearest(standard: str, diameter: float, drill: bool, match: float) -> str | None:
     rows = [
         (abs((s.tap_drill if drill else s.diameter) - diameter), i, s.name)
         for i, s in enumerate(hole_data.sizes(standard))
     ]
     off, _i, name = min(rows)
-    return name if off <= SIZE_MATCH else None
+    return name if off <= match + 1e-9 else None
 
 
 def fitting_size(diameter: float, internal: bool, inch: bool = False) -> str | None:
@@ -35,14 +39,18 @@ def fitting_size(diameter: float, internal: bool, inch: bool = False) -> str | N
     A shaft has the size's major diameter. A hole has its tap drill; one that is no tap
     drill gets the size it is as wide as, since that is what it was most likely drawn
     for (``fit_note`` then says how wide it must be). The part's own sizes, metric or
-    inch, come before the others.
+    inch, come before the others: a 5.5 mm hole in a metric part gets no inch thread
+    because an inch drill is 0.06 mm away (D2995).
     """
-    for standard in ("ansi", "iso") if inch else ("iso", "ansi"):
-        for drill in (True, False) if internal else (False,):
-            name = _nearest(standard, diameter, drill)
-            if name is not None:
-                return name
-    return None
+    own, other = ("ansi", "iso") if inch else ("iso", "ansi")
+    for drill in (True, False) if internal else (False,):
+        name = _nearest(own, diameter, drill, SIZE_MATCH)
+        if name is not None:
+            return name
+    name = _nearest(other, diameter, internal, OTHER_MATCH)
+    if name is not None:
+        return name
+    return _nearest(own, diameter, True, LOOSE_MATCH) if internal else None
 
 
 def tap_drill(major: float, pitch: float) -> float:

@@ -43,6 +43,10 @@ def ring(hole: float, length: float = 12.0) -> tuple[Document, str, str]:
         (7.9375, False, False, "M8"),
         (5.105, True, True, "1/4-20"),
         (70.0, True, False, None),
+        (5.5, True, False, "M6x0.75"),  # M5 clearance: a metric part gets no 1/4-32 (D2995)
+        (6.6, True, False, "M8"),  # M6 clearance: no 5/16-18
+        (5.558, True, False, "1/4-32"),  # the inch drill itself, in a part in mm
+        (6.8, True, True, "5/16-24"),
     ],
 )
 def test_the_size_that_fits_a_round_edge(
