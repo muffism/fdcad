@@ -355,6 +355,83 @@ LATER_TIPS = {
     "flip": "For edge rips: cut back the other wall.",
 }
 
+#: Words of one tool only, over the shared sheet metal words: label, tooltip.
+FIELD_WORDS = {
+    "base_flange": {
+        "start": ("Start at", "The face, plane or vertex the flange starts at."),
+        "depth": ("Depth", "How far an open profile runs from the sketch plane."),
+        "depth2": ("Depth", "How far an open profile runs the other way."),
+        "end": ("End at", "The vertex or face the flange ends at."),
+        "end2": ("End at", "The vertex or face the flange ends at the other way."),
+        "reverse": ("Reverse direction", "Run to the other side of the sketch plane."),
+    },
+    "edge_flange": {
+        "reverse": ("Reverse direction", "Bend the flange the other way."),
+        "end": ("End at", "The vertex the flange reaches."),
+        "position": ("Position", "Where the flange stands, measured from the picked edge."),
+    },
+    "sketched_bend": {
+        "reverse": ("Reverse direction", "Bend the wall the other way."),
+        "position": ("Position", "Where the bend lies, measured from the sketched line."),
+    },
+    "hem": {
+        "reverse": ("Reverse direction", "Fold the hem to the other side of the sheet."),
+        "position": ("Position", "Where the hem lies, measured from the picked edge."),
+        "gap": ("Gap", "The space between the sheet and an open hem."),
+        "radius": ("Bend radius", "Inside radius of a teardrop or rolled hem."),
+    },
+    "jog": {
+        "reverse": ("Reverse direction", "Step the wall to the other side."),
+        "position": ("Position", "Where the first bend lies, measured from the sketched line."),
+    },
+    "closed_corner": {"gap": ("Gap", "Space left between the two walls.")},
+    "break_corner": {
+        "edges": ("Edges", "The short corner edges through the sheet thickness."),
+        "distance": ("Distance", "How far the chamfer reaches along each side."),
+        "radius": ("Radius", "Radius of the rounded corners."),
+    },
+    "rip": {
+        "edges": ("Edges", "The edges to cut open."),
+        "gap": ("Gap", "Width of the cut."),
+    },
+    "gusset": {"depth": ("Depth", "How far the rib reaches along each wall from the bend.")},
+    "tab_slot": {
+        "face": ("Face", "A flat face of the wall that gets the slots."),
+        "depth": ("Depth", "How far the tabs stand out, normally the sheet thickness."),
+    },
+    "convert_sheet": {
+        "face": ("Face", "The flat face that stays where it is."),
+        "gap": ("Gap", "Space left where walls meet at a rip or a corner."),
+    },
+    "insert_bends": {
+        "face": ("Face", "The flat face on the outside of the thin part that stays."),
+        "gap": ("Gap", "Space left where walls meet at a rip or a corner."),
+    },
+    "cross_break": {
+        "face": ("Face", "The flat face of a wall that gets the two lines."),
+        "reverse": ("Reverse direction", "Mark the break as down instead of up."),
+    },
+    "extend_wall": {
+        "face": ("Face", "The narrow face at the end of the wall."),
+        "distance": ("Distance", "How much longer the wall gets."),
+    },
+    "stamp": {
+        "depth": ("Depth", "How far the stamp presses out of the sheet."),
+        "reverse": ("Reverse direction", "Press to the other side of the sheet."),
+    },
+    "form_tool": {
+        "tool": ("Form tool", "The shape pressed into the sheet."),
+        "diameter": ("Diameter", "Diameter of the dimple."),
+        "reverse": ("Reverse direction", "Press to the other side of the sheet."),
+    },
+    "sheet_corner_relief": {
+        "bends": ("Bends", "The bends that meet at the corners."),
+        "size": ("Size", "Size of the cut at the corner."),
+    },
+    "unfold": {"bends": ("Bends", "The bends to unfold.")},
+    "edit_bends": {"bends": ("Bends", "The bends to change.")},
+}
+
 CHOICES = {
     "up_to": "Up to plane or face",
     "outside": "Outside corners",
@@ -535,13 +612,11 @@ FILTER_GAUGE_TABLE = "Gauge tables (*.csv)"
 NO_UNFOLD = "Fold needs an Unfold above it. Add an Unfold first."
 
 _strings.TOOLTIP_TEXT.update(TOOLTIP_TEXT)
-_phase3.LABELS.update(LABELS)
-_phase3.TIPS.update(TIPS)
 for _key, _text in CHOICES.items():
     _phase3.CHOICES.setdefault(_key, _text)
-for _key, _text in LATER_LABELS.items():
+for _key, _text in {**LATER_LABELS, **LABELS}.items():
     _phase3.LABELS.setdefault(_key, _text)
-for _key, _text in LATER_TIPS.items():
+for _key, _text in {**LATER_TIPS, **TIPS}.items():
     _phase3.TIPS.setdefault(_key, _text)
 _phase3.TYPE_NAMES.update(TYPE_NAMES)
 

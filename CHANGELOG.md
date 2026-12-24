@@ -17,6 +17,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - A long feature tree stays where it is scrolled after every rebuild, and a feature just added is scrolled into sight. Before, each change threw it back to the first row.
 - The first row of the feature tree takes the new name after Save As.
 - Sheet metal: a new flange, hem or bend no longer starts with Own Bend Values, Own Relief and Direction 2 ticked. It took a 1 mm bend radius of its own, whatever radius the sheet values had. A saved part keeps the values it was made with: untick the group in the feature to follow the sheet values.
+- Tools no longer borrow each other's labels and tooltips. Extend Wall, Tab and Slot, Convert to Sheet Metal, Fill Pattern, Corner Ears and Base Pad asked for a Round face where a flat one is needed. Taper now says Taper factor, and the Deform tools say Start plane, End plane and Radius, as in the guide.
 
 ## [1.0.0] - 2026-12-23
 

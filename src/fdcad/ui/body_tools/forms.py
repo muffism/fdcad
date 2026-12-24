@@ -10,7 +10,7 @@ the result. Pure Python, so the tables are tested on their own.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -46,16 +46,18 @@ class Field:
     #: A typed value that may be left empty: the feature then works it out or skips it.
     #: A sketch that another pick can stand in for, so none is chosen at the start (D3092).
     optional: bool = False
+    #: The label and tooltip of this one tool, where the shared words mean something else.
+    words: tuple[str, str] | None = None
 
     @property
     def label(self) -> str:
         """The row label."""
-        return text.LABELS.get(self.name, self.name)
+        return self.words[0] if self.words else text.LABELS.get(self.name, self.name)
 
     @property
     def tip(self) -> str:
         """The row tooltip."""
-        return text.TIPS.get(self.name, self.label)
+        return self.words[1] if self.words else text.TIPS.get(self.name, self.label)
 
     def shown(self, values: Values) -> bool:
         """True when the field applies to the current values."""
@@ -83,6 +85,22 @@ class Form:
     def fields(self) -> list[Field]:
         """Every field in order."""
         return [f for g in self.groups for f in g.fields]
+
+
+def with_words(form: Form, words: Mapping[str, tuple[str, str]]) -> Form:
+    """``form`` with its own label and tooltip for every field named in ``words``."""
+
+    def own(spec: Field) -> Field:
+        found = words.get(spec.name)
+        return spec if found is None else replace(spec, words=found)
+
+    groups = tuple(replace(g, fields=tuple(own(f) for f in g.fields)) for g in form.groups)
+    return replace(form, groups=groups)
+
+
+def own_words(labels: Mapping[str, str], tips: Mapping[str, str]) -> dict[str, tuple[str, str]]:
+    """The words of one family of tools, from its label and tooltip tables."""
+    return {name: (label, tips.get(name, label)) for name, label in labels.items()}
 
 
 def _is(name: str, *values: str) -> Callable[[Values], bool]:
@@ -1936,6 +1954,10 @@ FORMS: dict[str, Form] = {
 DATA_FIELDS = {"skip", "exclude", "keep", "rows"}
 #: Pick fields are stored in ``refs``; features and sketches too.
 REF_KINDS = {"picks", "features", "sketch"}
+
+
+for _type, _words in text.FIELD_WORDS.items():
+    FORMS[_type] = with_words(FORMS[_type], _words)
 
 
 def form_for(ftype: str) -> Form | None:

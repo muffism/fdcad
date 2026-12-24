@@ -4618,3 +4618,7 @@ Reason: D2963 gave this to Extrude, Sweep and Loft only, so a tutorial reader wh
 D3093: `Gap = 0.4mm` in the add row of Global Variables is a name and a value (2026-12-24). The tutorials write variables this way, and a variable name can never hold an equals sign, so nothing is lost. Feature Values and Equations rows are not split.
 Status: Default
 Reason: Typed as the pages show it, it gave a row with an invalid name and an empty value.
+
+D3094: A tool can have its own words for a field (2026-12-24). The panels of the pattern, body, deform and sheet metal tools looked up a label and tooltip by the stored field name in one shared table. The last table loaded won, so one tool showed the words of another. `Field.words` now holds the label and tooltip of one tool. The deform and sheet metal tools use their own tables, and `FIELD_WORDS` holds the words of single tools.
+Status: Default
+Reason: Stored names such as face, radius and position mean different things in different tools, and they cannot be renamed in saved parts. Test: `tests/ui/test_ui_leftovers.py`.

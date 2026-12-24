@@ -57,6 +57,36 @@ def test_every_field_of_every_form_has_a_label_and_every_choice_a_name() -> None
     assert not missing, missing
 
 
+@pytest.mark.parametrize(
+    ("ftype", "name", "label", "word"),
+    [
+        ("corner_ears", "face", "Face", "print bed"),
+        ("fill_pattern", "face", "Face", "to fill"),
+        ("shaft_shape", "face", "Round face", "shaft"),
+        ("extend_wall", "face", "Face", "wall"),
+        ("tab_slot", "edge", "Tab edge", "Tab edge"),
+        ("taper", "factor", "Taper factor", "end plane"),
+        ("scale", "factor", "Factor", "every size"),
+        ("bend", "start", "Start plane", "deformation"),
+        ("base_flange", "start", "Start at", "flange"),
+        ("deform_point", "radius", "Radius", "round the point"),
+        ("edge_flange", "radius", "Bend radius", "Inside radius"),
+        ("edge_flange", "position", "Position", "picked edge"),
+        ("ring_groove", "position", "Position", "groove"),
+        ("edge_profile", "edges", "Edges", "chain"),
+        ("surface_push", "tool", "Tool", "presses"),
+    ],
+)
+def test_a_tool_uses_its_own_words(ftype: str, name: str, label: str, word: str) -> None:
+    """Tools shared one table of labels by field name, so Extend Wall asked for a round
+    face, and Edge Flange explained Position with the words of the Ring Groove."""
+    import fdcad.ui.sheet_metal.forms  # noqa: F401  (adds its forms and their text)
+
+    spec = next(f for f in FORMS[ftype].fields() if f.name == name)
+    assert spec.label == label
+    assert word in spec.tip
+
+
 def test_split_names_its_list_of_bodies(
     styled: QApplication,  # noqa: F811
     qtbot: QtBot,

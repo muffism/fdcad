@@ -269,7 +269,7 @@ Options: Overlap (the picked wall covers the partner's end), Underlap (the partn
 **Break Corner** chamfers or rounds outside corners of the flat sheet.
 
 1. Click **Break Corner** and pick the short edges through the sheet at the corners.
-2. Choose Chamfer with a **Distance**, or Fillet with a **Bend radius**. Click OK.
+2. Choose Chamfer with a **Distance**, or Fillet with a **Radius**. Click OK.
 
 Tick **Collect all corners** to take every corner of the flat outline instead of picking, and choose **Corners**: Outside corners, or Inside corners only. An inside corner is filled: the chamfer or round adds material instead of cutting it. A picked inside corner is filled too.
 

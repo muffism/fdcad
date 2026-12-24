@@ -24,7 +24,7 @@ A bent bracket from 2 mm sheet: an 80 by 40 mm base with two 6 mm holes, and a 3
 10. Click **Edge Flange**. Type `30` for Length. Leave Measure from at Outer virtual sharp and Trim side bends ticked.
 11. Click OK. The feature is named Edge Flange 1.
 12. Click **Flatten** on the Sheet Metal tab. The part is shown flat, with its bend lines. Click Flatten again to fold it back.
-13. To make a cutting file, click **Export Flat Pattern** and save the pattern as DXF, SVG or STEP.
+13. To make a cutting file, click **Export Flat Pattern** and save the pattern as DXF, SVG or STEP. For DXF and SVG the Flat Pattern Output window opens: click OK to write everything it lists.
 
 ## Check your result
 
