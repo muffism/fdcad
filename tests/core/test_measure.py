@@ -151,3 +151,18 @@ def test_perimeter_leaves_out_the_seam_of_a_round_face() -> None:
         explorer.Next()
     assert side is not None
     assert measure([side]).get("perimeter") == pytest.approx(2 * 2 * math.pi * 5)
+
+
+def test_a_circle_stored_as_a_spline_has_a_diameter() -> None:
+    """The round end of the swept spring showed only its length, and the tutorial
+    promises 2 mm. A sweep stores its end circles as splines."""
+    from fdcad.core.io import fdef
+    from fdcad.core.rebuild.engine import RebuildEngine
+    from fdcad.samples.make import SAMPLE_DIR
+
+    body = RebuildEngine().rebuild(fdef.load(SAMPLE_DIR / "swept_spring.fdprt")).body
+    assert body is not None
+    found = [{v.key: v.value for v in measure([e]).values} for e in _all(body.shape, TopAbs_EDGE)]
+    round_ends = [v for v in found if "diameter" in v]
+    assert round_ends and all(v["diameter"] == pytest.approx(2.0) for v in round_ends)
+    assert any("diameter" not in v for v in found)  # the long edge along the wire

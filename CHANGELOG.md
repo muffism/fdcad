@@ -20,6 +20,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Tools no longer borrow each other's labels and tooltips. Extend Wall, Tab and Slot, Convert to Sheet Metal, Fill Pattern, Corner Ears and Base Pad asked for a Round face where a flat one is needed. Taper now says Taper factor, and the Deform tools say Start plane, End plane and Radius, as in the guide.
 - Split for Printing, Helix and Spiral, Pipe, Chamfer, Swept Boss and Array Along Curve show a name beside each value, such as Pin diameter, Pitch or Distance 2. Every row had the same icon, so only the tooltip told them apart (D3095).
 - The result line in the status bar writes large and small volumes out: 1080 cm3 where it read 1.08e+03 cm3.
+- Measure gives the radius, diameter and centre of a round edge that is stored as a spline, such as the end of a swept wire or a circle in an imported file. It gave only the length.
 
 ## [1.0.0] - 2026-12-23
 
