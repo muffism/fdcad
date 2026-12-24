@@ -210,7 +210,7 @@ Common errors:
 File, Export, **Export Section and Outline** makes a flat drawing for a laser cutter, a router or a plotter from the whole part:
 
 - **Source**: **Section at a plane** draws where the plane cuts the bodies. **Outline seen along the axis** draws each body's shadow, the shape you see looking straight along the axis; holes that go right through stay holes.
-- **Plane**: Top, Front or Right. **Offset** moves the section plane along its normal.
+- **Plane**: Front Plane, Top Plane or Right Plane, the same planes as in the feature tree. **Offset** moves the section plane along its normal.
 - **Kerf or tool offset**: grows each shape by this much (shrinks it when negative), for the width of the laser or the cutter.
 - **Scale**: 1 is true size; 0.5 draws at half size.
 - **Use** of each body: **Cut**, **Engrave** or **Ignore**. Cut and engrave shapes go on their own layers, CUT and ENGRAVE in DXF, and red and blue groups in SVG, so the laser program can give each its own power and speed.

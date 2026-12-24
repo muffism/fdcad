@@ -13,6 +13,7 @@ from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
 from fdcad.core.features.solids import face_area
 from fdcad.core.io.export import ExportError
 from fdcad.core.io.section_export import (
+    VIEWS,
     SectionJob,
     export_section,
     layered_items,
@@ -20,6 +21,7 @@ from fdcad.core.io.section_export import (
     plane_of,
     section_faces,
 )
+from fdcad.core.sketch.profiles import BASIS_PLANES
 
 
 def _plate_with_hole():  # type: ignore[no-untyped-def]
@@ -37,11 +39,18 @@ def test_section_of_a_sphere_is_a_disk() -> None:
 
 
 def test_outline_keeps_through_holes() -> None:
-    faces = outline_faces(_plate_with_hole(), plane_of("top"))
+    faces = outline_faces(_plate_with_hole(), plane_of("front"))
     total = face_area(faces)
     assert total == pytest.approx(40 * 30 - math.pi * 25, rel=1e-3)
-    side = outline_faces(_plate_with_hole(), plane_of("front"))
+    side = outline_faces(_plate_with_hole(), plane_of("top"))
     assert face_area(side) == pytest.approx(40 * 5, rel=1e-3)
+
+
+def test_the_planes_are_those_of_the_tree() -> None:
+    """Top was the Front Plane of the part, and Front its Top Plane upside down."""
+    assert list(VIEWS) == ["front", "top", "right"]
+    for view, basis in (("front", "xy"), ("top", "xz"), ("right", "yz")):
+        assert VIEWS[view] == (BASIS_PLANES[basis].normal, BASIS_PLANES[basis].x_dir)
 
 
 def test_outline_of_a_sphere_is_its_shadow() -> None:

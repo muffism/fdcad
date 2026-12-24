@@ -4630,3 +4630,7 @@ Reason: The tutorials say type 5 for the pin diameter and 10 for the pin length,
 D3096: Floating islands are found on the triangles of the part, not on the grid seen from below (2026-12-24, changes D1213). An island is a group of joined points of one height with nothing lower beside it, material above it, more than 0.05 mm off the bed. It must hang down by 0.2 mm, one common layer, before the surface goes lower elsewhere: less is a ripple of the triangles. A spot with another body of the part right below it (0.02 mm) rests on that body and does not count. The grid stays for suction cups. A triangle is now sampled by its longest side and its width, not by its area alone. Suggest Orientation counts islands the same way, so its order can change for parts with round edges.
 Status: Default
 Reason: The grid samples lay up to a whole part apart on the long narrow triangles of round edges, so a plain box with round edges had 93 islands. Test: tests/core/test_islands.py.
+
+D3097: Export Section and Outline uses the part's own planes: Front Plane, Top Plane and Right Plane, in that order, each drawn as a sketch on it (2026-12-24, changes D1204). Before, Top meant the XY plane, which is the Front Plane everywhere else in FDCAD, and the drawing of Right was turned by 90 degrees. The first choice cuts at the same plane as before. The choice is not kept in the part, so no saved part changes.
+Status: Default
+Reason: Y is up in FDCAD (D67). Someone who chose Top got a cut at the Front Plane. Test: tests/core/io/test_section_export.py.

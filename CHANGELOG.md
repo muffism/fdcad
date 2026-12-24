@@ -28,6 +28,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Suction Cups and Islands and Suggest Orientation: parts with round edges no longer show islands and cups that are not there. A plain open box with round edges had 93 floating islands, and lying on its side 14 suction cups. A body that rests on another body is no island any more, and an island above another place of the part is now found.
 - Layer Fit Check measures from the true bottom of the part. A 2 mm floor of a part with round edges was listed as 2.042 mm.
 - Settings by Height: the value has the unit and the limits of its setting and starts with a common value. A new infill change started at 0.2 % and a new walls change at no walls. Every column shows at its full width.
+- Export Section and Outline names the planes as the feature tree does, and the drawing lies as a sketch on that plane. Its Top was the Front Plane of the part, and its Front the Top Plane seen from below.
 
 ## [1.0.0] - 2026-12-23
 

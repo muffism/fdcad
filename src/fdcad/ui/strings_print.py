@@ -218,7 +218,7 @@ DRAFT_TIPS = {
 BED_CHAMFER_TITLE = "Bed Edge Chamfer"
 BED_CHAMFER_PROMPT = "Chamfer every edge of the face on the bed by (mm):"
 BED_CHAMFER_PICK = (
-    "No face is on the bed. Use Lay Face Flat, or pick the bottom face, then choose Bed Edge "
+    "The bottom face is not set. Use Lay Face Flat, or pick the bottom face, then choose Bed Edge "
     "Chamfer again."
 )
 BED_CHAMFER_DONE = "Added {name} on every edge of the face on the bed."
@@ -255,7 +255,7 @@ OVERHANG_ROUNDED = "{n} of them are fillets: a chamfer prints better there."
 #: Section and Outline export (TR300, D1204).
 SECTION_EXPORT_TITLE = "Export Section and Outline"
 SECTION_MODES = {"section": "Section at a plane", "outline": "Outline seen along the axis"}
-SECTION_VIEWS = {"top": "Top (XY)", "front": "Front (XZ)", "right": "Right (YZ)"}
+SECTION_VIEWS = {"front": "Front Plane", "top": "Top Plane", "right": "Right Plane"}
 SECTION_SOURCE = "Source"
 SECTION_PLANE = "Plane"
 SECTION_OFFSET = "Offset"
