@@ -17,6 +17,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - The bracket, plate and turned shaft tutorials can be followed as written: how to reach the back face, centerlines that start on the origin, and a turned shaft change that does what the page says.
 - The equations manager takes a new variable typed in one go, such as `Width = 100mm`, in the Add row. A name typed after Tab from the value above is no longer lost.
 - A polygon drawn with its sides touching the circle, such as a hexagon sized across the flats, stays regular when its size changes. It could get wide and narrow corners in turn, while the sketch said Fully defined. A saved sketch with such an uneven polygon gets a warning: right click a side, choose Edit Polygon and click OK.
+- In the equations manager, Esc and the window's close button ask before new or changed rows are lost. One Esc too many dropped every row without a word. Cancel still closes at once.
 
 ## [1.0.0] - 2026-12-23
 

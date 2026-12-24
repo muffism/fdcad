@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLineEdit, QTreeWidget
+from PySide6.QtWidgets import QApplication, QLineEdit, QMessageBox, QTreeWidget
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.document.model import Param, Variable
@@ -215,3 +216,29 @@ def test_allowed_values_are_kept_and_warned_about(qtbot: QtBot, window: MainWind
     width = next(v for v in session.document.variables if v.name == "Width")
     assert width.allowed == {"min": 1.0, "max": 5.0}
     assert "above its largest allowed value" in window.status.text()
+
+
+def test_escape_asks_before_new_rows_are_lost(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One Esc too many after typing rows closed the window and dropped them all."""
+    _open(qtbot, window)
+    asked: list[str] = []
+    answers = [QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes]
+
+    def question(_parent: object, _title: str, message: str, *_rest: object) -> object:
+        asked.append(message)
+        return answers[len(asked) - 1]
+
+    monkeypatch.setattr(QMessageBox, "question", question)
+    dialog = window.equations_tool.open()  # type: ignore[attr-defined]
+    qtbot.keyClick(dialog, Qt.Key.Key_Escape)
+    assert not asked and not dialog.isVisible()  # nothing typed: it just closes
+    dialog = window.equations_tool.open()  # type: ignore[attr-defined]
+    dialog.add("variable", "Depth", "=5mm")
+    qtbot.keyClick(dialog, Qt.Key.Key_Escape)
+    assert asked == [text.EQ_DISCARD] and dialog.isVisible()
+    dialog.close()
+    assert len(asked) == 2 and not dialog.isVisible()
