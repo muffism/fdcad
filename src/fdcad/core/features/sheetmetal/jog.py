@@ -106,7 +106,7 @@ class Jog(FeatureType):
         angle = value(feature, "angle", math.pi / 2)
         if not _TOL < angle < math.pi - _TOL:
             raise FeatureError(
-                f"{name}: the jog angle must be between 0 and 180 degrees. "
+                f"{name}: the jog angle must be more than 0 and less than 180 degrees. "
                 "Enter an angle in that range."
             )
         offset = value(feature, "offset", 0.0)

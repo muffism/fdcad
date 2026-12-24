@@ -420,7 +420,7 @@ def hole_spec(feature: Feature) -> _Spec:
     tip = _opt(feature, "tip_angle", math.radians(118.0))
     if drill and not 0.0 < tip < math.pi:
         raise FeatureError(
-            f"{name}: the drill point angle must be between 0 and 180 degrees. "
+            f"{name}: the drill point angle must be more than 0 and less than 180 degrees. "
             "Enter an angle in that range."
         )
     top = max(_opt(feature, "head_clearance", 0.0), 0.0)
@@ -437,7 +437,7 @@ def hole_spec(feature: Feature) -> _Spec:
         spec.csk_angle = _opt(feature, "cdrill_angle", math.radians(118.0))
         if not 0.0 < spec.csk_angle < math.pi:
             raise FeatureError(
-                f"{name}: the counterdrill angle must be between 0 and 180 degrees. "
+                f"{name}: the counterdrill angle must be more than 0 and less than 180 degrees. "
                 "Enter an angle in that range."
             )
     bevel = kind == "self_tapping" and feature.params.get("near_csk") is not False
@@ -458,7 +458,7 @@ def hole_spec(feature: Feature) -> _Spec:
             )
         if not 0.0 < spec.csk_angle < math.pi:
             raise FeatureError(
-                f"{name}: the countersink angle must be between 0 and 180 degrees. "
+                f"{name}: the countersink angle must be more than 0 and less than 180 degrees. "
                 "Enter an angle in that range."
             )
     if feature.params.get("far_csk") is True and end == "through_all":
@@ -467,7 +467,7 @@ def hole_spec(feature: Feature) -> _Spec:
         if spec.far_radius <= radius or not 0.0 < spec.far_angle < math.pi:
             raise FeatureError(
                 f"{name}: the far side countersink must be larger than the hole, "
-                "with an angle between 0 and 180 degrees. Change its diameter or angle."
+                "with an angle more than 0 and less than 180 degrees. Change its diameter or angle."
             )
     if kind in ("tapped", "pipe_tapped"):
         thread = _num(feature, "thread_depth", "thread depth")

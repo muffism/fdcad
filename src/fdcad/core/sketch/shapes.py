@@ -61,7 +61,9 @@ def triangle(a: float, b: float, c: float) -> list[Piece]:
 def triangle_sas(a: float, b: float, angle: float) -> list[Piece]:
     """Sides ``a`` and ``b`` with ``angle`` between them."""
     if not 0 < angle < math.pi:
-        raise ShapeError("The angle must be between 0 and 180 degrees. Type another angle.")
+        raise ShapeError(
+            "The angle must be more than 0 and less than 180 degrees. Type another angle."
+        )
     if min(a, b) <= 0:
         raise ShapeError("Every side must be longer than zero. Type larger sides.")
     c = math.sqrt(a * a + b * b - 2 * a * b * math.cos(angle))

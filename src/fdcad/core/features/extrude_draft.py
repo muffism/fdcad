@@ -30,7 +30,7 @@ from fdcad.core.features.solids import combine, prism, transform
 from fdcad.core.naming.names import NamedShape, restrict
 from fdcad.core.sketch.profiles import Profile, SketchPlane
 
-_MAX_ANGLE = math.radians(89.0)
+_MAX_ANGLE = math.radians(89.0) + 1e-9
 
 
 def draft_on(feature: Feature) -> bool:
@@ -45,9 +45,9 @@ def _angle(feature: Feature, which: str) -> float:
     if not isinstance(value, Param):
         return 0.0
     angle = value.value
-    if not 0 <= angle < _MAX_ANGLE:
+    if not 0 <= angle <= _MAX_ANGLE:
         raise FeatureError(
-            f"{feature.name}: the draft angle must be between 0 and 89 degrees. Change it."
+            f"{feature.name}: the draft angle must be from 0 to 89 degrees. Change it."
         )
     outward = feature.params.get(f"draft_outward{which}", False) is True
     return -angle if outward else angle

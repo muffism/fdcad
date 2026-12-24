@@ -58,9 +58,10 @@ def resize_cone(
     ``large`` or ``small`` end circle where it is."""
     from fdcad.core.features.direct import _carry_by_history, valid_solid
 
-    if not 0 < half_angle < math.radians(89):
+    if not 0 < half_angle <= math.radians(89) + 1e-9:
         raise FeatureError(
-            f"{name}: the cone angle must be between 0 and 89 degrees. Type another angle.",
+            f"{name}: the cone angle must be more than 0 and at most 89 degrees. "
+            "Type another angle.",
             highlight=[label],
         )
     ends = _ends(face)

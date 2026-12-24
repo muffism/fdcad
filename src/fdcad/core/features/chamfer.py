@@ -119,7 +119,8 @@ def sizes(feature: Feature) -> Sizes:
 
         if not 0 < value.value < math.radians(90):
             raise FeatureError(
-                f"{feature.name}: the angle must be between 0 and 90 degrees. Change it."
+                f"{feature.name}: the angle must be more than 0 and less than 90 degrees. "
+                "Change it."
             )
         return Sizes(kind, d1, d1, value.value, flip)
     method = str(feature.params.get("method", "symmetric"))

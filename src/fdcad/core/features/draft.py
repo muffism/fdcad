@@ -67,6 +67,8 @@ DRAFT_TYPES = ("neutral_plane", "parting_line", "step", "fixed_edge")  # fixed_e
 #: Draft types that tilt faces about parting line edges (D521).
 PARTING_TYPES = ("parting_line", "step")
 _PARALLEL_TOL = 1e-6
+#: The steepest draft, with room for rounding in a formula.
+MAX_DRAFT = math.radians(89.0) + 1e-9
 
 
 def plane_of(face: TopoDS_Face) -> tuple[Vec3, Vec3] | None:
@@ -258,9 +260,9 @@ class Draft(FeatureType):
         if not isinstance(value, Param):
             raise FeatureError(f"{owner}: the draft angle is missing. Enter an angle.")
         angle = value.value
-        if not 0 < angle < math.radians(89):
+        if not 0 < angle <= MAX_DRAFT:
             raise FeatureError(
-                f"{owner}: the draft angle must be between 0 and 89 degrees. "
+                f"{owner}: the draft angle must be more than 0 and at most 89 degrees. "
                 "Enter an angle in that range."
             )
         point, pull, issues = neutral_plane(feature, ctx)
@@ -274,9 +276,9 @@ class Draft(FeatureType):
 
             other = feature.params.get("angle2")
             angle2 = other.value if isinstance(other, Param) else angle
-            if not 0 < angle2 < math.radians(89):
+            if not 0 < angle2 <= MAX_DRAFT:
                 raise FeatureError(
-                    f"{owner}: the other angle must be between 0 and 89 degrees. "
+                    f"{owner}: the other angle must be more than 0 and at most 89 degrees. "
                     "Enter an angle in that range."
                 )
             shape, more = parting_draft(feature, ctx, pull, angle, angle2)
@@ -293,9 +295,9 @@ class Draft(FeatureType):
 
             other = feature.params.get("angle2")
             angle2 = other.value if isinstance(other, Param) else angle
-            if not 0 < angle2 < math.radians(89):
+            if not 0 < angle2 <= MAX_DRAFT:
                 raise FeatureError(
-                    f"{owner}: the other angle must be between 0 and 89 degrees. "
+                    f"{owner}: the other angle must be more than 0 and at most 89 degrees. "
                     "Enter an angle in that range."
                 )
             level = sum(point[i] * pull[i] for i in range(3))

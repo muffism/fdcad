@@ -195,7 +195,9 @@ def draft_rows(doc: Document) -> list[DraftRow]:
 def with_angle(feature: Feature, angle: Param) -> Feature:
     """The draft with a new angle."""
     if not 0 < angle.value < math.pi / 2:
-        raise EditError("The draft angle must be between 0 and 90 degrees. Enter another angle.")
+        raise EditError(
+            "The draft angle must be more than 0 and less than 90 degrees. Enter another angle."
+        )
     out = copy.deepcopy(feature)
     out.params["angle"] = copy.deepcopy(angle)
     return out
