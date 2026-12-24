@@ -7,6 +7,7 @@ import pytest
 from fdcad.core.document.model import Feature, Param
 from fdcad.core.sketch.links import LinkUpdate
 from fdcad.core.sketch.model import Line
+from fdcad.core.sketch.solver import mark_sides
 from fdcad.ui.sketch_tools.edit import SketchEdit, new_sketch_data
 
 
@@ -57,7 +58,8 @@ def test_opening_or_a_drag_that_moves_nothing_changes_nothing() -> None:
     assert edit.to_feature().data["dimensions"] == feature.data["dimensions"]
     edit.checkpoint()  # a press and a move of a point that cannot follow
     edit.refresh()
-    assert edit.sketch.dimensions[0].side in (1, -1)
+    mark_sides(edit.sketch)
+    assert edit.sketch.dimensions[0].side in (1, -1)  # a stored side alone is no change
     assert edit.drop_if_unchanged() and not edit.changed
 
 

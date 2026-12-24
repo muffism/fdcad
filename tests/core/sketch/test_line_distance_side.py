@@ -8,6 +8,7 @@ import pytest
 
 from fdcad.core.document.model import Feature, Param, new_document
 from fdcad.core.rebuild.engine import RebuildEngine
+from fdcad.core.sketch import solver
 from fdcad.core.sketch.links import LinkUpdate, apply_links
 from fdcad.core.sketch.model import (
     Dimension,
@@ -153,3 +154,25 @@ def test_an_older_part_that_flips_gets_a_warning_and_the_same_geometry() -> None
     mark_sides(sketch)
     codes, x = built(sketch)
     assert codes == [] and x == pytest.approx(1.6, abs=1e-5)
+
+
+def test_a_side_along_an_axis_does_not_change_how_an_older_sketch_solves(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Older files store the side of level and upright distances (D770). The new search
+    never runs for them, so their geometry cannot change."""
+
+    def never(*_args: object) -> bool:
+        raise AssertionError("the search ran for a sketch saved before")
+
+    monkeypatch.setattr(solver, "_keep_sides", never)
+    sketch, _edges, sides = _cavity(0.0)
+    _dim(
+        sketch, [_line(sketch, sides[0]).p1, _line(sketch, sides[0]).p2], 300, "horizontal_distance"
+    )
+    solve(sketch)
+    assert sketch.dimensions[-1].side in (1, -1)
+    solve(sketch)
+    mark_sides(sketch)
+    with pytest.raises(AssertionError, match="the search ran"):
+        solve(sketch)

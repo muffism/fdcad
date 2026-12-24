@@ -1690,7 +1690,10 @@ def solve(sketch: Sketch) -> SolveResult:
     SketchSolveError when a relation or dimension names unsuitable entities.
     """
     active: set[str] = set()
-    before = _places(sketch) if any(d.side is not None for d in sketch.dimensions) else None
+    # Only for sketches that store a side of a line: others solve as they always did. A
+    # level or upright distance has long stored one, so that alone is not enough.
+    kept = any(d.side is not None and line_distance(sketch, d) for d in sketch.dimensions)
+    before = _places(sketch) if kept else None
     for _round in range(9):
         b = _build(sketch, active=active)
         diagnosis = b.s.diagnose()
