@@ -7,6 +7,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 ### Fixed
 
 - Undo and Redo now work while a feature panel is open. Ctrl+Z takes back the last value, choice or pick in the panel. Before, it did nothing and did not say why. When there is nothing left to take back, the status bar says what to do (D3040).
+- Plane, Axis, Point and Coordinate System show the main planes in an empty part, and you can click them in the view. Before, they could be picked in the tree only (D3041).
 
 ## [1.0.0] - 2026-12-23
 
