@@ -18,6 +18,15 @@ def clause(reason: object) -> str:
     return text or type(reason).__name__
 
 
+def plain(value: float, digits: int = 4) -> str:
+    """``digits`` digits that matter, and never a power of ten: "13906", not "1.391e+04"."""
+    if abs(value) >= 10 ** (digits - 1):
+        return f"{value:.0f}"
+    if abs(value) >= 1e-4:
+        return f"{value:.{digits}g}"
+    return f"{value:.7f}".rstrip("0").rstrip(".")
+
+
 def with_notes(done: str, *notes: str) -> str:
     """``done``, and as sentences of their own the notes that say something."""
     said = [n for n in notes if n]
@@ -455,10 +464,10 @@ OK_NOT_APPLIED = (
 #: Undo inside an open feature panel (D3040).
 PANEL_CHANGE = "Change in {name}"
 PANEL_NO_UNDO = (
-    "Nothing left to undo in this panel. To undo an earlier step of the part, press OK or "
-    "Escape first."
+    "Nothing left to undo in this panel. Press OK or Escape "
+    "first to undo an earlier step of the part."
 )
-PANEL_NO_REDO = "Nothing to redo in this panel."
+PANEL_NO_REDO = "Nothing to redo in this panel. Press OK to keep its values."
 CHOOSE_SKETCH = "Choose a sketch."
 CHOOSE_AXIS = (
     "Pick the axis of revolution: a line or centerline in the sketch, "
@@ -1927,7 +1936,7 @@ INTERFERE_GAP = "gap {value}"
 INTERFERE_TOUCH = "touching"
 INTERFERE_FAILED = "could not be checked. Check both bodies with Geometry Check."
 INTERFERE_NONE = "No bodies overlap, touch or come closer than the gap."
-INTERFERE_DONE = "{overlaps} overlaps and {gaps} small gaps found. Click a row to see it."
+INTERFERE_DONE = "Overlaps: {overlaps}. Small gaps: {gaps}. Click a row to see it."
 INTERFERE_ONE_BODY = "The part has fewer than two bodies. Interference needs two or more bodies."
 INTERFERE_FAILED_ALL = "Interference check failed: {reason}"
 
@@ -2781,8 +2790,8 @@ RELATION_NAMES.update(
 )
 # Result line after each command (TR290, D878)
 CHANGE_LINE = "{name} {what}."
-CHANGE_ADDED = "added {v:.3g} {unit}"
-CHANGE_REMOVED = "removed {v:.3g} {unit}"
+CHANGE_ADDED = "added {v} {unit}"
+CHANGE_REMOVED = "removed {v} {unit}"
 CHANGE_FACES_MORE = "{n} more {faces}"
 CHANGE_FACES_LESS = "{n} fewer {faces}"
 #: When only the faces or bodies changed: "Split 1 changed the part: 9 more faces, ...".
@@ -3516,3 +3525,65 @@ GOAL_SEEK_DONE = (
     "Found {value}, which gives {result} ({n} trials). Click Use Value to set the variable."
 )
 GOAL_USED = "Set {name} to {text}. Use Undo to go back."
+
+#: The name shown beside each value of a tool with several values, by stored name. Without
+#: one the row shows an icon, and the same icon on every row names none of them (D3095).
+_PARTIAL_NAMES = {
+    "start_distance": "Start",
+    "end_distance": "End",
+    "start_percent": "Start (%)",
+    "end_percent": "End (%)",
+}
+VALUE_NAMES: dict[str, dict[str, str]] = {
+    "split_for_print": {
+        "build_x": "X",
+        "build_y": "Y",
+        "build_z": "Z",
+        "pin_diameter": "Pin diameter",
+        "pin_length": "Pin length",
+        "key_width": "Key width",
+        "key_depth": "Key depth",
+        "key_draft": "Key draft",
+        "clearance": "Clearance",
+        "magnet_diameter": "Magnet diameter",
+        "magnet_depth": "Magnet depth",
+        "screw_diameter": "Screw diameter",
+        "nut_size": "Nut size",
+        "nut_height": "Nut height",
+        "glue_gap": "Glue gap",
+    },
+    "helix": {
+        "pitch": "Pitch",
+        "turns": "Turns",
+        "height": "Height",
+        "start_angle": "Start angle",
+        "taper_angle": "Taper angle",
+        "end_pitch": "End pitch",
+    },
+    "sweep": {
+        "diameter": "Diameter",
+        "twist_angle": "Angle",
+        "twist_turns": "Turns",
+        "twist_angle2": "Angle 2",
+        "twist_turns2": "Turns 2",
+    },
+    "curve_array": {
+        "count": "Count",
+        "spacing": "Spacing",
+        "start_offset": "Start offset",
+        "end_offset": "End offset",
+        "ratio": "Ratio",
+        "jitter": "Random move (%)",
+        "seed": "Random seed",
+    },
+    "pipe": {"outer_diameter": "Outer diameter", "inner_diameter": "Inner diameter"},
+    "chamfer": {
+        "distance": "Distance",
+        "distance2": "Distance 2",
+        "distance3": "Distance 3",
+        "width": "Width",
+        "angle": "Angle",
+        **_PARTIAL_NAMES,
+    },
+    "fillet": {"distance2": "Distance 2", "rho": "Rho", **_PARTIAL_NAMES},
+}

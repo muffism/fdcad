@@ -4710,3 +4710,39 @@ Reason: What the tree shows as one row should move as one.
 D3052: Undo and Redo work inside the reference panels too (2026-12-24, extends D3040). With a Plane, Axis, Point or Coordinate System panel open, Ctrl+Z took back the last change of the part behind it. A wrong pick stayed, a feature was lost without a word, and the reference being edited could go from under its own panel. The panel now has undo steps of its own in the window's undo group (`ui/reference_geometry/steps.py`): each pick, method and tick is one, and so is what is typed in one field. After Undo the same item can be clicked again. The number to make at once is not part of the steps. The part is not touched until OK. The panel also closes when another part comes to the front, as the feature panel does; it stayed open there, and OK changed the hidden part.
 Status: Default
 Reason: One key should mean the same in every panel.
+
+D3090: In an open sketch, Repeat Last Command repeats only a sketch tool (2026-12-23). Enter with no value box open and no tool running repeated whatever ran last. After a loft, opening one of its sketches and pressing Enter once closed the sketch and opened a new empty Lofted Boss panel. `Commands.repeat` takes `in_sketch` and then looks at the recent commands for the newest sketch tool; when there is none, Enter does nothing. Outside a sketch nothing changes. This narrows T10 and the note of D2950.
+Status: Default
+Reason: A key pressed out of habit must not leave the sketch.
+
+D3091: Undo in a node's settings field belongs to the part once the text is entered (2026-12-23). A line edit keeps its own undo history, also after Enter. Ctrl+Z then put the old text back while the node kept the new value, so the two disagreed until the field lost the focus. `ValueField` remembers the text the node holds; while the field shows that text, undo and redo pass to the window. Text that is typed but not entered still undoes in the field. When the settings are filled again for the same node, the field in use keeps the focus.
+Status: Default
+Reason: The field must show what the part has.
+
+D3092: The body and print tools that need a sketch start with one (2026-12-23, adds to D2963). The sketch selected in the tree comes first, else the last one that no feature uses. Fill Pattern and O-Ring Groove can work from a face instead, so they still start without a sketch. Pipe takes its path the same way, but only when one sketch is meant, and Helix and Spiral the only sketch with one circle. A sweep with no open sketch takes the only unused curve, such as a helix, as its path.
+Status: Default
+Reason: D2963 gave this to Extrude, Sweep and Loft only, so a tutorial reader who had just drawn the sketch saw (none) in the list.
+
+D3093: `Gap = 0.4mm` in the add row of Global Variables is a name and a value (2026-12-24). The tutorials write variables this way, and a variable name can never hold an equals sign, so nothing is lost. Feature Values and Equations rows are not split.
+Status: Default
+Reason: Typed as the pages show it, it gave a row with an invalid name and an empty value.
+
+D3094: A tool can have its own words for a field (2026-12-24). The panels of the pattern, body, deform and sheet metal tools looked up a label and tooltip by the stored field name in one shared table. The last table loaded won, so one tool showed the words of another. `Field.words` now holds the label and tooltip of one tool. The deform and sheet metal tools use their own tables, and `FIELD_WORDS` holds the words of single tools.
+Status: Default
+Reason: Stored names such as face, radius and position mean different things in different tools, and they cannot be renamed in saved parts. Test: `tests/ui/test_ui_leftovers.py`.
+
+D3095: Tools with several values name each one (2026-12-24, extends D2890 and D2900). `strings.VALUE_NAMES` holds the names for Split for Printing, Helix and Spiral, Sweep, Pipe, Chamfer, Fillet and Array Along Curve, and the shared `field` of the forms uses them. A tool with one value, such as Shell, and the first radius of Fillet, whose meaning follows the method, keep the icon.
+Status: Default
+Reason: The tutorials say type 5 for the pin diameter and 10 for the pin length, and the panel showed two rows with one icon and no words. Test: `tests/ui/test_panel_value_names.py`.
+
+D3096: Floating islands are found on the triangles of the part, not on the grid seen from below (2026-12-24, changes D1213). An island is a group of joined points of one height with nothing lower beside it, material above it, more than 0.05 mm off the bed. It must hang down by 0.2 mm, one common layer, before the surface goes lower elsewhere: less is a ripple of the triangles. A spot with another body of the part right below it (0.02 mm) rests on that body and does not count. The grid stays for suction cups. A triangle is now sampled by its longest side and its width, not by its area alone. Suggest Orientation counts islands the same way, so its order can change for parts with round edges.
+Status: Default
+Reason: The grid samples lay up to a whole part apart on the long narrow triangles of round edges, so a plain box with round edges had 93 islands. Test: tests/core/test_islands.py.
+
+D3097: Export Section and Outline uses the part's own planes: Front Plane, Top Plane and Right Plane, in that order, each drawn as a sketch on it (2026-12-24, changes D1204). Before, Top meant the XY plane, which is the Front Plane everywhere else in FDCAD, and the drawing of Right was turned by 90 degrees. The first choice cuts at the same plane as before. The choice is not kept in the part, so no saved part changes.
+Status: Default
+Reason: Y is up in FDCAD (D67). Someone who chose Top got a cut at the Front Plane. Test: tests/core/io/test_section_export.py.
+
+D3098: Saved measurements do not read a spline as a circle
+Status: Default
+Reason: The Measure window reads a circle that a sweep or an import stores as a spline, and gives its diameter. The saved Measurement feature keeps the old values: formulas read them, and with two such ends distance would turn into 0, so a saved part could change shape. The owner can choose to change this with a new version of the feature.

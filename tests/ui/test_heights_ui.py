@@ -48,3 +48,20 @@ def test_add_a_pause_and_a_setting_then_export(
         assert "Metadata/custom_gcode_per_layer.xml" in package.namelist()
     tab.session.undo.undo()
     assert HEIGHT_CHANGES not in tab.session.document.print_setup
+
+
+def test_the_value_follows_the_setting(qtbot: QtBot) -> None:
+    """A new change of the walls held 0.2, which was written as no walls, and a layer
+    height of 5 mm was dropped without a word."""
+    dialog = HeightsDialog([{"z": 2.0, "kind": "setting", "key": "infill", "value": 35.0}])
+    qtbot.addWidget(dialog)
+    assert dialog.widget(0, 3).text() == "35.0 %"
+    row = dialog.add_row({"z": 1.0, "kind": "setting"})
+    setting, value = dialog.widget(row, 2), dialog.widget(row, 3)
+    assert value.text() == "0.200 mm" and value.maximum() == 2.0
+    setting.setCurrentIndex(setting.findData("walls"))
+    assert value.text() == "3"
+    setting.setCurrentIndex(setting.findData("infill"))
+    assert value.value() == 20.0
+    for col in range(4):
+        assert dialog.table.columnWidth(col) >= dialog.widget(row, col).sizeHint().width()

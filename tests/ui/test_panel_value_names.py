@@ -8,8 +8,9 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLabel
 
 from fdcad.samples.make import SAMPLE_DIR
-from fdcad.ui import accessibility
+from fdcad.ui import accessibility, strings
 from fdcad.ui.layout_items import widget_at
+from fdcad.ui.main_window.new_feature import phase2_feature
 from fdcad.ui.main_window.window import MainWindow
 from tests.ui.sweep_support import open_part, pump
 from tests.ui.test_panel_widths import _folders, _too_wide, window  # noqa: F401
@@ -89,5 +90,29 @@ def test_named_values(window: MainWindow, sample: str, kind: str, names: dict[st
             assert panel.groups_scroll.horizontalScrollBar().maximum() == 0
             panel.cancel()
             pump(20)
+    finally:
+        accessibility.apply_large_controls(window, False)
+
+
+@pytest.mark.parametrize("ftype", sorted(strings.VALUE_NAMES))
+def test_a_tool_with_several_values_names_each(window: MainWindow, ftype: str) -> None:  # noqa: F811
+    """Split for Printing showed four values with one icon and no names (D3095)."""
+    tab = open_part(window, SAMPLE_DIR / "split_with_pins.fdprt")
+    panel = window.panel
+    assert panel is not None
+    default = window.default_left_width()
+    doc = tab.session.document
+    try:
+        for large in (False, True):
+            accessibility.apply_large_controls(window, large)
+            panel.begin(tab.session, phase2_feature(doc, ftype, "boss"), is_new=True)
+            assert panel.form is not None
+            pump(30)
+            assert not _too_wide(window, default)
+            for name, shown in strings.VALUE_NAMES[ftype].items():
+                lead = widget_at(panel.form.fields[name].parentWidget().layout(), 0)
+                assert isinstance(lead, QLabel) and lead.text() == shown
+                assert lead.buddy() is panel.form.fields[name].edit
+            panel.reject()
     finally:
         accessibility.apply_large_controls(window, False)

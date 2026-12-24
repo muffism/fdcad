@@ -47,6 +47,30 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Deleting or suppressing the first feature keeps the view where it was, so Undo brings the part back in place. The status bar no longer says that a body is hidden after Undo has shown it (D3050).
 - A feature made from a sketch can be dragged up in the tree, or moved with Move Up: its sketch goes with it. This was always refused (D3051).
 - Undo and Redo work inside the Plane, Axis, Point and Coordinate System panels. Ctrl+Z there took back the last change of the part instead of the last pick. These panels also close when you go to another part (D3052).
+- Diameters shown on the model after clicking a feature or sketch have their sign again. It was drawn as an empty box, for example in front of 8.00.
+- Enter or Z in an open sketch repeats the last sketch tool, never a feature command. Before, one Enter too many could close the sketch and open, for example, an empty Lofted Boss (D3090).
+- Node editor: a finished preview no longer takes away the settings field you are typing in. Before, the text was lost and the next keys ran shortcuts of the window.
+- Node editor: Add Comment and the Add Node button put the new node in a free spot in view, not over the nodes in the middle, and you can type a comment's text at once. A selected node with an error shows red, and Fit Graph fills the canvas.
+- Node editor: Ctrl+Z after Enter in a node's setting undoes the change in the part. Before, only the text in the field went back, and the part kept the new value (D3091).
+- When OK fails on a tool that has no preview, such as Living Hinge, Mark or Hem, the panel says why again. The message was wiped out a moment after it showed.
+- Living Hinge, Inlay, Mark, Roof, Cable Tie, Sketch Driven Pattern, Landing Pad and Transition Spiral start with the sketch selected in the tree, or the one no feature uses yet, as Extrude does. Pipe does the same for its path, Helix and Spiral for its circle, and Sweep takes an unused curve such as a helix as its path (D3092).
+- Equations: a variable can be typed in one go in the add row, for example `Gap = 0.4mm`. Before, the whole text became an invalid name (D3093).
+- A long feature tree stays where it is scrolled after every rebuild, and a feature just added is scrolled into sight. Before, each change threw it back to the first row.
+- The first row of the feature tree takes the new name after Save As.
+- Sheet metal: a new flange, hem or bend no longer starts with Own Bend Values, Own Relief and Direction 2 ticked. It took a 1 mm bend radius of its own, whatever radius the sheet values had. A saved part keeps the values it was made with: untick the group in the feature to follow the sheet values.
+- Tools no longer borrow each other's labels and tooltips. Extend Wall, Tab and Slot, Convert to Sheet Metal, Fill Pattern, Corner Ears and Base Pad asked for a Round face where a flat one is needed. Taper now says Taper factor, and the Deform tools say Start plane, End plane and Radius, as in the guide.
+- Split for Printing, Helix and Spiral, Pipe, Chamfer, Swept Boss and Array Along Curve show a name beside each value, such as Pin diameter, Pitch or Distance 2. Every row had the same icon, so only the tooltip told them apart (D3095).
+- The result line in the status bar writes large and small volumes out: 1080 cm3 where it read 1.08e+03 cm3.
+- Measure gives the radius, diameter and centre of a round edge that is stored as a spline, such as the end of a swept wire or a circle in an imported file. It gave only the length.
+- STL and 3MF export: the quality you chose is still named on the next export. Standard came back as Custom, because the angle box rounds the angle.
+- The small toolbar beside the cursor closes when another part comes to the front.
+- The edges of imported STEP bodies, and of faces with a colour of their own, show in the edge colour. They took the colour of the face, so they could hardly be seen.
+- Suction Cups and Islands and Suggest Orientation: parts with round edges no longer show islands and cups that are not there. A plain open box with round edges had 93 floating islands, and lying on its side 14 suction cups. A body that rests on another body is no island any more, and an island above another place of the part is now found.
+- Layer Fit Check measures from the true bottom of the part. A 2 mm floor of a part with round edges was listed as 2.042 mm.
+- Settings by Height: the value has the unit and the limits of its setting and starts with a common value. A new infill change started at 0.2 % and a new walls change at no walls. Every column shows at its full width.
+- Export Section and Outline names the planes as the feature tree does, and the drawing lies as a sketch on that plane. Its Top was the Front Plane of the part, and its Front the Top Plane seen from below.
+- Compare Bodies: the window grows with its message, so the whole answer can be read. Its volumes, and those of Interference Check, Enclosed Cavities, Pick Bodies and Vent, never show as a power of ten.
+- The user guide names the tab and list of the print tools as the app does.
 
 ## [1.0.0] - 2026-12-23
 

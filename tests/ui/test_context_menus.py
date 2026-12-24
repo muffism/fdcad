@@ -242,6 +242,17 @@ def test_the_context_toolbar_never_covers_the_menu(
     window.context_bar.hide()
 
 
+def test_the_context_toolbar_leaves_with_its_part(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
+    """It stayed open over the next part, where its Delete works on the part left behind."""
+    tab = new_part(qtbot, window)
+    assert window.tree is not None
+    window.tree.select(plane_id(tab, "Front Plane"))
+    window.context_bar.for_tree()
+    assert window.context_bar.isVisible()
+    new_part(qtbot, window)
+    assert not window.context_bar.isVisible()
+
+
 def test_shift_f10_opens_the_tree_menu(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
     tab = new_part(qtbot, window)
     tree = window.tree

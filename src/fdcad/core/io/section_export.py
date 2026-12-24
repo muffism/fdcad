@@ -17,6 +17,7 @@ from typing import Any
 from OCP.TopoDS import TopoDS_Shape
 
 from fdcad.core.io.export import ExportError
+from fdcad.core.sketch.profiles import BASIS_PLANES
 
 Vec3 = tuple[float, float, float]
 USES = ("cut", "engrave", "ignore")
@@ -25,11 +26,11 @@ LAYERS = {"cut": "CUT", "engrave": "ENGRAVE"}
 #: Stroke colours in SVG files, per use: red cuts and blue engraves, as laser
 #: programs usually map them.
 SVG_COLOURS = {"CUT": "#FF0000", "ENGRAVE": "#0000FF"}
-#: The standard planes and axes: normal and the X direction of the drawing.
+#: The part's own planes, drawn as a sketch on them is (D3097): normal and the X
+#: direction of the drawing.
 VIEWS: dict[str, tuple[Vec3, Vec3]] = {
-    "top": ((0.0, 0.0, 1.0), (1.0, 0.0, 0.0)),
-    "front": ((0.0, -1.0, 0.0), (1.0, 0.0, 0.0)),
-    "right": ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0)),
+    view: (BASIS_PLANES[basis].normal, BASIS_PLANES[basis].x_dir)
+    for view, basis in (("front", "xy"), ("top", "xz"), ("right", "yz"))
 }
 
 
@@ -39,7 +40,7 @@ class SectionJob:
     "outline" (seen along the normal), the body ``uses``, ``kerf`` in mm and ``scale``."""
 
     mode: str = "section"
-    view: str = "top"
+    view: str = "front"
     offset: float = 0.0
     kerf: float = 0.0
     scale: float = 1.0
@@ -50,7 +51,7 @@ class SectionJob:
         if self.mode not in ("section", "outline"):
             raise ExportError("Choose Section or Outline.")
         if self.view not in VIEWS:
-            raise ExportError("Choose the Top, Front or Right plane.")
+            raise ExportError("Choose the Front, Top or Right plane.")
         if not self.scale > 0:
             raise ExportError("The scale must be greater than zero. Enter a larger scale.")
         if any(u not in USES for u in self.uses):

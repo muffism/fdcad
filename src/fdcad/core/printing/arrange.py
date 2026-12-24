@@ -74,7 +74,7 @@ def _flat_directions(shape: TopoDS_Shape) -> list[tuple[Vec3, TopoDS_Face]]:
 def suggest(shape: TopoDS_Shape, profile: PrinterProfile) -> list[Candidate]:
     """The face down orientations, best first: those that fit, then by overhang area,
     then by floating islands (TR409), then by height."""
-    from fdcad.core.printing.islands import find
+    from fdcad.core.printing.islands import floating_islands
     from fdcad.core.printing.orientation import lay_flat_rotation, moved
     from fdcad.core.printing.overhang import triangles_by_face
 
@@ -106,7 +106,7 @@ def suggest(shape: TopoDS_Shape, profile: PrinterProfile) -> list[Candidate]:
         fits = (
             tall <= profile.height + 1e-6 and wide[0] <= bed[0] + 1e-6 and wide[1] <= bed[1] + 1e-6
         )
-        islands = len(find(moved(shape, lay_flat_rotation(face)), cells=80).islands)
+        islands = len(floating_islands(moved(shape, lay_flat_rotation(face))))
         out.append(Candidate(face, down, hanging, tall, fits, islands))
     return sorted(out, key=lambda c: (not c.fits, round(c.overhang, 6), c.islands, c.height))
 

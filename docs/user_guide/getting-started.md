@@ -199,7 +199,7 @@ Every change to the part can be undone, including sketch edits, renames and fix 
 
 1. **Undo** (Ctrl+Z) takes back the last change. While a feature panel is open, it takes back the last value, choice or pick in the panel. The part stays as it is until OK.
 2. **Redo** (Ctrl+Y; on a Mac Command+Shift+Z or Command+Y) makes it again.
-3. **Repeat Last Command** (Enter or Z) runs the last command again while the 3D view has focus.
+3. **Repeat Last Command** (Enter or Z) runs the last command again while the 3D view has focus. In an open sketch it repeats the last sketch tool.
 4. **Delete** (Delete) deletes the selected feature while the feature tree has focus. If its sketch is used by nothing else, FDCAD asks whether to delete the sketch too.
 5. **Escape** cancels a command while the 3D view or the sketch has focus; with the keyboard in the property panel, click Cancel instead.
 
@@ -212,7 +212,7 @@ FDCAD never crashes when a feature fails. The feature is marked instead.
 1. A feature with an error has red text and a red dot. It builds no geometry.
 2. A feature with a warning has a warning colour and dot. It still builds. Features it uses get a smaller dot.
 3. The part name at the top of the tree gets a mark when any feature has a problem. Click it to list every error and warning.
-4. Click a marked feature to see its message beside the row, with Edit Feature and Edit Sketch buttons.
+4. Click a marked feature to see its message beside the row, with Edit Feature and Edit Sketch buttons. A double click opens the feature, as for any other.
 5. The Errors tab lists every problem of the last rebuild, errors first. It highlights the faces and edges involved in red.
 
 Some problems come with fix buttons, for example "Add 0.01 mm" for a zero thickness wall, "Fillet the rest" for edges that cannot be rounded, or "Move the hinge to ..." for a hinge that is off the edge where its two bodies meet. FDCAD never changes your geometry by itself. A fix runs only when you click its button, and you can undo it.

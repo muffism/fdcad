@@ -62,12 +62,13 @@ class NodeView(QGraphicsView):
         if not self.isVisible():
             self._fit_when_shown = True
         scene = self.scene()
-        rect = scene.itemsBoundingRect()
+        assert isinstance(scene, NodeScene)
+        rect = scene.drawn_rect()
         if rect.isEmpty():
             self.resetTransform()
             self.centerOn(0, 0)
             return
-        self.fitInView(rect.adjusted(-40, -40, 40, 40), Qt.AspectRatioMode.KeepAspectRatio)
+        self.fitInView(rect.adjusted(-20, -20, 20, 20), Qt.AspectRatioMode.KeepAspectRatio)
         if self.zoom > 1.0:
             self.zoom_by(1.0 / self.zoom)
 

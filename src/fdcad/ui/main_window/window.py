@@ -1639,6 +1639,8 @@ class MainWindow(QMainWindow):
             from fdcad.ui.main_window.window_details import update_title
 
             update_title(self, tab.session)  # name, unsaved mark, FDCAD (U9.3)
+            if self.tree is not None and self.tree.session is tab.session:
+                self.tree.show_part_name()
             self._update_unit_button()
 
     def _show_panel_help_keys(self) -> None:
@@ -1691,6 +1693,7 @@ class MainWindow(QMainWindow):
         self.measure_tool.tab_changed()
         if self.reference_tool.tab not in (None, tab):
             self.reference_tool.close()
+        self.context_bar.hide()  # its Delete would delete a feature of this part
         if self.tree is not None:
             self.tree.set_session(session)
         if self.variables is not None:
@@ -2905,6 +2908,7 @@ class MainWindow(QMainWindow):
             return
         if was_new and self.tree is not None:
             self.tree.select(fid)  # so the next command starts from it (D2963)
+            self.tree_follow.saved_scroll = None  # clearing a pick must not scroll away from it
         session = tab.session
         recent = [f for f in getattr(session, "recent_edits", []) if f != fid]
         session.recent_edits = [fid, *recent][:RECENT_EDITS]  # type: ignore[attr-defined]
@@ -3136,7 +3140,7 @@ class MainWindow(QMainWindow):
         elif self.reference_tool.panel is not None:  # it began the command again, empty
             self.reference_tool.panel.enter()
         else:
-            self.commands.repeat()
+            self.commands.repeat(in_sketch=self.editing == "sketch")
 
     def _escape(self) -> None:
         """Escape in the 3D view stops a running rebuild or slow preview after a confirm
@@ -4429,9 +4433,13 @@ def change_text(report: RebuildReport, tab: DocumentTab) -> str:
     scale, unit = (1 / 16387.064, "in3") if inch else (1 / 1000.0, "cm3")
     parts = []
     if change.added > 1e-6:
-        parts.append(strings.CHANGE_ADDED.format(v=change.added * scale, unit=unit))
+        parts.append(
+            strings.CHANGE_ADDED.format(v=strings.plain(change.added * scale, 3), unit=unit)
+        )
     if change.removed > 1e-6:
-        parts.append(strings.CHANGE_REMOVED.format(v=change.removed * scale, unit=unit))
+        parts.append(
+            strings.CHANGE_REMOVED.format(v=strings.plain(change.removed * scale, 3), unit=unit)
+        )
     volume = bool(parts)
     if change.faces:
         line = strings.CHANGE_FACES_MORE if change.faces > 0 else strings.CHANGE_FACES_LESS

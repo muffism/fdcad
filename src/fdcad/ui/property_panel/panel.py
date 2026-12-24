@@ -56,7 +56,7 @@ from fdcad.core.units import ExpressionError, Kind, UnitSystem, evaluate
 from fdcad.ui import strings
 from fdcad.ui.commands.document import AddFeature
 from fdcad.ui.icons import icon, icon_path
-from fdcad.ui.layout_items import take_widgets
+from fdcad.ui.layout_items import take_widgets, widgets_in
 from fdcad.ui.property_panel.columns import with_label
 from fdcad.ui.property_panel.end_group import EndControls, ThinControls
 from fdcad.ui.property_panel.groups import Group, tool_button, with_icon
@@ -627,9 +627,8 @@ class PropertyPanel(QWidget):
 
     def _tab_bar(self) -> QTabBar | None:
         """The row of tabs above the groups, on panels that have one."""
-        item = self.tab_bar_layout.itemAt(self.tab_bar_layout.count() - 1)
-        bar = item.widget() if item is not None else None
-        return bar if isinstance(bar, QTabBar) else None
+        bars = [w for w in widgets_in(self.tab_bar_layout) if isinstance(w, QTabBar)]
+        return bars[-1] if bars else None
 
     def filled_so_far(self, start: Feature) -> Feature:
         """A copy of ``start`` with what a feature that is not complete has already."""
@@ -1077,8 +1076,14 @@ class PropertyPanel(QWidget):
             geometry = replace(geometry, error=None)
         error = getattr(geometry, "error", None)
         empty = getattr(geometry, "shape", None) is None and getattr(geometry, "has_preview", True)
-        self.set_incomplete(not waits and (bool(error) or empty))
-        if self.form is not None:
+        # What the rebuild said about an OK stands until a value changes, also when the
+        # preview cannot see the failure or the tool has no preview (D2876).
+        stands = self._not_applied and not error
+        self.set_incomplete(not waits and (bool(error) or empty or stands))
+        if stands:
+            if self.form is not None:
+                self.form.mark_lost_picks(geometry)
+        elif self.form is not None:
             self.form.preview_checked(geometry)
         else:
             self._show_failure(error, list(getattr(geometry, "fixes", None) or []))

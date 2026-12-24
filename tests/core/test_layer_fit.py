@@ -7,7 +7,11 @@ from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
 from OCP.gp import gp_Pnt
 
+from fdcad.core.io import fdef
+from fdcad.core.io.export import MeshSettings, triangles
 from fdcad.core.printing.layer_fit import check, describe
+from fdcad.core.rebuild.engine import RebuildEngine
+from fdcad.samples.make import SAMPLE_DIR
 
 
 def test_heights_off_the_layer_grid_are_listed() -> None:
@@ -52,3 +56,11 @@ def test_a_thin_wall_in_a_body_that_sits_on_another() -> None:
     builder.Add(part, upper)
     walls = sorted(m.size for m in check(part, 0.2, 0.4) if m.kind == "wall")
     assert walls == [pytest.approx(1.0)]
+
+
+def test_a_part_with_round_edges_is_measured_from_its_true_bottom() -> None:
+    """The floor of a 2 mm shell was listed as 2.042 mm and its rim as 40.04 mm."""
+    body = RebuildEngine().rebuild(fdef.load(SAMPLE_DIR / "enclosure.fdprt")).body
+    assert body is not None
+    triangles(body.shape, MeshSettings(0.05, 0.5))  # as after the part was drawn
+    assert check(body.shape, 0.2, 0.4) == []

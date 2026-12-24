@@ -335,6 +335,15 @@ class FeatureTree(QTreeWidget):
                 self._wanted = None
                 break
 
+    def show_part_name(self) -> None:
+        """Put the part's name in the first row again, after a save under another name."""
+        part = self.topLevelItem(0)
+        if part is None or self.session is None or part.data(0, FID_ROLE) != PART_MARK:
+            return
+        was, self._filling = self._filling, True  # not a name typed by the user
+        part.setText(0, self.session.title.rstrip("*"))
+        self._filling = was
+
     def all_items(self) -> list[QTreeWidgetItem]:
         """Every row, nested ones included, top to bottom."""
         out: list[QTreeWidgetItem] = []
@@ -521,7 +530,8 @@ class FeatureTree(QTreeWidget):
     def refresh(self, *_args: object) -> None:
         """Rebuild the rows from the document and the last rebuild report."""
         self._filling = True
-        selected = getattr(self, "_wanted", None) or self.selected_id()
+        added = getattr(self, "_wanted", None)
+        selected = added or self.selected_id()
         current = self.currentItem()
         on_bar = current is not None and current.data(0, FID_ROLE) == ROLLBACK_MARK
         keep_bar = self._bar_wanted or (on_bar and selected is None)
@@ -529,6 +539,7 @@ class FeatureTree(QTreeWidget):
         session = self.session
         same_part = session is not None and self._rows_of is session
         opened = open_rows(self) if same_part else set()
+        top_row = self.verticalScrollBar().value() if same_part else 0
         body_row = self.selected_body() if same_part and selected is None else None
         bodies_before = self._body_rows
         self._rows_of, self._body_rows = session, 0
@@ -768,6 +779,13 @@ class FeatureTree(QTreeWidget):
         reopen(self, opened)
         if body_row is not None and count == bodies_before:  # else the numbers moved
             self._select_body(body_row)
+        # The tree stays where the user scrolled it, and shows a feature just added.
+        if top_row:
+            self.doItemsLayout()  # else the bar has no range yet
+            self.verticalScrollBar().setValue(top_row)
+        new_row = self.item_for(added) if added is not None else None
+        if new_row is not None:
+            self.scrollToItem(new_row)
         self._filling = False
         self.refreshed.emit()
 

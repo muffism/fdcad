@@ -382,7 +382,7 @@ LABELS = {
     "mode": "Type",
     "faces": "Faces",
     "distance": "Distance",
-    "reverse": "Reverse",
+    "reverse": "Reverse direction",
     "copy": "Copy",
     "translate_by": "Move by",
     "dx": "Delta X",
@@ -1135,6 +1135,58 @@ NEEDS_BODY = "{tool} needs a body. Add a boss first."
 NEEDS_BODIES = "{tool} needs two or more bodies. Add another body first."
 FIX_DROPPED = "Removed {count} picks that failed. Rebuilding."
 FIX_SKIPPED = "Skipped {count} copies that failed. Rebuilding."
+
+#: Words of one tool only, where the shared words above mean something else: label, tooltip.
+FIELD_WORDS = {
+    "fill_pattern": {
+        "face": ("Face", "Face: the flat or cylinder face to fill."),
+        "depth": ("Depth", "Depth: how deep the cut shapes go in."),
+    },
+    "corner_ears": {"face": ("Face", "Face: the flat face that lies on the print bed.")},
+    "base_pad": {"face": ("Face", "Face: the flat face that lies on the print bed.")},
+    "interlock": {"face": ("Face", "Face: a flat face of one body that lies on another body.")},
+    "crush_ribs": {"face": ("Round face", "Round face: click a round hole or a pin.")},
+    "twist_lock": {
+        "face": ("Round face", "Round face: click the outside of the inner part, the plug.")
+    },
+    "primitive": {"diameter": ("Diameter", "Diameter: how wide the round shape is.")},
+    "delete_body": {
+        "option": ("Option", "Option: delete the picked bodies, or keep them and delete the rest.")
+    },
+    "move_copy_body": {
+        "mode": (
+            "Type",
+            "Type: slide the bodies, turn them, move them from one frame to another, or place "
+            "them with relations.",
+        ),
+        "distance": ("Distance", "Distance: how far the bodies move along the edge."),
+        "from": ("From", "From: the vertex the move starts at."),
+        "to": ("To", "To: the vertex to move to."),
+    },
+    "offset_body": {
+        "distance": ("Distance", "Distance: how far every face moves out, or in with Shrink.")
+    },
+    "scale": {"factor": ("Factor", "Factor: 2 doubles every size, 0.5 halves it.")},
+    "mould_cavity": {
+        "factor": ("Factor", "Factor: the cavity size compared to the part, for shrinkage.")
+    },
+    "inlay": {"depth": ("Depth", "Depth: how deep the inlay goes into the face.")},
+    "joint_helper": {
+        "depth": ("Depth", "Depth: how far the joint goes into the first body."),
+    },
+    "cable_tie": {
+        "clearance": ("Clearance", "Clearance: extra room round the tie so it slides through.")
+    },
+    "half_lap": {
+        "clearance": ("Clearance", "Clearance: room left between the halves so they fit.")
+    },
+    "finger_joint": {
+        "clearance": ("Clearance", "Clearance: room left beside the fingers so they fit.")
+    },
+    "hinge": {
+        "clearance": ("Clearance", "Clearance: room between the moving parts so the hinge turns.")
+    },
+}
 
 HELPER_TIPS = {
     "coplanar": "All coplanar faces",

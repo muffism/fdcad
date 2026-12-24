@@ -25,6 +25,7 @@ from fdcad.ui.property_panel.forms.spec_form import (
     Values,
     number_text,
 )
+from fdcad.ui.strings import plain
 
 T = text.FASTEN_TIPS
 
@@ -566,8 +567,8 @@ class VentForm(SpecForm):
             unit = "in²" if units is UnitSystem.IN else "mm²"
             self.area.setText(
                 text.VENT_AREA.format(
-                    total=f"{total / factor:.4g} {unit}",
-                    open=f"{open_area / factor:.4g} {unit}",
+                    total=f"{plain(total / factor)} {unit}",
+                    open=f"{plain(open_area / factor)} {unit}",
                     percent=f"{100 * open_area / total:.1f}",
                 )
             )

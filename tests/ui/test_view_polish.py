@@ -272,6 +272,11 @@ def test_value_text_has_a_margin() -> None:
     assert look.VALUE_TEXT_HEIGHT == 14.0
 
 
+def test_a_diameter_in_the_view_is_not_an_empty_box() -> None:
+    """The kernel has no fallback font, and the window font has no diameter sign."""
+    assert look.value_text("\u23008.00") == " \u00d88.00 "
+
+
 def test_the_preview_is_more_see_through_now_its_colour_is_true() -> None:
     from fdcad.ui.viewport.preview import PREVIEW_TRANSPARENCY
 
@@ -463,3 +468,25 @@ def test_pixels_of_a_real_view() -> None:
     assert max(abs(a - b) for a, b in zip(top, side, strict=True)) <= 45, seen
     for face in (top, side):
         assert face[0] > face[2] + 40, seen  # burnt orange: far more red than blue
+
+
+@ALL
+def test_a_coloured_face_keeps_the_edge_colour(pal: theme.Palette) -> None:
+    """An imported STEP body, or a face with an appearance, showed no edges: the kernel
+    draws the edges of a coloured face in the colour of the face."""
+    from OCP.AIS import AIS_ColoredShape
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    from OCP.TopAbs import TopAbs_FACE
+    from OCP.TopExp import TopExp_Explorer
+
+    shape = BRepPrimAPI_MakeBox(1, 1, 1).Shape()
+    face = TopExp_Explorer(shape, TopAbs_FACE).Current()
+    part = AIS_ColoredShape(shape)
+    look.style_part(part.Attributes(), pal, 2.0)
+    part.SetCustomColor(face, look.colour(pal.face))
+    look.style_coloured(part, pal, 2.0)
+    drawer = part.CustomAspects(face)
+    boundary = drawer.FaceBoundaryAspect().Aspect()
+    assert _same(boundary.Color(), pal.edge)
+    assert boundary.Width() == pytest.approx(look.edge_width(2.0))
+    assert _same(drawer.WireAspect().Aspect().Color(), look.bare_line_colour(pal))

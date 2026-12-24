@@ -11,7 +11,18 @@ from __future__ import annotations
 from dataclasses import replace
 
 from fdcad.ui import strings_phase3 as text
-from fdcad.ui.body_tools.forms import Field, Form, FormGroup, _angle, _count, _flag, _is, _length
+from fdcad.ui.body_tools.forms import (
+    Field,
+    Form,
+    FormGroup,
+    _angle,
+    _count,
+    _flag,
+    _is,
+    _length,
+    own_words,
+    with_words,
+)
 
 DEFORM_TYPES = ("bend", "twist", "taper", "stretch", "flow")
 #: Local deform modes without a triad (TR67, D2412).
@@ -82,6 +93,21 @@ TIPS = {
     "tool_y": "Tool size along: the half length of an ellipsoid or rectangle.",
     "reach": "Reach into the body: how deep below the face the dent fades out. Empty: three "
     "times the depth.",
+    "distance": "Distance: how much longer the region between the planes gets.",
+    "depth": "Depth: how far the tool presses in.",
+    "direction": "Direction: click a straight edge, flat face or plane. Empty: square to the "
+    "face at the point.",
+    "point": "Point: click a vertex, or a round edge for its centre.",
+}
+#: Tips of one tool only.
+TYPE_TIPS = {
+    "deform_point": {
+        "distance": "Distance: how far the point moves.",
+        "radius": "Radius: how far round the point the body follows.",
+    },
+    "deform_curve": {
+        "radius": "Radius: how far from the initial curve the body follows.",
+    },
 }
 CHOICES = {
     "x": "X",
@@ -252,6 +278,12 @@ DEFORM_FORMS: dict[str, Form] = {
             "reach": ("3", 3.0),
         },
     ),
+}
+
+# Other tools use the same field names for other things, so these tools keep their words.
+DEFORM_FORMS = {
+    ftype: with_words(form, own_words(LABELS, {**TIPS, **TYPE_TIPS.get(ftype, {})}))
+    for ftype, form in DEFORM_FORMS.items()
 }
 
 from fdcad.ui import strings as _strings  # noqa: E402

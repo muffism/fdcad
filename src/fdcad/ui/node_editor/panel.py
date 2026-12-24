@@ -17,6 +17,7 @@ from PySide6.QtCore import QMimeData, QObject, QPointF, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
     QLabel,
+    QLineEdit,
     QScrollArea,
     QSplitter,
     QToolBar,
@@ -229,7 +230,7 @@ class NodeEditorPanel(QWidget):
             return {}
 
     def add_node(self, type_name: str, pos: QPointF | None = None) -> str | None:
-        """Add a node of ``type_name`` at ``pos`` (the view centre when None)."""
+        """Add a node of ``type_name`` at ``pos`` (a free spot in view when None)."""
         ntype = NODE_TYPES.get(type_name)
         if ntype is None or self.session is None:
             return None
@@ -238,7 +239,8 @@ class NodeEditorPanel(QWidget):
             self._say(strings.TOO_MANY_NODES.format(limit=MAX_NODES))
             return None
         if pos is None:
-            pos = self.view.mapToScene(self.view.viewport().rect().center())
+            seen = self.view.mapToScene(self.view.viewport().rect()).boundingRect()
+            pos = self.scene.free_spot(type_name, seen)
         made: list[str] = []
 
         def change(g: Graph) -> None:
@@ -284,8 +286,13 @@ class NodeEditorPanel(QWidget):
         self.session.undo.push(AddFeature(self.session, feature))
 
     def add_comment(self) -> str | None:
-        """Add a comment note."""
-        return self.add_node("comment")
+        """Add a comment note, ready to type its text over the one it starts with."""
+        made = self.add_node("comment")
+        text = self.form.fields.get("text")
+        if made is not None and isinstance(text, QLineEdit):
+            text.setFocus(Qt.FocusReason.OtherFocusReason)
+            text.selectAll()
+        return made
 
     def delete_selected(self) -> None:
         """Delete the selected nodes and wires."""
@@ -562,8 +569,9 @@ class NodeEditorPanel(QWidget):
         res = self.result.nodes.get(nid) if self.result is not None and nid is not None else None
         wired = sorted(w.input for w in graph.wires_into(nid)) if graph is not None and nid else []
         params = json.dumps(node_to_json(node), sort_keys=True, default=str) if node else ""
-        state = (res.error, res.warning, res.needs_confirmation) if res is not None else None
-        return (id(self.session), nid, params, tuple(wired), state)
+        note = (res.error, res.warning, res.needs_confirmation) if res is not None else None
+        # A result with nothing to say shows the same form as no result yet.
+        return (id(self.session), nid, params, tuple(wired), note if note and any(note) else None)
 
     def _fill_form(self) -> None:
         """Show the selected node's settings. Widgets are kept while the user edits them."""
@@ -576,12 +584,21 @@ class NodeEditorPanel(QWidget):
             return
         if signature == self._form_sig:
             return
+        only_note = self._form_sig is not None and signature[:-1] == self._form_sig[:-1]
         self._form_sig = signature
         ids = self.scene.selected_ids()
         nid = ids[0] if len(ids) == 1 else None
         res = self.result.nodes.get(nid) if self.result is not None and nid is not None else None
+        if only_note:  # keep the fields: the user may be typing in one
+            self.form.show_note(res)
+            self._fit_side()
+            return
         doc = self.session.document if self.session is not None else None
+        typed_in = self.form.focused()
+        same = self.form.node is not None and self.form.node.id == nid
         self.form.show_node(self.graph, nid, doc, self.variables(), res)
+        if same and typed_in in self.form.fields:  # an undo keeps the cursor where it was
+            self.form.fields[typed_in].setFocus(Qt.FocusReason.OtherFocusReason)
         self._fit_side()
         # New fields take their style sizes once shown, so fit again after that.
         QTimer.singleShot(0, self._fit_side)
