@@ -19,6 +19,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - A polygon drawn with its sides touching the circle, such as a hexagon sized across the flats, stays regular when its size changes. It could get wide and narrow corners in turn, while the sketch said Fully defined. A saved sketch with such an uneven polygon gets a warning: right click a side, choose Edit Polygon and click OK.
 - In the equations manager, Esc and the window's close button ask before new or changed rows are lost. One Esc too many dropped every row without a word. Cancel still closes at once.
 - After a reference plane is dropped or finished while a feature is open, Esc and Enter work for that feature again. The keys went to the part tabs. Very small numbers in a sketch curve's Parameters, such as 5.68e-26mm, show as 0mm.
+- A long name in a pick list, such as Edge of Nut and Nut Hole, ends in dots and shows in full in its tooltip. A scroll bar covered half of the row.
 
 ## [1.0.0] - 2026-12-23
 
