@@ -8,7 +8,7 @@ from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.sketch.freeform import default_handles
-from fdcad.core.sketch.model import Line, Spline
+from fdcad.core.sketch.model import Line, Point, Spline
 from fdcad.core.sketch.spline_edit import relax
 from fdcad.ui.main_window.context_menu import keys
 from fdcad.ui.main_window.window import MainWindow
@@ -49,6 +49,10 @@ def test_a_refused_short_line_says_why(qtbot: QtBot) -> None:
     assert LINE_TOO_SHORT not in said
     click(canvas.tolerance * 0.8)
     assert said[-1] == LINE_TOO_SHORT
+    canvas.rest_on_point(
+        next(e.id for e in canvas.edit.sketch.entities.values() if isinstance(e, Point))
+    )
+    assert said[-1] == LINE_TOO_SHORT  # the guide note does not hide the reason
     click(canvas.tolerance * 5)
     assert said[-1] != LINE_TOO_SHORT and len(list(canvas.edit.sketch.curves())) == 1
 

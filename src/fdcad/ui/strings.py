@@ -1068,6 +1068,10 @@ DIMENSION_TYPES = {
 }
 DIMENSION_RESET_LABEL = "Place Text Automatically"
 DIMENSION_RESET_LABEL_TIP = "Put the dimension text back where FDCAD places it."
+DIMENSION_ONE_POINT = (
+    "One point has no size of its own. Click a second item, or zoom in and click "
+    "the middle of the line."
+)
 DIMENSION_NOT_POSSIBLE = "These items cannot be dimensioned together. Pick other items."
 DIMENSION_POSITIVE = "A size must be greater than zero. Type a positive value."
 DIMENSION_ANGLE_RANGE = (

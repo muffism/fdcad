@@ -75,6 +75,7 @@ from fdcad.ui.sketch_tools.edit import (
     preview_dimension,
     shift_sides,
     smart_dimension,
+    kinds_of,
     sticky_diameter,
 )
 from fdcad.ui.sketch_tools.geometry import (
@@ -89,7 +90,6 @@ from fdcad.ui.sketch_tools.inference import Snap, find_snap
 from fdcad.ui.sketch_tools.model_snap import ModelSnapIndex
 from fdcad.ui.sketch_tools.options import OverDefine, SketchOptions
 from fdcad.ui.sketch_tools.over_define import OverDefinePrompt
-from fdcad.ui.sketch_tools.tool_text import LINE_TOO_SHORT
 from fdcad.ui.sketch_tools.tools import Preview, Tool, make_tool
 from fdcad.ui.sketch_tools.typed_values import CanvasValues
 from fdcad.ui.sketch_tools.value_box import ValueBox
@@ -1027,7 +1027,7 @@ class SketchCanvas(QWidget):
             if getattr(self.tool, "refused", False) and self.tool.clicks:
                 off = self.to_sketch(pos)  # where the click was, before it snapped to the start
                 if dist(off, self.tool.clicks[0].xy) > self.tolerance / 2:  # no double click
-                    self.status_message.emit(LINE_TOO_SHORT)
+                    self.status_message.emit(tool_text.LINE_TOO_SHORT)
             self.tool_values_changed.emit()  # the panel's prompt names the next click
             if self.tool.finished:
                 self._end_finished_tool()
@@ -1529,7 +1529,10 @@ class SketchCanvas(QWidget):
         dtype = locked_type(dtype, self.dim_lock)  # TR111 item 1 (D1707)
         self.dim_lock = None
         if dtype is None:
-            self.status_message.emit(strings.DIMENSION_NOT_POSSIBLE)
+            alone = kinds_of(self.edit.sketch, self.dim_picks) == ["point"]
+            self.status_message.emit(
+                strings.DIMENSION_ONE_POINT if alone else strings.DIMENSION_NOT_POSSIBLE
+            )
             self._drop_copies()
             self.dim_picks = []
             self.update()
@@ -3029,7 +3032,8 @@ class SketchCanvas(QWidget):
     def rest_on_point(self, pid: str) -> str:
         """Use sketch point ``pid`` for a guide (TR232, D1714)."""
         done = self.guides.rest_on(self.edit.sketch.xy(pid))
-        if done == "started":
+        if done == "started" and not getattr(self.tool, "refused", False):
+            # A refused click stays explained: the cursor still rests on the start.
             self.status_message.emit(strings.GUIDE_STARTED)
         elif done == "made":
             self.status_message.emit(strings.GUIDE_MADE)
