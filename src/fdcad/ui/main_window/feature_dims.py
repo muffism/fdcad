@@ -101,7 +101,8 @@ def _sketch_dims(session: DocumentSession, sid: str, offset: Vec3) -> list[Model
         v = sum(p[1] for p in pts) / len(pts)
         p = plane.to_3d(u, v)
         kind = Kind.ANGLE if dim.type == "angle" else Kind.LENGTH
-        # The letter, not the sign the sketch uses: the font of the 3D view has no sign.
+        # The kernel draws this text in one font and takes no letter from another. Few
+        # fonts have the true diameter sign, and it showed as an empty box (D3046).
         prefix = {"diameter": "\u00d8", "radius": "R"}.get(dim.type, "")
         dims.append(
             ModelDimension(

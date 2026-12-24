@@ -43,6 +43,7 @@ EXPORTING = "Exporting {name}"
 OPENING = "Opening {name}"
 CANCEL = "Cancel"
 CANCEL_TIP = "Stop this task"
+STOPPING = "Stopping. What is built so far is kept."
 
 # Empty places (U8.3) -----------------------------------------------------------------------
 NO_RECENT = "No recent files"

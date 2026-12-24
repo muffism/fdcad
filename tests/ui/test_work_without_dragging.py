@@ -92,8 +92,47 @@ def test_move_up_and_down_in_the_tree(qtbot: QtBot) -> None:
     ids = [f.id for f in session.document.features]
     assert tree.step_feature(other, -1)
     moved = [f.id for f in session.document.features]
-    assert moved.index(other) == ids.index(other) - 1
+    # Above the extrude and the sketch inside its row, not between the two (D3051).
+    assert moved.index(other) == ids.index(sk) == ids.index(other) - 2
     assert tree.step_feature(other, 1)
     assert [f.id for f in session.document.features] == ids
     assert not tree.step_feature(other, 1)  # already last
     assert not tree.step_feature(sk, -10)
+
+
+def test_a_feature_moves_up_with_the_sketch_inside_its_row(qtbot: QtBot) -> None:
+    """D3051: every move up of a feature made from a sketch was refused, because "it uses"
+    the sketch that the tree shows inside it. Down, it first moved with nothing to see."""
+    from fdcad.core.io import fdef
+    from fdcad.samples.make import SAMPLE_DIR
+    from fdcad.ui.tree.feature_tree import FeatureTree
+    from tests.ui.test_property_panel import _session
+
+    doc = fdef.loads((SAMPLE_DIR / "bracket.fdprt").read_text(encoding="utf-8"))
+    session = _session(qtbot, doc)
+    tree = FeatureTree()
+    qtbot.addWidget(tree)
+    tree.set_session(session)
+    fid = {f.name: f.id for f in doc.features}
+
+    def names() -> list[str]:
+        return [f.name for f in doc.features[5:]]
+
+    start = names()
+    assert start[0] == "Bracket"
+    base, leg = fid["Base Holes"], fid["Leg Holes"]
+    row = tree.item_for(base)
+    assert tree.drop_problem(leg, row, above=True) is None
+    assert tree.step_feature(leg, -1)
+    swapped = ["Bracket", "Leg Holes Sketch", "Leg Holes", "Base Holes Sketch", "Base Holes"]
+    assert names() == swapped
+    assert session.undo.count() == 1 and session.undo.undoText() == "Move Leg Holes"
+    # The bracket is what both sketches lie on: they stay below it, and it says so.
+    assert not tree.step_feature(leg, -1)
+    assert "Leg Holes Sketch uses Bracket, so it must stay below it." in tree.message
+    session.undo.undo()
+    assert names() == start
+    assert tree.step_feature(base, 1)  # one step passes the whole row below
+    assert names().index("Base Holes") > names().index("Leg Holes")
+    session.undo.undo()
+    assert names() == start

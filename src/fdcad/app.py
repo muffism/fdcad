@@ -128,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     settings.apply_number_style()  # TR350 (D949)
     apply_theme(app, settings.theme)
     file_filter = _FileOpenFilter(None)
-    if sys.platform == "darwin":  # nobody else sends them, and it sees every event
+    if sys.platform == "darwin":  # no other system sends these events (D3002, D3044)
         app.installEventFilter(file_filter)
 
     window = MainWindow(settings)

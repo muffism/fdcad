@@ -210,6 +210,9 @@ class RegionPicker(QObject):
         """Follow a property panel. ``view_for`` returns the current 3D view, or None."""
         self.panel, self.view_for = panel, view_for
         panel.started.connect(self._started)
+        refilled = getattr(panel, "refilled", None)
+        if refilled is not None:
+            refilled.connect(self._started)  # it has a new regions box (D3040)
         panel.values_changed.connect(lambda _feature: self.update())
         panel.finished.connect(self._finished)
 

@@ -131,8 +131,6 @@ class LinkedCopy(FeatureType):
 def deferred_order(features: list[Feature]) -> list[Feature]:
     """``features`` with every linked copy, and every later feature that uses one's faces
     or another deferred feature, moved after the rest (each group keeps its order)."""
-    from fdcad.core.io.fdef import feature_to_json_data
-
     if not any(linked(f) for f in features):
         return features
     deferred: list[Feature] = []
@@ -143,7 +141,9 @@ def deferred_order(features: list[Feature]) -> list[Feature]:
             deferred.append(feature)
             held.add(feature.id)
             continue
-        text = str(feature_to_json_data(feature).get("refs", {}))
+        # The plain references hold the same ids as their saved form, which took ten times
+        # as long to make, up to seven times over as one panel opened (D3044).
+        text = str(feature.refs) if held else ""
         if any(f"'{fid}/" in text or f"'{fid}'" in text for fid in held):
             deferred.append(feature)
             held.add(feature.id)

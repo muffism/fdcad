@@ -48,7 +48,8 @@ def _hole_wall(tab: DocumentTab):  # type: ignore[no-untyped-def]
 def test_commands_and_tab(window: MainWindow) -> None:  # noqa: F811
     for cid in flow.COMMAND_TYPES:
         assert cid in BY_ID and cid in window.commands.actions
-        assert BY_ID[cid].keys == ()  # bindable, no default key
+        # Bindable, no default key; only Move Face has one in SHORTCUTS.md (D13, D3045).
+        assert BY_ID[cid].keys == (("Shift+M",) if cid == "feature.move_face" else ())
     tabs = window.command_tabs
     features = tabs.widget(tabs.index_of("features")).buttons()
     shown = {a.text() for b in features for a in b.group_actions}

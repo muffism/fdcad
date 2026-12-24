@@ -115,6 +115,7 @@ class ReferenceTool(QObject):
         self._serial = 0
         self._jobs: list[PreviewJob] = []
         self._last_pick: Any = None
+        self._planes_offered = False
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(PREVIEW_DELAY_MS)
@@ -189,8 +190,59 @@ class ReferenceTool(QObject):
         viewport = tab.viewport
         if hasattr(viewport, "selection_changed"):
             viewport.selection_changed.connect(self._picked)
+        self._offer_planes(tab, panel)
+        panel.put_back_done.connect(self._pick_again)
         self.window.show_side_panel(panel)
+        self.window.undo_group.addStack(panel.steps)
+        self.window._undo_for_editing()
         self._timer.start()
+
+    def _pick_again(self) -> None:
+        """Undo took a pick back: the same item can be clicked again (D3052)."""
+        self._last_pick = None
+        clear = getattr(self.tab.viewport, "clear_selection", None) if self.tab else None
+        if clear is not None:
+            clear()
+
+    def _offer_planes(self, tab: DocumentTab, panel: ReferencePanel) -> None:
+        """In a part with no body, draw the planes and let them be clicked, as when a sketch
+        asks for one: there is nothing else to click there (D3041). In a part with a body
+        a plane never takes the click from the face behind it (D114)."""
+        from fdcad.ui.main_window.plane_pick import picker_faces, plane_names
+
+        show = getattr(tab.viewport, "show_planes", None)
+        report = tab.session.report
+        if show is None or (report is not None and report.body is not None):
+            return
+        usable = {f.id for f in panel.choices} - {panel.feature.id}
+        faces = {fid: face for fid, face in picker_faces(tab).items() if fid in usable}
+        if faces:
+            show(faces, plane_names(tab))
+            tab.viewport.plane_picked.connect(self._plane_picked)
+            panel.changed.connect(lambda _f: self._mark_planes())
+            self._mark_planes()
+            self._planes_offered = True
+
+    def _plane_picked(self, fid: str) -> None:
+        """A plane clicked in the view fills the active box."""
+        if self.panel is not None:
+            self.panel.take_pick({"feature": fid})
+
+    def _mark_planes(self) -> None:
+        """The picked planes have the selection colour."""
+        if self.panel is not None and self.tab is not None:
+            picked = {str(p.get("feature")) for p in self.panel.picks if p is not None}
+            self.tab.viewport.set_selected_planes(picked)
+
+    def _drop_planes(self, tab: DocumentTab) -> None:
+        if not self._planes_offered:
+            return
+        self._planes_offered = False
+        with contextlib.suppress(RuntimeError, TypeError):
+            tab.viewport.plane_picked.disconnect(self._plane_picked)
+        tab.viewport.hide_planes()
+        if tab is self.window.current:
+            self.window._plane_selection()  # the mark of the tree's selection comes back
 
     def _picked(self, shapes: list[Any]) -> None:
         """A face, edge or vertex clicked in the 3D view fills the active box."""
@@ -291,7 +343,11 @@ class ReferenceTool(QObject):
         if tab is not None and hasattr(tab.viewport, "selection_changed"):
             with contextlib.suppress(RuntimeError, TypeError):
                 tab.viewport.selection_changed.disconnect(self._picked)
+        if tab is not None:
+            self._drop_planes(tab)
         self._show(None)
         self.window.hide_side_panel()
+        self.window.undo_group.removeStack(self.panel.steps)
         self.panel.deleteLater()
         self.panel, self.tab = None, None
+        self.window._undo_for_editing()

@@ -282,3 +282,17 @@ def test_hiding_a_body_keeps_its_folder_open_and_its_row_selected(
     # Another part, with the same feature ids, starts with its rows closed.
     _open(qtbot, window)
     assert not folder().isExpanded()
+
+
+def test_undo_takes_the_hidden_body_message_away(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """D3050: the status bar went on saying that a shown body is hidden."""
+    tab = _open(qtbot, window)
+    tab.selection = [_face_of(tab, 1)]
+    assert window.hide_or_show()
+    assert "Body 2 is hidden" in window.status.text()
+    window.commands.actions["edit.undo"].trigger()
+    assert hidden_names(tab.session.document) == set()
+    assert "hidden" not in window.status.text()

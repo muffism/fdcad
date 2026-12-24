@@ -134,6 +134,19 @@ def test_progress_waits_300_ms_and_offers_cancel(qtbot: QtBot) -> None:
     assert not host.progress.isVisible() and not fb.cancel_button.isVisible()
 
 
+def test_cancel_says_that_it_is_stopping(qtbot: QtBot) -> None:
+    """D3049: the status kept naming the step for up to a minute, as if Cancel did nothing."""
+    host = _StatusHost()
+    qtbot.addWidget(host)
+    host.show()
+    fb = feedback.StatusFeedback(host)  # type: ignore[arg-type]
+    fb.begin("rebuild", lambda: None)
+    host.status.setText("Rebuilding Delete Face 1 (318 of 319)")
+    fb.cancel()
+    assert host.status.text() == text.STOPPING
+    fb.end("rebuild")
+
+
 def test_quick_work_shows_no_progress(qtbot: QtBot) -> None:
     host = _StatusHost()
     qtbot.addWidget(host)

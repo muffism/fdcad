@@ -458,6 +458,12 @@ class FeatureType:
         """Drag arrows shown on the live preview. None by default."""
         return []
 
+    def expected_seconds(self, feature: Feature, body: NamedShape) -> float:
+        """How long the build will take on ``body``, when that can be told before it runs
+        and may be long; 0 when not known. A long one is built outside the window's own
+        process and gets no live preview (D3049)."""
+        return 0.0
+
     def preview_info(self, feature: Feature, ctx: BuildContext) -> dict[str, float]:
         """Values the panel shows while the preview is open (vent areas, P4.4). None by default."""
         return {}

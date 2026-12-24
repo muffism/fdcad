@@ -117,3 +117,11 @@ def test_a_renamed_value_follows_into_node_editor_formulas(qtbot: QtBot) -> None
     assert doc.graphs[0].nodes[0].params["value"].expr == '="span@Bracket" * 2'
     session.undo.undo()
     assert doc.graphs[0].nodes[0].params["value"].expr == '="width@Bracket" * 2'
+
+
+def test_values_in_the_view_use_letters_that_every_font_has(qtbot: QtBot) -> None:
+    """The kernel takes all letters from one font. The window's font has no true diameter
+    sign, so each hole showed an empty box before its size (D3046)."""
+    texts = [d.text for d in all_dimensions(_bracket(qtbot))]
+    assert any(t.startswith("\u00d8") for t in texts)
+    assert all(t.isprintable() and t.encode("latin-1") for t in texts)

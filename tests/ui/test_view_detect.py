@@ -194,6 +194,66 @@ def test_pick_through_a_see_through_body_takes_the_face_behind(view: Any) -> Non
     assert picked is not None and picked.IsSame(_top_face(far))
 
 
+# A pane of Split View picks as the main view does (D3042) ------------------------------
+
+
+@pytest.fixture
+def pane(view: Any) -> Iterator[Any]:
+    from PySide6.QtWidgets import QWidget
+
+    from fdcad.ui.viewport.view_pane import ViewPane
+
+    host = QWidget()
+    made = ViewPane(view, host)
+    made._view = view._viewer.CreateView()
+    yield made
+    made.close_view()
+    host.deleteLater()
+
+
+def _click(pane: Any, *keys: Qt.KeyboardModifier) -> None:
+    from PySide6.QtCore import QPoint
+    from PySide6.QtTest import QTest
+
+    mods = Qt.KeyboardModifier.NoModifier
+    for key in keys:
+        mods |= key
+    QTest.mouseClick(pane, Qt.MouseButton.LeftButton, mods, QPoint(10, 10))
+
+
+def test_alt_click_in_a_pane_takes_the_face_behind(view: Any, pane: Any) -> None:
+    box = _box()
+    _show(view, box)
+    _aim(view, (5.0, 5.0, 10.0), (0.0, 0.0, -1.0))
+    _click(pane)
+    assert [s.IsSame(_top_face(box)) for s in view.selected()] == [True]
+    _click(pane, Qt.KeyboardModifier.AltModifier)
+    assert [s.ShapeType() for s in view.selected()] == [TopAbs_FACE]
+    assert not view.selected()[0].IsSame(_top_face(box))
+
+
+def test_shift_click_in_a_pane_adds_to_the_selection(view: Any, pane: Any) -> None:
+    _show(view, _box())
+    _aim(view, (5.0, 5.0, 10.0), (0.0, 0.0, -1.0))
+    _click(pane)
+    _aim(view, (10.0, 5.0, 5.0), (-1.0, 0.0, 0.0))
+    _click(pane, Qt.KeyboardModifier.ShiftModifier)
+    assert len(view.selected()) == 2
+
+
+def test_a_plane_offered_for_a_sketch_is_picked_in_a_pane(view: Any, pane: Any) -> None:
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace
+    from OCP.gp import gp_Pln
+
+    plane = gp_Pln(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1))
+    view.show_planes({"f2": BRepBuilderAPI_MakeFace(plane, -50, 50, -50, 50).Face()})
+    _aim(view, (5.0, 5.0, 0.0), (0.0, 0.0, -1.0))
+    picked: list[str] = []
+    view.plane_picked.connect(picked.append)
+    _click(pane)
+    assert picked == ["f2"]
+
+
 # The callers in the main window -------------------------------------------------------
 
 
@@ -449,3 +509,22 @@ def test_the_rims_of_a_hole_and_the_seam_of_a_ring_in_sight(view: Any) -> None:
     assert _sees(view, (25, 0, 0), (1.0, 0.0, 0.2))  # the outer seam
     assert not _sees(view, (25, 0, 0), (-1.0, 0.0, 0.2))
     assert not _sees(view, (15, 0, 0), (1.0, 0.0, 0.0))  # inside, behind the ring
+
+
+def test_a_part_that_an_edit_emptied_keeps_the_view(
+    view: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """D3050: deleting the first feature turned the camera to its sketch, and Undo brought
+    the part back half outside the view."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
+
+    line = BRepBuilderAPI_MakeEdge(gp_Pnt(0, 0, 0), gp_Pnt(9, 0, 0)).Edge()
+    fits: list[bool] = []
+    monkeypatch.setattr(view, "fit_all", lambda remember=True: fits.append(remember))
+    view.show_sketches([line])
+    assert fits == [False]  # nothing was built yet: frame the sketch
+    view.show_part(_box())
+    assert fits == [False, False]  # the first body
+    view.show_part(None)
+    view.show_sketches([line])
+    assert fits == [False, False]

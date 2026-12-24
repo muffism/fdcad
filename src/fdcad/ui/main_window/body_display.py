@@ -141,7 +141,7 @@ class BodyDisplay(QObject):
             message = text.BODY_SHOWN_ONE.format(index=indices[0] + 1)
         else:
             message = text.BODIES_SHOWN_AGAIN.format(count=len(indices))
-        self.window.status.setText(message)
+        self.window.feedback.flash(message)
 
     def set_locked(self, tab: DocumentTab, indices: list[int], on: bool) -> None:
         """Lock or unlock the bodies at ``indices`` as one undoable step (TR269)."""
@@ -158,7 +158,7 @@ class BodyDisplay(QObject):
             SetLockedBodies(tab.session, after, label.format(index=indices[0] + 1))
         )
         if on:
-            self.window.status.setText(text.BODY_LOCKED.format(index=indices[0] + 1))
+            self.window.feedback.flash(text.BODY_LOCKED.format(index=indices[0] + 1))
 
     def set_see_through(self, tab: DocumentTab, indices: list[int], on: bool) -> None:
         """Make the bodies at ``indices`` see through, or solid, as one undoable step."""
@@ -188,7 +188,7 @@ class BodyDisplay(QObject):
             message = text.BODY_SHOWN
         else:
             message = text.BODIES_SHOWN.format(count=count) if count else text.NO_HIDDEN_BODIES
-        self.window.status.setText(message)
+        self.window.feedback.flash(message)
 
     def from_tree(self, action: str, index: int) -> None:
         """A command from the Solid Bodies folder menu."""
@@ -365,7 +365,7 @@ class BodyDisplay(QObject):
             self.window.status.setText(text.HOVER_NOTHING)
             return
         self.set_hidden(tab, [hit], hide=False)
-        self.window.status.setText(text.HOVER_SHOWN.format(index=hit + 1))
+        self.window.feedback.flash(text.HOVER_SHOWN.format(index=hit + 1))
 
     def history(self, tab: DocumentTab, index: int) -> None:
         """Show Feature History for one body (TR153): worked out off the UI thread."""

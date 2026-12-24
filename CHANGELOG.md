@@ -34,6 +34,19 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - The small bar of buttons beside a selection steps aside while Ctrl is held. It could cover the next item to add, and that click added a relation such as Vertical instead.
 - Opening a sketch shows the shape the part has, also when a variable or a configuration changed one of its dimensions since it was drawn. Undo back to the start brings that shape back (D3025).
 - A dimension changed on the part, a variable or an equation no longer changes the size of arcs and slots that it is not about, and no longer fails where the sketch editor finds an answer. Parts that are only opened, rebuilt or switched to another configuration keep their shape (D3026).
+- Undo and Redo now work while a feature panel is open. Ctrl+Z takes back the last value, choice or pick in the panel. Before, it did nothing and did not say why. When there is nothing left to take back, the status bar says what to do (D3040).
+- Plane, Axis, Point and Coordinate System show the main planes in an empty part, and you can click them in the view. Before, they could be picked in the tree only (D3041).
+- In a split view, a click in any view now picks as in the main one: Alt takes the face behind, Shift adds, and planes, axes and sketch regions can be clicked (D3042).
+- The small bar of quick actions no longer covers rows of the right click menu, and it stays on the screen near its edges (D3043).
+- Feature panels open faster, most of all on large parts: on the gearbox sample the Hole panel takes about a third less time (D3044).
+- Keys from the shortcuts list that did nothing now work: Trim T, Offset O, Mirror W, Convert Entities Ctrl+Shift+C, Linear and Circular Sketch Pattern Alt+L and Alt+P, Move Face Shift+M, Paste Appearance Ctrl+Shift+V. The list no longer names keys of commands that do not exist (D3045).
+- Diameters in the 3D view show the diameter sign again, not an empty box (D3046).
+- Escape, Enter and Delete work right after a panel closes, and Escape closes a Plane panel that was opened from the tree. The keyboard was left on a row of tabs (D3047).
+- OK in a feature panel with nothing changed adds no undo step and does not mark the part as changed (D3048).
+- Delete Face with a size in Holes up to no longer freezes FDCAD on a part with hundreds of holes. The panel says that it takes minutes, OK builds outside the window, and Cancel works. Cancel no longer builds the long feature that it just stopped (D3049).
+- Deleting or suppressing the first feature keeps the view where it was, so Undo brings the part back in place. The status bar no longer says that a body is hidden after Undo has shown it (D3050).
+- A feature made from a sketch can be dragged up in the tree, or moved with Move Up: its sketch goes with it. This was always refused (D3051).
+- Undo and Redo work inside the Plane, Axis, Point and Coordinate System panels. Ctrl+Z there took back the last change of the part instead of the last pick. These panels also close when you go to another part (D3052).
 
 ## [1.0.0] - 2026-12-23
 

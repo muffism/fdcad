@@ -289,6 +289,9 @@ class RebuildEngine:
                 if self.on_build is not None:
                     with contextlib.suppress(Exception):
                         self.on_build(feature)
+                    if cancelled():  # Cancel stopped the helper in this one (D3049)
+                        report.cancelled = True
+                        break
                 t0 = time.perf_counter()
                 result = _build(saved.feature(feature.id), ftype, ctx)
                 result.seconds = time.perf_counter() - t0

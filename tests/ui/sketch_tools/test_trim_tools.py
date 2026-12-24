@@ -35,9 +35,9 @@ def _p2(sk: Sketch, lid: str) -> tuple[float, float]:
     return sk.xy(line.p2)
 
 
-def test_commands_exist_without_default_keys() -> None:
-    for cid in ("sketch.trim", "sketch.extend"):
-        assert BY_ID[cid].group == "Sketch" and BY_ID[cid].keys == ()
+def test_commands_exist_and_trim_has_its_key() -> None:
+    for cid, keys in (("sketch.trim", ("T",)), ("sketch.extend", ())):  # D13, D3045
+        assert BY_ID[cid].group == "Sketch" and BY_ID[cid].keys == keys
 
 
 def test_trim_nearest_mode_is_one_undo_step() -> None:

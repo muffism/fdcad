@@ -434,7 +434,7 @@ def test_the_split_panes_sync_the_rim_too() -> None:
 
     from fdcad.ui.viewport import view_pane
 
-    assert "self.main.sync_hover_rim()" in inspect.getsource(view_pane)
+    assert "self.main.sync_hover()" in inspect.getsource(view_pane)
 
 
 # P3 (D2822): the triad grows with the screen ---------------------------------------------

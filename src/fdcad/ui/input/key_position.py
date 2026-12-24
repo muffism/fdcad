@@ -74,7 +74,12 @@ def _typing(widget: Any) -> bool:
 
 
 class KeyPositionFilter(QObject):
-    """Runs Latin letter shortcuts from other layouts and IMEs, on the focused widget."""
+    """Runs Latin letter shortcuts from other layouts and IMEs.
+
+    It is an event filter on the widget with the focus only (``follow_focus``). On the
+    whole app Python was called for every event of every widget, which made up a quarter
+    of the time a large panel took to open (D3002, D3044).
+    """
 
     def __init__(self, run_letter: Callable[[str], bool], paused: Callable[[], None]) -> None:
         super().__init__()

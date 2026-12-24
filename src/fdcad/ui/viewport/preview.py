@@ -639,6 +639,12 @@ class FeaturePreview(QObject):
         ref = reference_for(report.body, vertex)
         return ref is not None and bool(link(param, ref))
 
+    def let_go(self, _param: str) -> None:
+        """A handle was released: the next drag is a step of its own for Undo (D3040)."""
+        history = getattr(self._panel, "history", None)
+        if history is not None:
+            history.end_step()
+
     def flip(self, param: str) -> None:
         """A handle was dragged past its start: the panel reverses the direction (T5.2.5)."""
         if self._panel is not None:
@@ -706,6 +712,7 @@ class FeaturePreview(QObject):
             ("handle_dragged", self.drag_to),
             ("handle_flipped", self.flip),
             ("handle_snapped", self.snap_to),
+            ("handle_released", self.let_go),
             ("value_clicked", self.edit_value),
             ("markers_boxed", self.skip_boxed),
             ("value_typed", self.type_value),

@@ -6,7 +6,14 @@ import sys
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QInputMethodEvent, QKeyEvent
-from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QHBoxLayout,
+    QLineEdit,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 from pytestqt.qtbot import QtBot
 
 from fdcad.ui.input.key_position import KeyPositionFilter, composed_letter, latin_letter
@@ -72,26 +79,51 @@ def test_a_letter_typed_in_a_box_goes_there_and_not_to_a_shortcut(
     qapp.focusChanged.disconnect(keys._focus_changed)
 
 
-def test_the_filter_is_only_asked_about_the_focused_widget(
-    qtbot: QtBot, qapp: QApplication
-) -> None:
-    # On the whole app it cost a third of the time a panel takes to open (D3002).
+def test_the_filter_sees_the_focus_widget_and_no_other(qtbot: QtBot) -> None:
+    """On the whole app it was called for every event of every widget: opening the Hole
+    panel sent it 11,000 events (D3044)."""
     seen: list[object] = []
 
-    class Counting(KeyPositionFilter):
+    class _Counting(KeyPositionFilter):
         def eventFilter(self, obj: QObject, event: QEvent) -> bool:  # noqa: N802
             seen.append(obj)
             return super().eventFilter(obj, event)
 
-    keys = Counting(lambda _k: True, lambda: None)
-    keys.follow_focus(qapp)
-    window = QWidget()
-    qtbot.addWidget(window)
-    layout = QVBoxLayout(window)
-    labels = [QLabel(str(n)) for n in range(20)]
-    for label in labels:
-        layout.addWidget(label)
-    window.show()
-    qapp.processEvents()
-    assert not any(label in seen for label in labels)
-    qapp.focusChanged.disconnect(keys._focus_changed)
+    app = QApplication.instance()
+    assert isinstance(app, QApplication)
+    host, ran = QWidget(), []
+    qtbot.addWidget(host)
+    row = QHBoxLayout(host)
+    view, other = QPushButton("a"), QPushButton("b")
+    row.addWidget(view)
+    row.addWidget(other)
+    host.show()
+    host.activateWindow()
+    qtbot.waitUntil(lambda: QApplication.activeWindow() is host, timeout=5000)
+    view.setFocus()
+    keys = _Counting(lambda k: ran.append(k) or True, lambda: None)
+    keys.follow_focus(app)
+    virtual = {"win32": 0x53, "darwin": 0x01}.get(sys.platform, 0)
+    scan = 0 if sys.platform in ("win32", "darwin") else 39
+
+    def press(target: QWidget) -> None:
+        event = QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_unknown,
+                          Qt.KeyboardModifier.NoModifier, scan, virtual, 0, "ы")  # fmt: skip
+        QApplication.sendEvent(target, event)
+
+    press(view)
+    assert ran == ["S"]
+    other.setFocus()
+    press(other)
+    assert ran == ["S", "S"]
+    seen.clear()
+    view.setText("another label")
+    view.resize(view.width() + 9, view.height())
+    QApplication.processEvents()
+    assert view not in seen and host not in seen
+    other.deleteLater()  # the watched widget goes away: the next one is watched
+    QApplication.sendPostedEvents(other, QEvent.Type.DeferredDelete)
+    view.setFocus()
+    press(view)
+    assert ran == ["S", "S", "S"]
+    app.focusChanged.disconnect(keys._focus_changed)

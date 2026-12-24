@@ -1457,34 +1457,57 @@ class FeatureTree(QTreeWidget):
         return (max(built_in) + 1) if built_in else 0
 
     def step_feature(self, fid: str, step: int) -> bool:
-        """Move Up (-1) or Move Down (+1) one place, as a drop there would (TR293)."""
+        """Move Up (-1) or Move Down (+1) past the row above or below, as a drop there
+        would (TR293). That row may hold sketches of its own: it is passed whole."""
         if self.session is None:
             return False
         ids = [f.id for f in self.session.document.features]
         if fid not in ids:
             return False
         index = ids.index(fid) + step
+        inside = visibility.sketch_users(self.session.document)  # sketch rows in a row
+        rows = [i for i in ids if i not in inside]
+        if fid in rows and 0 <= rows.index(fid) + step < len(rows):
+            other = rows[rows.index(fid) + step]
+            index = ids.index(other)
+            while step < 0 and index > 0 and inside.get(ids[index - 1]) == other:
+                index -= 1
         if index < self._min_index() or index >= len(ids):
             return False
         return self.move_feature(fid, index)
 
     def move_feature(self, fid: str, index: int) -> bool:
-        """Move a feature to ``index`` when no reference breaks. Returns True when moved."""
+        """Move a feature to ``index`` when no reference breaks. Returns True when moved.
+        Its own sketches, the rows inside its row, go up with it as one step (D3051)."""
         session = self.session
         if session is None or fid in _BUILT_IN:
             return False
         index = max(index, self._min_index())
-        problem = dependencies.move_problem(session.document, fid, index)
+        carried = self._carried(fid, index)
+        problem = dependencies.move_problem(session.document, fid, index, carried)
         if problem is not None:
             self.message = problem
             self.message_shown.emit(problem)
             self.refresh()
             return False
         current = [f.id for f in session.document.features].index(fid)
-        if current != index:
+        if carried:
+            session.undo.beginMacro(f"Move {session.document.feature(fid).name}")
+            for place, moved in enumerate([*carried, fid], index):
+                session.undo.push(MoveFeature(session, moved, place))
+            session.undo.endMacro()
+        elif current != index:
             session.undo.push(MoveFeature(session, fid, index))
         self.message = ""
         return True
+
+    def _carried(self, fid: str, index: int) -> list[str]:
+        """The sketches inside the row of ``fid`` that a move up to ``index`` would leave
+        below it."""
+        assert self.session is not None
+        doc = self.session.document
+        inside = visibility.sketch_users(doc)
+        return [f.id for i, f in enumerate(doc.features) if i > index and inside.get(f.id) == fid]
 
     def drop_index(self, fid: str, target: QTreeWidgetItem | None, above: bool) -> int | None:
         """Position ``fid`` would take when dropped on ``target``, or None for no move."""
@@ -1511,7 +1534,8 @@ class FeatureTree(QTreeWidget):
         index = self.drop_index(fid, target, above)
         if index is None:
             return text.DROP_ON_FEATURE
-        return dependencies.move_problem(self.session.document, fid, index)
+        carried = self._carried(fid, index)
+        return dependencies.move_problem(self.session.document, fid, index, carried)
 
     def _drop_above(self, event: Any) -> bool:
         return self.dropIndicatorPosition() == QAbstractItemView.DropIndicatorPosition.AboveItem
