@@ -173,5 +173,5 @@ def test_a_rib_that_is_too_thick_says_so() -> None:
     assert result.state is FeatureState.OK, messages(result)
     params["thickness"] = Param("60", 60.0)
     said = messages(rebuild(doc)[fid])
-    assert "the rib is too thick. At 60 mm it runs out past the part." in said
-    assert "The part is 40 mm wide in that direction. Enter a smaller thickness." in said
+    assert "the rib is too thick. At 60 mm it runs out past the part, which is 40 mm wide" in said
+    assert "wide in that direction. Enter a smaller thickness." in said

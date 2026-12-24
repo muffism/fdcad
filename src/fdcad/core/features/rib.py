@@ -357,12 +357,10 @@ class Rib(FeatureType):
                 raise
             parallel = feature.params.get("direction", "parallel") != "normal"
             wide = extent_along(target, n if parallel else fx.unit(across))
-            size = (
-                f" The part is {wide[1] - wide[0]:.4g} mm wide in that direction." if wide else ""
-            )
+            size = f", which is {wide[1] - wide[0]:.4g} mm wide in that direction" if wide else ""
             raise FeatureError(
                 f"{name}: the rib is too thick. At {thickness:.4g} mm it runs out past the "
-                f"part.{size} Enter a smaller thickness."
+                f"part{size}. Enter a smaller thickness."
             ) from exc
         span = extent_along(piece, grow)
         start_at = fx.dot(seed, grow)
