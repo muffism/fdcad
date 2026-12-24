@@ -480,3 +480,54 @@ def test_the_main_planes_can_be_clicked_in_an_empty_part(
     assert tab.session.document.features[-1].refs["first"] == {"feature": "f2"}
     assert calls["shown"] == set()
     clicks.plane_picked.emit("f3")  # the closed panel no longer listens
+
+
+def test_undo_works_inside_the_panel_and_leaves_the_part(qtbot: QtBot, window: MainWindow) -> None:
+    """D3052: Ctrl+Z took back the last change of the part under the open panel."""
+    session = DocumentSession(_plate(), None, window)
+    with qtbot.waitSignal(session.rebuilt, timeout=20000):
+        window.add_session(session)
+    session.undo.push(SetVisibility(session, "f2", True))
+    steps = session.undo.index()
+    window.commands.actions["feature.ref_plane"].trigger()
+    panel = window.reference_tool.panel
+    assert panel is not None
+    undo, redo = (window.commands.actions[f"edit.{n}"] for n in ("undo", "redo"))
+    undo.trigger()
+    assert session.undo.index() == steps  # nothing to take back in the panel yet
+    panel.take_pick({"feature": "f2"})
+    for text in ("2", "25"):
+        panel.fields["distance"].edit.setText(text)  # typing: one step
+    panel.take_pick({"feature": "f3"})
+    panel.method.setCurrentIndex(panel.method.findData("angle"))
+    panel._method_chosen()
+    assert panel.steps.count() == 4
+    undo.trigger()
+    assert panel.method_name != "angle" and panel.picks[:2].count(None) == 0
+    undo.trigger()
+    assert panel.picks[0] == {"feature": "f2"} and panel.picks[1] is None
+    assert panel.fields["distance"].edit.text() == "25"
+    undo.trigger()
+    assert panel.fields["distance"].edit.text() == "10"
+    undo.trigger()
+    assert panel.picks == [None, None, None] and session.undo.index() == steps
+    redo.trigger()
+    assert panel.picks[0] == {"feature": "f2"}
+    window.reference_tool.cancel()
+    undo.trigger()  # closed: Undo is the part's again
+    assert session.undo.index() == steps - 1
+
+
+def test_the_panel_closes_when_another_part_comes_to_the_front(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    """D3052: it stayed open over the other part's tree, and OK changed the hidden part."""
+    for _ in range(2):
+        session = DocumentSession(_plate(), None, window)
+        with qtbot.waitSignal(session.rebuilt, timeout=20000):
+            window.add_session(session)
+    window.commands.actions["feature.ref_plane"].trigger()
+    assert window.reference_tool.is_open
+    window.tabs.setCurrentIndex(0)
+    assert not window.reference_tool.is_open
+    assert window.undo_group.activeStack() is window.current.session.undo  # type: ignore[union-attr]

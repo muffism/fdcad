@@ -1686,6 +1686,8 @@ class MainWindow(QMainWindow):
         self.appearance_tool.tab_changed()
         self.section_tool.tab_changed()
         self.measure_tool.tab_changed()
+        if self.reference_tool.tab not in (None, tab):
+            self.reference_tool.close()
         if self.tree is not None:
             self.tree.set_session(session)
         if self.variables is not None:
@@ -3028,6 +3030,8 @@ class MainWindow(QMainWindow):
             self.undo_group.setActiveStack(self.panel.history.stack)
         elif self.editing:
             self.undo_group.setActiveStack(None)  # type: ignore[arg-type]  # Qt allows no stack
+        elif self.reference_tool.panel is not None:
+            self.undo_group.setActiveStack(self.reference_tool.panel.steps)  # D3052
         elif tab is not None:
             self.undo_group.setActiveStack(tab.session.undo)
 

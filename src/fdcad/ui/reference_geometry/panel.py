@@ -14,7 +14,7 @@ from collections.abc import Callable
 from typing import Any
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QKeyEvent
+from PySide6.QtGui import QKeyEvent, QUndoStack
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -40,6 +40,7 @@ from fdcad.ui.property_panel.header import PanelHeader
 from fdcad.ui.property_panel.panel import ValueField, feature_icon_name
 from fdcad.ui.property_panel.scroll import PanelScroll
 from fdcad.ui.reference_geometry.specs import GUESS, METHODS, PICK_KEYS, SPECS, MethodSpec
+from fdcad.ui.reference_geometry.steps import Shown, Step
 from fdcad.ui.themes.style import unit
 
 #: Default text for new value fields.
@@ -64,6 +65,8 @@ class ReferencePanel(QWidget):
     changed = Signal(object)
     accepted = Signal()
     rejected = Signal()
+    #: Undo or Redo put other picks in the boxes than the last ones made in the view.
+    put_back_done = Signal()
 
     def __init__(
         self,
@@ -170,6 +173,53 @@ class ReferencePanel(QWidget):
         layout.addStretch(1)
         self._build_values()
         self._refresh()
+        #: Undo and Redo while the panel is open (D3052).
+        self.steps = QUndoStack(self)
+        self._before = self._shown_now()
+        self._putting_back = False
+
+    # Undo and Redo -------------------------------------------------------------------
+
+    def _shown_now(self) -> Shown:
+        return Shown(
+            self.method_name,
+            self.method_chosen,
+            self.active,
+            copy.deepcopy(self.picks),
+            self.screen_normal,
+            {name: field.edit.text() for name, field in self.fields.items()},
+            {name: box.isChecked() for name, box in self.checks.items()},
+        )
+
+    def put_back(self, shown: Shown) -> None:
+        """Undo and Redo: show the panel as it was."""
+        self._putting_back = True
+        try:
+            self.method_chosen, self.active = shown.chosen, shown.active
+            self.picks, self.screen_normal = copy.deepcopy(shown.picks), shown.screen_normal
+            if shown.method != self.method_name:
+                self.method.setCurrentIndex(self.method.findData(shown.method))
+                self._build_values()
+            for name, text in shown.texts.items():
+                if self.fields[name].edit.text() != text:
+                    self.fields[name].edit.setText(text)
+            for name, on in shown.ticks.items():
+                self.checks[name].setChecked(on)
+        finally:
+            self._putting_back = False
+        self._before = self._shown_now()
+        self._changed()
+        self.put_back_done.emit()
+
+    def _note(self) -> None:
+        """Make an undo step of what changed since the last one."""
+        now, before = self._shown_now(), self._before
+        self._before = now
+        same = (now.method, now.picks, now.texts, now.ticks, now.screen_normal) == (
+            before.method, before.picks, before.texts, before.ticks, before.screen_normal
+        )  # fmt: skip
+        if not same:
+            self.steps.push(Step(self, before, now))
 
     # Picks ---------------------------------------------------------------------------
 
@@ -385,6 +435,9 @@ class ReferencePanel(QWidget):
         return self.missing() is None and self.preview_ok
 
     def _changed(self) -> None:
+        if self._putting_back:
+            return
+        self._note()
         self.preview_ok, self.preview_message = False, ""
         self._accept_soon = False
         self._refresh()

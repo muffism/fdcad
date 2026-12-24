@@ -191,8 +191,18 @@ class ReferenceTool(QObject):
         if hasattr(viewport, "selection_changed"):
             viewport.selection_changed.connect(self._picked)
         self._offer_planes(tab, panel)
+        panel.put_back_done.connect(self._pick_again)
         self.window.show_side_panel(panel)
+        self.window.undo_group.addStack(panel.steps)
+        self.window._undo_for_editing()
         self._timer.start()
+
+    def _pick_again(self) -> None:
+        """Undo took a pick back: the same item can be clicked again (D3052)."""
+        self._last_pick = None
+        clear = getattr(self.tab.viewport, "clear_selection", None) if self.tab else None
+        if clear is not None:
+            clear()
 
     def _offer_planes(self, tab: DocumentTab, panel: ReferencePanel) -> None:
         """In a part with no body, draw the planes and let them be clicked, as when a sketch
@@ -337,5 +347,7 @@ class ReferenceTool(QObject):
             self._drop_planes(tab)
         self._show(None)
         self.window.hide_side_panel()
+        self.window.undo_group.removeStack(self.panel.steps)
         self.panel.deleteLater()
         self.panel, self.tab = None, None
+        self.window._undo_for_editing()
