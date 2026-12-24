@@ -16,6 +16,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Equations: a variable can be typed in one go in the add row, for example `Gap = 0.4mm`. Before, the whole text became an invalid name (D3093).
 - A long feature tree stays where it is scrolled after every rebuild, and a feature just added is scrolled into sight. Before, each change threw it back to the first row.
 - The first row of the feature tree takes the new name after Save As.
+- Sheet metal: a new flange, hem or bend no longer starts with Own Bend Values, Own Relief and Direction 2 ticked. It took a 1 mm bend radius of its own, whatever radius the sheet values had. A saved part keeps the values it was made with: untick the group in the feature to follow the sheet values.
 
 ## [1.0.0] - 2026-12-23
 

@@ -13,6 +13,7 @@ from fdcad.core.features.sheetmetal.flat_pattern import FlatResult
 from fdcad.samples.builder import FRONT, SketchBuilder, add_sketch
 from fdcad.samples.make import measure
 from fdcad.ui import strings_sheetmetal as text
+from fdcad.ui.body_tools import flow as tools_flow
 from fdcad.ui.input.commands import BY_ID
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.session import DocumentSession
@@ -110,6 +111,30 @@ def test_first_base_flange_adds_folder_and_flat_pattern(
     while undo.canUndo():
         undo.undo()
     assert [f.type for f in doc.features if f.type != "sketch"][-1] == "plane"
+
+
+def test_a_new_feature_does_not_start_with_values_of_its_own(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """Direction 2, Own Bend Values and Own Relief started ticked, so a flange took a 1 mm
+    bend radius whatever the sheet values said."""
+    tab = _sheet_part(qtbot, window)
+    doc, panel = tab.session.document, window.panel
+    assert panel is not None
+    base = next(f for f in doc.features if f.type == "base_flange")
+    assert not {"direction2", "depth2", "own_bend", "radius", "k_factor"} & set(base.params)
+    seen = 0
+    for ftype, form in SHEET_FORMS.items():
+        toggles = [g.toggle for g in form.groups if g.toggle]
+        if not toggles:
+            continue
+        panel.begin(tab.session, tools_flow.new_feature(doc, ftype, {}), is_new=True)
+        assert panel.body_form is not None
+        assert not any(panel.body_form.widgets[t].is_checked() for t in toggles), ftype
+        panel.reject()
+        seen += 1
+    assert seen > 3
 
 
 def test_flatten_toggle_is_undoable(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
