@@ -267,6 +267,40 @@ def test_a_result_that_arrives_keeps_what_is_being_typed(qtbot: QtBot, window: M
         assert (note is not None) == says
 
 
+def test_undo_in_a_settings_field_takes_the_value_out_of_the_node(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    """After Enter, Ctrl+Z only put the old text back in the field, so the field and the
+    part disagreed (D3091). Text not entered yet still undoes in the field."""
+    from PySide6.QtWidgets import QApplication
+
+    part(qtbot, window)
+    panel = editor(window)
+    window.commands.trigger("graph.editor")
+    nid = panel.add_node("sphere", QPointF(0, 0))
+    assert nid is not None and panel.graph is not None
+    window.activateWindow()
+    qtbot.waitUntil(lambda: QApplication.activeWindow() is window)
+    field = panel.form.fields["radius"]
+    assert isinstance(field, QLineEdit)
+    before = field.text()
+    field.setFocus()
+    field.selectAll()
+    keys = window.windowHandle()  # keys sent here can run a shortcut of the window
+    qtbot.keyClicks(field, "33")
+    assert field.text() == "33"
+    qtbot.keyClick(field, Qt.Key.Key_Return)
+    assert panel.graph.node(nid).params["radius"].expr == "33"
+    qtbot.keyClick(keys, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+    assert panel.graph is not None and "radius" not in panel.graph.node(nid).params
+    field = panel.form.fields["radius"]
+    assert isinstance(field, QLineEdit)
+    assert field.text() == before and field.hasFocus()
+    qtbot.keyClicks(field, "5")
+    qtbot.keyClick(keys, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+    assert field.text() == before and panel.graph is not None
+
+
 def test_run_anyway_for_large_booleans(qtbot: QtBot, window: MainWindow) -> None:
     part(qtbot, window)
     panel = editor(window)

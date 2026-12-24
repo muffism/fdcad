@@ -9,7 +9,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -56,10 +57,26 @@ class ValueField(QLineEdit):
     ) -> None:
         super().__init__(text, parent)
         self._apply = apply
+        self._stored = text  # what the node holds
         self.editingFinished.connect(self._done)
+
+    def event(self, event: QEvent) -> bool:
+        """Undo and redo belong to the part once the typed text is in the node: the field
+        only took its own text back, and the node kept the new value (D3091)."""
+        if event.type() in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress):
+            assert isinstance(event, QKeyEvent)
+            undo = event.matches(QKeySequence.StandardKey.Undo)
+            if (undo or event.matches(QKeySequence.StandardKey.Redo)) and (
+                self.text() == self._stored
+            ):
+                event.ignore()
+                return False
+        return super().event(event)
 
     def _done(self) -> None:
         problem = self._apply(self.text())
+        if problem is None:
+            self._stored = self.text()
         self.setToolTip(problem or "")
         self.setProperty("invalid", problem is not None)
         self.style().unpolish(self)
@@ -126,6 +143,10 @@ class NodeForm(QWidget):
         if node.type == "slider":
             self._slider_row(node)
         self.show_note(result)
+
+    def focused(self) -> str:
+        """The name of the field with the keyboard focus, or ""."""
+        return next((name for name, field in self.fields.items() if field.hasFocus()), "")
 
     def show_note(self, result: NodeResult | None) -> None:
         """Show the node's error or warning under its settings, or take it away. The

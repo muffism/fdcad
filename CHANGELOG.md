@@ -10,6 +10,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Enter or Z in an open sketch repeats the last sketch tool, never a feature command. Before, one Enter too many could close the sketch and open, for example, an empty Lofted Boss (D3090).
 - Node editor: a finished preview no longer takes away the settings field you are typing in. Before, the text was lost and the next keys ran shortcuts of the window.
 - Node editor: Add Comment and the Add Node button put the new node in a free spot in view, not over the nodes in the middle, and you can type a comment's text at once. A selected node with an error shows red, and Fit Graph fills the canvas.
+- Node editor: Ctrl+Z after Enter in a node's setting undoes the change in the part. Before, only the text in the field went back, and the part kept the new value (D3091).
 
 ## [1.0.0] - 2026-12-23
 

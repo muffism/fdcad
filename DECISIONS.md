@@ -4606,3 +4606,7 @@ Reason: A reader must be able to see what changed after the version they have.
 D3090: In an open sketch, Repeat Last Command repeats only a sketch tool (2026-12-23). Enter with no value box open and no tool running repeated whatever ran last. After a loft, opening one of its sketches and pressing Enter once closed the sketch and opened a new empty Lofted Boss panel. `Commands.repeat` takes `in_sketch` and then looks at the recent commands for the newest sketch tool; when there is none, Enter does nothing. Outside a sketch nothing changes. This narrows T10 and the note of D2950.
 Status: Default
 Reason: A key pressed out of habit must not leave the sketch.
+
+D3091: Undo in a node's settings field belongs to the part once the text is entered (2026-12-23). A line edit keeps its own undo history, also after Enter. Ctrl+Z then put the old text back while the node kept the new value, so the two disagreed until the field lost the focus. `ValueField` remembers the text the node holds; while the field shows that text, undo and redo pass to the window. Text that is typed but not entered still undoes in the field. When the settings are filled again for the same node, the field in use keeps the focus.
+Status: Default
+Reason: The field must show what the part has.

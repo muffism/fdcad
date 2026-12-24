@@ -594,7 +594,11 @@ class NodeEditorPanel(QWidget):
             self._fit_side()
             return
         doc = self.session.document if self.session is not None else None
+        typed_in = self.form.focused()
+        same = self.form.node is not None and self.form.node.id == nid
         self.form.show_node(self.graph, nid, doc, self.variables(), res)
+        if same and typed_in in self.form.fields:  # an undo keeps the cursor where it was
+            self.form.fields[typed_in].setFocus(Qt.FocusReason.OtherFocusReason)
         self._fit_side()
         # New fields take their style sizes once shown, so fit again after that.
         QTimer.singleShot(0, self._fit_side)
