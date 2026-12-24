@@ -756,6 +756,7 @@ def test_recovery_leaves_the_autosaves_of_a_running_fdcad_alone(tmp_path: Path) 
     import os
     import subprocess
     import sys
+    import time
 
     env = dict(os.environ, FDCAD_DATA_DIR=str(tmp_path / "data"))
     other = subprocess.Popen(
@@ -768,7 +769,11 @@ def test_recovery_leaves_the_autosaves_of_a_running_fdcad_alone(tmp_path: Path) 
     finally:
         other.kill()  # now it crashed
         other.wait()
-    found = recovery.find_recoverable()
+    # On Windows the Python of a venv is a small starter: the real process under it ends
+    # a moment after the one that was killed.
+    end = time.monotonic() + 20
+    while not (found := recovery.find_recoverable()) and time.monotonic() < end:
+        time.sleep(0.05)
     assert len(found) == 1
     recovery.discard_all(found)
     assert recovery.find_recoverable() == []
