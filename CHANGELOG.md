@@ -18,6 +18,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - A long name in a one row pick list is shortened in its middle. A scroll bar used to cover it.
 - A new Extruded Cut from a sketch on a plane starts into the part when the whole part lies behind that plane. It went the other way and removed nothing.
 - The values of a hole are shown at the hole, not in the middle of its face. A head clearance of 0 has no label.
+- The sizes on a selected feature: a Through All extrude no longer shows its old depth, the second depth is on the right side of a reversed extrude, and a diameter has its sign instead of an empty box.
 
 ## [1.0.0] - 2026-12-23
 
