@@ -10,6 +10,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Plane, Axis, Point and Coordinate System show the main planes in an empty part, and you can click them in the view. Before, they could be picked in the tree only (D3041).
 - In a split view, a click in any view now picks as in the main one: Alt takes the face behind, Shift adds, and planes, axes and sketch regions can be clicked (D3042).
 - The small bar of quick actions no longer covers rows of the right click menu, and it stays on the screen near its edges (D3043).
+- Feature panels open faster, most of all on large parts: on the gearbox sample the Hole panel takes about a third less time (D3044).
 
 ## [1.0.0] - 2026-12-23
 

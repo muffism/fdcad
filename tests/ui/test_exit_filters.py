@@ -78,7 +78,9 @@ def test_every_filter_on_the_whole_app_has_the_guard() -> None:
     for path in (ROOT / "src" / "fdcad").rglob("*.py"):
         text = path.read_text(encoding="utf-8")
         installed += re.findall(r"\b(?:app|qApp|instance\(\))\.installEventFilter\((\w+)", text)
-    assert sorted(installed) == ["file_filter", "keys"]
+    # The key position filter was here too. It follows the focus now: a Python filter on
+    # the whole app is called for every event of every widget (D3044).
+    assert installed == ["file_filter"]
     for module, cls in (
         ("app.py", "_FileOpenFilter"),
         ("ui/input/key_position.py", "KeyPositionFilter"),

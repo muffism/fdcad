@@ -83,3 +83,21 @@ def test_a_copy_placed_on_a_plane() -> None:
     assert volume(shape) == pytest.approx(50000, rel=1e-9)
     copied = _box(solids(shape)[1])
     assert copied[4] - copied[1] == pytest.approx(10.0, abs=1e-6)  # its Z runs along model Y
+
+
+def test_the_build_order_does_not_write_the_part_as_json(monkeypatch: pytest.MonkeyPatch) -> None:
+    """It is asked for up to seven times as a feature panel opens; writing all features
+    of a large part each time was a good part of the wait (D3044)."""
+    from fdcad.core.io import fdef
+
+    doc, ext, fid = _linked()
+    _cut_hole(doc, ext)
+    on_copy = Feature("f90", "fillet", "Fillet 1", refs={"edges": [{"name": f"{fid}/copy/e1"}]})
+    doc.features.append(on_copy)  # type: ignore[attr-defined]
+
+    def refuse(_feature: Feature) -> object:
+        raise AssertionError("the saved form is not needed for the order")
+
+    monkeypatch.setattr(fdef, "feature_to_json_data", refuse)
+    order = [f.id for f in deferred_order(list(doc.features))]  # type: ignore[attr-defined]
+    assert order[-2:] == [fid, "f90"]  # what is built on the copy goes with it

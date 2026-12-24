@@ -19,7 +19,15 @@ from typing import Any
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QInputMethodEvent, QKeyEvent
-from PySide6.QtWidgets import QAbstractSpinBox, QLineEdit, QPlainTextEdit, QTextEdit
+from PySide6.QtWidgets import (
+    QAbstractSpinBox,
+    QApplication,
+    QLineEdit,
+    QPlainTextEdit,
+    QTextEdit,
+    QWidget,
+)
+from shiboken6 import isValid
 
 from fdcad.ui.gui_thread import off_gui_thread
 
@@ -61,12 +69,35 @@ def _typing(widget: Any) -> bool:
 
 
 class KeyPositionFilter(QObject):
-    """App event filter that runs Latin letter shortcuts from other layouts and IMEs."""
+    """Runs Latin letter shortcuts from other layouts and IMEs.
+
+    It is an event filter on the widget with the focus only (``follow``). On the whole
+    app Python was called for every event of every widget, which made up a quarter of
+    the time a large panel took to open (D3044).
+    """
 
     def __init__(self, run_letter: Callable[[str], bool], paused: Callable[[], None]) -> None:
         super().__init__()
         self.run_letter = run_letter
         self.paused = paused
+        self._watched: QWidget | None = None
+
+    def follow(self, app: QApplication) -> None:
+        """Watch the widget that has the focus, now and from now on."""
+        app.focusChanged.connect(self._focus_moved)
+        self._watch(app.focusWidget())
+
+    def _focus_moved(self, _old: QWidget | None, now: QWidget | None) -> None:
+        self._watch(now)
+
+    def _watch(self, widget: QWidget | None) -> None:
+        # With no focus widget the keys go to the window itself.
+        widget = widget if widget is not None else QApplication.activeWindow()
+        if self._watched is not None and isValid(self._watched):
+            self._watched.removeEventFilter(self)
+        self._watched = widget
+        if widget is not None:
+            widget.installEventFilter(self)
 
     def eventFilter(self, obj: QObject, event: QEvent) -> bool:  # noqa: N802
         if off_gui_thread():
