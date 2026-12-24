@@ -4634,3 +4634,7 @@ Reason: The first thing a user sees when a hole is picked must be readable.
 D3047: The keyboard goes to the 3D view when the panel or the tree that had it goes away (2026-12-24, follows D2915 and the rule in `_show_feature_panel`). A feature closed from one of its fields, and a Plane started with the tree in use, left the keyboard on a row of tabs or on the next button. Escape did not close the Plane panel, Enter did not repeat the last command and Delete did nothing until a click in the view. `_left_tab`, the one place where the app changes the tab of the left panel, now hands the keyboard to the view when Qt has moved it. A tree or field that still has it keeps it. A tab the user picks by hand changes nothing.
 Status: Default
 Reason: The view is where the next step happens, and its keys are the ones the status bar names.
+
+D3048: OK in a panel with nothing changed adds no undo step (2026-12-24, as the sketch and the reference panels already do). A feature opened to look at its values and closed with OK marked the part as changed, and the next Ctrl+Z took back nothing the user could see. OK now compares the feature with the one in the part. When they are the same and the feature built, the panel just closes. A feature with an error is still built again, so that OK shows the error as before (D2876). A part from an older version may get one step when the panel adds choices that version did not store.
+Status: Default
+Reason: Each undo step should take back something.

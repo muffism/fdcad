@@ -328,6 +328,19 @@ def _settings_kept(ftype: str) -> Callable[[], None]:
     return put_back
 
 
+def _same_as_built(session: DocumentSession, feature: Feature) -> bool:
+    """True when OK has nothing to do: the part already holds ``feature`` as it is, and it
+    built. An undo step for it would make the first Ctrl+Z do nothing (D3048)."""
+    from fdcad.core.features.base import FeatureState
+    from fdcad.core.io.fdef import feature_to_json_data
+
+    result = session.report.results.get(feature.id) if session.report is not None else None
+    if result is None or any(i.state is FeatureState.ERROR for i in result.issues):
+        return False  # OK tries to build it, and says so when that fails (D2876)
+    kept = session.document.feature(feature.id)
+    return bool(feature_to_json_data(kept) == feature_to_json_data(feature))
+
+
 class PropertyPanel(QWidget):
     """Edits one feature at a time."""
 
@@ -1914,7 +1927,7 @@ class PropertyPanel(QWidget):
             session.undo.push(AddFeature(session, feature))
             if self.pin_button.isChecked() or again:
                 QTimer.singleShot(0, self.again.emit)  # TR206: make another one
-        else:
+        elif not _same_as_built(session, feature):
             from fdcad.ui.equations.scope import push_edit
 
             fields = {**self.values, **getattr(self.form, "fields", {})}
@@ -1922,9 +1935,12 @@ class PropertyPanel(QWidget):
         self.accepted = True
         # What OK applied, so a feature that then fails to build can come back to the
         # panel with its values (D2876).
-        self.last_ok = OkApplied(
-            session, copy.deepcopy(feature), self.is_new, before, session.undo.index(), forget
-        )
+        done = session.undo.index()
+        self.last_ok = None
+        if done != before:
+            self.last_ok = OkApplied(
+                session, copy.deepcopy(feature), self.is_new, before, done, forget
+            )
         applied = (feature.id, self.is_new)
         self._close()
         self.applied.emit(*applied)  # TR221: recently edited, name a new one

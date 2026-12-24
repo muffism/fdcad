@@ -254,3 +254,27 @@ def test_escape_closes_a_plane_panel_opened_from_the_tree(window: MainWindow) ->
     window.commands.actions["feature.ref_plane"].trigger()
     assert window.reference_tool.is_open
     assert QApplication.focusWidget() is tab.viewport
+
+
+def test_ok_with_nothing_changed_adds_no_undo_step(window: MainWindow) -> None:
+    """D3048: the part was marked as changed, and the next Ctrl+Z seemed to do nothing."""
+    tab, panel = window.current, window.panel
+    assert tab is not None and panel is not None
+    session = tab.session
+    extrude = next(f for f in session.document.features if f.type == "extrude")
+    window.edit_feature(extrude.id)
+    panel.accept()  # this part was not made in the app: the panel adds its own choices once
+    session.wait()
+    window.edit_feature(extrude.id)
+    session.undo.setClean()
+    before = session.undo.count(), session.is_dirty
+    _settle(panel)
+    panel.accept()
+    assert window.editing == "" and (session.undo.count(), session.is_dirty) == before
+    window.edit_feature(extrude.id)
+    field = panel._active_field()
+    assert field is not None
+    _type(panel, field, "7")
+    panel.accept()
+    assert session.undo.count() == before[0] + 1
+    assert session.document.feature(extrude.id).params["depth"].expr == "7"
