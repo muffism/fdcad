@@ -1802,7 +1802,7 @@ class SketchCanvas(QWidget):
             return
         if not dim.driving:
             # Reference dimensions update but cannot be typed (T1.4.4).
-            self.status_message.emit(strings.DIMENSION_VALUE_TIP)
+            self.status_message.emit(strings.DIMENSION_ONLY_MEASURES)
             return
         rect = self.label_rect(did)
         box = ValueBox(dim.param.expr, self, dimension_kind(dim.type), self.units, self.variables)

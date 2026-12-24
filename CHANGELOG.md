@@ -6,6 +6,8 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- The side that closes an outline of typed lengths stays horizontal or vertical when a length changes later. It leaned before. The last length typed becomes a reference dimension when the other sides already give it, and the status bar says so (D3020).
+
 ## [1.0.0] - 2026-12-23
 
 ### Added

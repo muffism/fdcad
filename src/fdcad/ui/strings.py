@@ -1047,6 +1047,11 @@ DIMENSION_VALUE_TIP = (
     "Type a value or an expression starting with =. Press Enter to apply. "
     "Reference dimensions only measure, so their value cannot be typed."
 )
+#: A double click on a reference dimension (T1.4.4, D3020).
+DIMENSION_ONLY_MEASURES = (
+    "This is a reference dimension: it only measures, so its value cannot be typed. "
+    "Change another dimension, or choose Driving in the panel."
+)
 DIMENSION_DRIVING = "Driving"
 DIMENSION_REFERENCE = "Reference"
 DIMENSION_DRIVING_TIP = "A driving dimension sets the size of the geometry."
