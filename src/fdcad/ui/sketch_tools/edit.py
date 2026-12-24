@@ -168,6 +168,9 @@ class SketchEdit:
         self.mirror_axis: str | None = None
         #: A status note left by a change (read once with :meth:`take_note`).
         self.note = ""
+        #: The sketch as it was opened, or as an undo or redo brought it back, until a
+        #: change is made. It is solved as a rebuild solves it (D3025).
+        self._loaded: dict[str, object] | None = copy.deepcopy(sketch_to_data(self.sketch))
         self.refresh()
 
     def take_note(self) -> str:
@@ -183,10 +186,15 @@ class SketchEdit:
         self._redo.clear()
         self.jump_sides = {}
 
+    def _load(self, data: dict[str, object]) -> None:
+        """Go back or on to a sketch that was kept."""
+        self.sketch = sketch_from_data(data)
+        self._loaded = copy.deepcopy(sketch_to_data(self.sketch))
+
     def discard_checkpoint(self) -> None:
         """Forget the last checkpoint (the change was abandoned)."""
         if self._undo:
-            self.sketch = sketch_from_data(self._undo.pop())
+            self._load(self._undo.pop())
 
     def drop_if_unchanged(self) -> bool:
         """Forget the last checkpoint when nothing changed since (a drag that could not
@@ -221,7 +229,7 @@ class SketchEdit:
         """Undo the last change inside the sketch."""
         if self._undo:
             self._redo.append(sketch_to_data(self.sketch))
-            self.sketch = sketch_from_data(self._undo.pop())
+            self._load(self._undo.pop())
             self.refresh()
             self.jump_sides = {}
 
@@ -229,7 +237,7 @@ class SketchEdit:
         """Redo the last undone change."""
         if self._redo:
             self._undo.append(sketch_to_data(self.sketch))
-            self.sketch = sketch_from_data(self._redo.pop())
+            self._load(self._redo.pop())
             self.refresh()
             self.jump_sides = {}
 
@@ -247,7 +255,10 @@ class SketchEdit:
         from fdcad.core.sketch.sides import broken_locks, signature
 
         before = signature(self.sketch)
-        settle(self.sketch)  # a changed dimension leaves the free arcs as drawn (D3024)
+        if self._loaded is not None and sketch_to_data(self.sketch) != self._loaded:
+            self._loaded = None
+        if self._loaded is None:
+            settle(self.sketch)  # a changed dimension leaves the free arcs as drawn (D3024)
         try:
             # Dangling items are left out so the rest still solves (TR38, D1301).
             self.result, self.dangling = solve_around(self.sketch)
@@ -263,6 +274,8 @@ class SketchEdit:
             self.broken_locks = broken_locks(self.sketch, after)
         else:
             self.broken_locks = []
+        if self._loaded is not None:
+            self._loaded = copy.deepcopy(sketch_to_data(self.sketch))
         if full:
             over = self.result is not None and self.result.status is SketchStatus.OVER
             self.defined = set() if over or self.result is None else defined_entities(self.sketch)

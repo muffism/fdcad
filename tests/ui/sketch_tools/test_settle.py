@@ -8,9 +8,10 @@ import time
 
 import pytest
 
-from fdcad.core.document.model import Param
-from fdcad.core.sketch.model import Arc, Line, Sketch
+from fdcad.core.document.model import Feature, Param
+from fdcad.core.sketch.model import Arc, Line, Sketch, sketch_from_data, sketch_to_data
 from fdcad.core.sketch.settle import settle
+from fdcad.core.sketch.solver import solve
 from fdcad.ui.sketch_tools.edit import SketchEdit
 from fdcad.ui.sketch_tools.shape_tools import SlotTool
 from tests.ui.sketch_tools.p2_helpers import edit_of, free
@@ -119,3 +120,51 @@ def test_many_joined_slots_do_not_take_long() -> None:
     start = time.perf_counter()
     settle(sk)
     assert time.perf_counter() - start < 2.0
+
+
+DIMENSIONS = ["line", "across", "up", "length", "radius", "angle"]
+
+
+def _outdated(what: str, value: float) -> tuple[Feature, str]:
+    """A slot sketch in which a variable gave a dimension a new value after it was
+    stored, and the end of the slot."""
+    edit, zero, (middle,) = _slots()
+    sk = edit.sketch
+    arc = next(e.id for e in sk.curves(True) if isinstance(e, Arc))
+    if what == "angle":
+        sk.relations = [r for r in sk.relations if r.type != "horizontal"]
+        base = sk.add_line(0.0, 0.0, 10.0, 0.0, construction=True)
+        sk.relate("fixed", base)
+        value = math.radians(value)
+    dtype, ids = {
+        "line": ("distance", [middle.id, zero]),
+        "across": ("horizontal_distance", [middle.p1, zero]),
+        "up": ("vertical_distance", [middle.p1, zero]),
+        "length": ("distance", [middle.id]),
+        "radius": ("radius", [arc]),
+        "angle": ("angle", [base if what == "angle" else "", middle.id]),
+    }[what]
+    sk.dimension(dtype, ids, Param("=size", value))
+    return edit.to_feature(), middle.p1
+
+
+@pytest.mark.parametrize("value", [8.0, 30.0, 60.0, 100.0])
+@pytest.mark.parametrize("what", DIMENSIONS)
+def test_an_opened_sketch_shows_what_the_part_has(what: str, value: float) -> None:
+    feature, end = _outdated(what, value)
+    part = sketch_from_data(feature.data)
+    solve(part)
+    edit = SketchEdit(feature)
+    opened = sketch_to_data(edit.sketch)
+    assert opened == sketch_to_data(part)
+    edit.refresh()
+    assert sketch_to_data(edit.sketch) == opened  # also when nothing solves it
+    edit.checkpoint()
+    edit.sketch.relate("fixed", edit.sketch.add_point(1.0, 1.0))
+    edit.sketch.point(end).construction = True
+    edit.refresh()
+    edit.undo()
+    assert sketch_to_data(edit.sketch) == opened
+    edit.redo()
+    edit.rollback(0)
+    assert sketch_to_data(edit.sketch) == opened
