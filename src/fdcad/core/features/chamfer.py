@@ -119,7 +119,8 @@ def sizes(feature: Feature) -> Sizes:
 
         if not 0 < value.value < math.radians(90):
             raise FeatureError(
-                f"{feature.name}: the angle must be between 0 and 90 degrees. Change it."
+                f"{feature.name}: the angle must be more than 0 and less than 90 degrees. "
+                "Change it."
             )
         return Sizes(kind, d1, d1, value.value, flip)
     method = str(feature.params.get("method", "symmetric"))
@@ -291,7 +292,7 @@ def pinpoint_chamfer(
     for item in items:
         if item[0] in smooth:
             failed.append((item[0], None))  # no corner at any size: no search
-        elif attempt([item]) is not None:
+        elif len(items) > 1 and attempt([item]) is not None:  # a lone edge just failed
             good.append(item)
         else:
             failed.append((item[0], _largest(fid, body, item, size)))

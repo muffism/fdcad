@@ -462,6 +462,11 @@ class FeatureType:
         """Values the panel shows while the preview is open (vent areas, P4.4). None by default."""
         return {}
 
+    def preview_warning(self, feature: Feature, ctx: BuildContext) -> str:
+        """What the panel warns of before OK, when the feature can be built but its result
+        is most likely not what the user wants (D3000). "" by default."""
+        return ""
+
     # Helpers for subclasses ---------------------------------------------------
 
     @staticmethod

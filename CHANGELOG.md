@@ -9,6 +9,19 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Heal Edges, Parting Line, Push Pull, Remove Fillets, Replace Face and Split Line have icons of their own in every theme: in the tree, at the top of their panel and in the menu of a face. They showed a plain block or nothing (D3060).
 - Fifteen icons that were hard to tell from another one are redrawn, among them Zoom to Selection, Mirror Part, Close, Revert to Saved, Part Notes, Hide, Shaded and Suggest Orientation (D3061).
 - The selection filter bar takes the icons of a newly chosen theme at once, not after a restart.
+- Thread and Cosmetic Thread on a hole pick the size whose tap drill the hole is: M14 for a 12 mm hole. They picked M12, which cuts nothing there. A thread that the hole is too wide for, or the shaft too thin, now says so in the panel and in the tree, with the hole or shaft it needs (D3000).
+- Messages about angles name the limit that is used. Draft said "between 0 and 89 degrees" and refused 89; it now takes 89, and so do Extrude draft, Cone Size and Snap Hook. A rib takes a draft of 45 degrees. Hole, Chamfer, Jog, Flange and other angles say "more than 0 and less than 180 degrees" (or 90).
+- A rib that is too thick for the part says so, with the width of the part. It asked to move the sketch.
+- The view zooms out when the preview of a depth grows out of it, once the typing or the drag rests. It goes back to your own view when the panel closes, unless the new feature needs the room.
+- Letters of a Cyrillic, Greek or other non Latin keyboard can be typed in text boxes again. They ran the command on that key instead: the S key started a sketch while a name was typed.
+- Panels open about a third faster, most of all the big ones such as Hole Tool and Fillet.
+- The Hole Tool answers the click at once: its panel shows its name first, then its rows.
+- A new thread no longer shows its plain values (0.00 deg, 0.00 mm, 1) as labels over the part.
+- A fillet or chamfer that is too large for one edge says so in half the time: the kernel no longer tries the same size twice.
+- A long name in a one row pick list is shortened in its middle. A scroll bar used to cover it.
+- A new Extruded Cut from a sketch on a plane starts into the part when the whole part lies behind that plane. It went the other way and removed nothing.
+- The values of a hole are shown at the hole, not in the middle of its face. A head clearance of 0 has no label.
+- The sizes on a selected feature: a Through All extrude no longer shows its old depth, the second depth is on the right side of a reversed extrude, and a diameter has its sign instead of an empty box.
 
 ## [1.0.0] - 2026-12-23
 

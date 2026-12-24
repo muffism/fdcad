@@ -45,6 +45,7 @@ from fdcad.ui.body_tools.forms import (
     format_skip,
     parse_skip,
 )
+from fdcad.ui.property_panel.elide import elide_rows
 from fdcad.ui.property_panel.groups import Group
 from fdcad.ui.property_panel.pick_rows import RowPointer, detail, label_of
 from fdcad.ui.strings import PICK_LABELS
@@ -155,6 +156,7 @@ class PickBox(QWidget):
         self.list.model().rowsRemoved.connect(lambda *_a: self._grow())
         self.list.model().modelReset.connect(self._grow)  # clear() resets the model
         self.list.installEventFilter(self)
+        elide_rows(self.list)
         self.pointer = RowPointer(self.list)  # row numbers and marks in the view (D2943)
         self.pointer.setProperty("bodies", "body" in spec.accept)
         layout.addWidget(self.list)

@@ -88,6 +88,7 @@ from fdcad.ui.icons import ACCENT
 from fdcad.ui.input.gesture_guide import GestureTracker
 from fdcad.ui.themes.theme import LIGHT, Palette, is_dark
 from fdcad.ui.viewport import keynav, look
+from fdcad.ui.viewport.follow import PreviewFollow
 from fdcad.ui.viewport.handles import (
     MIN_ANGLE,
     MIN_LENGTH,
@@ -465,6 +466,7 @@ class ViewportWidget(QWidget):
         self._overlay: list[AIS_Shape] = []  # face overlay of a result preview (D1032)
         #: Frame the next feature preview once it shows (the view just turned).
         self.fit_next_preview = False
+        self._follow = PreviewFollow(self)  # keeps a growing preview in the view (D3001)
         self._drag_travel: float | None = None  # where the dragged handle is now
         self._arrows: list[tuple[PreviewHandle, AIS_Shape]] = []
         self._callout: AIS_TextLabel | None = None
@@ -694,6 +696,7 @@ class ViewportWidget(QWidget):
             self.fit_next_preview = False
             self._view.FitAll(0.1, False)  # the whole preview in the middle of the view
         self._context.UpdateCurrentViewer()
+        self._follow.update()
 
     def clear_preview(self) -> None:
         """Remove the preview and forget its shapes."""
@@ -702,6 +705,10 @@ class ViewportWidget(QWidget):
         self._grab = None
         if self._view is not None:
             self._context.UpdateCurrentViewer()
+
+    def preview_closed(self, accepted: bool) -> None:
+        """The panel of the preview closed, with OK or not (D3001)."""
+        self._follow.finish(accepted)
 
     def _remove_preview(self) -> None:
         self._remove_value_labels()
@@ -1302,6 +1309,26 @@ class ViewportWidget(QWidget):
         self._turn = (start, end, clock, duration_ms, done)
         self._turn_timer.start()
 
+    def glide_to(self, end: CameraPose, done: Callable[[], None] = lambda: None) -> None:
+        """Move the camera to ``end``, eased over ``turn_ms``. A running turn goes on from
+        where it is now, without a jump."""
+        if self._view is None:
+            return
+        if self._turn is None:
+            self._remember_once()
+        elif self.turn_ms <= 0:
+            self._finish_turn()
+        if self.turn_ms <= 0:
+            self._set_pose(end)
+            self._view.Redraw()
+            self._view_moved()
+            done()
+            return
+        clock = QElapsedTimer()
+        clock.start()
+        self._turn = (self._pose(), end, clock, self.turn_ms, done)
+        self._turn_timer.start()
+
     def camera_pose(self) -> CameraPose | None:
         """The current camera, to put back later with :meth:`restore_pose`."""
         if self._view is None:
@@ -1407,7 +1434,11 @@ class ViewportWidget(QWidget):
 
         box = Bnd_Box()
         BRepBndLib.Add_s(self._part.Shape(), box)
-        if box.IsVoid():
+        return self.box_outside_view(box)
+
+    def box_outside_view(self, box: Any) -> bool:
+        """True when a corner of ``box`` is not in the view."""
+        if self._view is None or box.IsVoid():
             return False
         lo, hi = box.CornerMin(), box.CornerMax()
         camera = self._view.Camera()
@@ -2792,6 +2823,7 @@ class ViewportWidget(QWidget):
             if self._ruler is not None:
                 self._context.Remove(self._ruler, True)
                 self._ruler = None
+            self._follow.update()
         elif drag == "pick":
             x, y = self._px(pos)
             bordered = self.detect(x, y, self._view)
@@ -3099,6 +3131,7 @@ class ViewportWidget(QWidget):
         if self._ruler is not None:
             self._context.Remove(self._ruler, True)
             self._ruler = None
+        self._follow.update()
 
     def _typing_wanted(self) -> bool:
         """True while something listens for typed values (a feature panel is open)."""

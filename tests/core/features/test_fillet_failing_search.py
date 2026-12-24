@@ -194,3 +194,43 @@ def test_extra_fix_buttons_are_left_out_when_the_search_was_slow(
     res = rebuild(doc)[fid]
     assert res.state is FeatureState.ERROR and asked == []
     assert res.issues[0].fixes[0].label.startswith("Fillet the rest")  # still offered
+
+
+@pytest.mark.parametrize("kind", ["fillet", "chamfer"])
+def test_a_lone_edge_that_failed_is_not_tried_again_at_that_size(
+    monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    """The whole set of one edge had just failed, then the edge was tried "on its own" at
+    the same size. On two joined pipes one such try takes the kernel half a minute."""
+    doc, ext = plate()
+    b = body(rebuild(doc), ext)
+    top = b.face(f"{ext}/cap/end")
+    assert top is not None
+    ref = reference_for(b, edges_of(top)[0])
+    assert ref is not None
+    sizes: list[float] = []
+    if kind == "fillet":
+        real_round = fillet.round_edges
+
+        def rounds(fid: str, shape: Any, items: list[Any], law_of: Any) -> Any:
+            sizes.append(max(r for _u, r in law_of(items[0])))
+            return real_round(fid, shape, items, law_of)
+
+        monkeypatch.setattr(fillet, "round_edges", rounds)
+        params: dict[str, Any] = {"fillet_type": "constant", "radius": Param("80", 80.0)}
+    else:
+        real_bevel = chamfer.bevel
+
+        def bevels(fid: str, shape: Any, items: list[Any], size: Any) -> Any:
+            sizes.append(size.d1)
+            return real_bevel(fid, shape, items, size)
+
+        monkeypatch.setattr(chamfer, "bevel", bevels)
+        params = {"chamfer_type": "distance_distance", "distance": Param("80", 80.0)}
+    fid = doc.new_feature_id()
+    doc.features.append(Feature(fid, kind, kind, params=params, refs={"edges": [ref]}))
+    res = rebuild(doc)[fid]
+    assert res.state is FeatureState.ERROR
+    assert "failed on 1 of 1 edges" in messages(res)
+    assert sizes.count(80.0) == 1, sizes
+    assert 40.0 in sizes  # the search for the largest size still runs

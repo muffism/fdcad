@@ -115,7 +115,7 @@ class SketchedBend(FeatureType):
         angle = angle_param.value if isinstance(angle_param, Param) else math.pi / 2
         if not _TOL < angle < math.pi - _TOL:
             raise FeatureError(
-                f"{name}: the bend angle must be between 0 and 180 degrees. "
+                f"{name}: the bend angle must be more than 0 and less than 180 degrees. "
                 "Enter an angle in that range."
             )
         allowance = bend_allowance(rule, t, angle, name)

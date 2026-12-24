@@ -169,3 +169,30 @@ def test_neutral_flat_face_and_preview() -> None:
     assert volume(res.shape) == pytest.approx(25000 + removed, rel=1e-6)
     geometry = build_preview(doc, doc.feature(fid), rebuild(doc))
     assert geometry.error is None and geometry.shape is not None
+
+
+def test_the_angle_limit_is_the_one_the_message_names() -> None:
+    """The message said "between 0 and 89 degrees" and 89 was refused."""
+    doc, ext = plate()
+    at = math.radians(89)
+    fid = add_draft(doc, [_ref(doc, ext, "side/e5")], reverse=True, angle=Param("89", at))
+    result = rebuild(doc)[fid]
+    assert result.state is not FeatureState.ERROR, messages(result)
+    assert volume(body({fid: result}, fid).shape) == pytest.approx(
+        25000 + 0.5 * 10 * 10 * math.tan(at) * 50, rel=1e-6
+    )
+    for wrong in (0.0, 89.1):
+        doc.feature(fid).params["angle"] = Param(f"{wrong}", math.radians(wrong))
+        assert "must be more than 0 and at most 89 degrees" in messages(rebuild(doc)[fid])
+
+
+def test_an_extrude_draft_takes_its_limit_too() -> None:
+    from tests.core.features.test_features import plate as plate_with
+
+    for angle, fine in ((89.0, True), (89.1, False)):
+        doc, ext = plate_with(
+            1.0, draft_angle=Param(f"{angle}", math.radians(angle)), draft_outward=True
+        )
+        result = rebuild(doc)[ext]
+        assert (result.state is not FeatureState.ERROR) is fine, messages(result)
+        assert fine or "must be from 0 to 89 degrees" in messages(result)

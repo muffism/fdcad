@@ -4610,3 +4610,23 @@ Reason: A plain block in the tree and an empty panel title made six tools look u
 D3061: No drawing stands for two names, and commands of one menu differ at 20 px (2026-12-23, extends D2908). Fifteen names are redrawn: `view.shaded`, `file.mirror_part`, `view.zoom_selection`, `select.vertex`, `select.filter_faces` (classic only), `filter.body`, `file.close`, `file.revert`, `file.open_view_only`, `tools.part_notes`, `print.suggest_orientation`, `sketch.infinite_line`, `context.hide`, `view.orientation` and `evaluate.compare_bodies`. Classic Shaded with Edges takes the colour of Shaded, so the pair still matches. Gold means the picked item (Zoom to Selection, vertex) and red means gone (Close, Hide). A test compares the pixels of every two commands of a menu group at 20 px. The limit of 9 of 255 lets pairs differ by one clear part, such as Zoom In and Zoom Out.
 Status: Default
 Reason: Shaded was the tree's body and Mirror Part was the Mirror feature. Others differed by a mark too small or too pale to see in a menu.
+
+D3000: Threads fit the hole or shaft, or say that they do not (2026-12-23). (1) `thread_fit.fitting_size` picks the size for a round edge: a shaft its major diameter, a hole its tap drill, the nearest one within 0.15 mm. A hole that is no tap drill gets the size it is as wide as. D589 said the same, but the code tried the major diameter first, so a 12 mm hole got M12. The part's own sizes, metric or inch, come first (D589: always metric), so an inch part does not get M8 for 5/16. (2) `fit_note` gives a warning when less than a quarter of the thread's height is left to cut or add: for a Thread by its method and form, for a Cosmetic Thread as if it were cut. A sketch profile is not checked. The geometry does not change; a saved part with such a thread shows the warning. (3) A feature can warn in the panel before OK: `FeatureType.preview_warning` runs with the preview, and the box under OK and Cancel shows it in the warning colour. The title stays as it is and OK works.
+Status: Default
+Reason: A part that looks threaded but holds no screw is wrong without a word. The panel is where the user can still change it.
+
+D3001: When a preview that has a drag arrow grows out of the view, the view zooms out just far enough for the part and the preview. It waits for the end of a drag, never zooms in for a smaller preview, stops when the user moved or zoomed the view, does not follow Through All, and goes back when the panel closes unless the result needs the room.
+Status: Default
+Reason: The user must see what a value does. Zooming during a drag would move the arrow under the cursor, and zooming in and out with every digit is restless.
+
+D3002: The key position filter (D2020) sits on the widget with the keyboard focus and follows it, no longer on the whole app. The filter for file open events is installed on macOS only, the one system that sends them.
+Status: Default
+Reason: A Python filter on the whole app is asked about every event of every widget. The two took about 120 of the 320 ms the Hole Tool panel needs. On the whole app the filter also saw a key press for a text box first as one for the window, so a non Latin letter typed in a box ran a command.
+
+D3003: A panel with very many rows (now only the Hole Tool) is drawn with its name before the rows are made.
+Status: Default
+Reason: The 74 rows take 0.2 to 0.4 s on the UI thread, where widgets must be made. Making only the 15 that show first would be faster still, but the form, its tests and the preview read hidden rows in many places.
+
+D3004: A new Extruded Cut whose sketch lies on a plane, not on a face, starts with Reverse direction on when the part lies behind the plane, judged by the box round the part (a hundredth of its depth may stick out). Saved cuts and cuts from a plane inside the part are as before.
+Status: Default
+Reason: A cut away from the part never removes anything. From a face it already started into the part (D595), and the warning came only after OK.

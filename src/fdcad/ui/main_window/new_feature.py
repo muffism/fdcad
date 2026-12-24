@@ -87,6 +87,25 @@ def new_feature(doc: Document, sketch: Feature, ftype: str, operation: str) -> F
     )
 
 
+def lies_behind(shape: Any, origin: Vec3, normal: Vec3) -> bool:
+    """True when ``shape`` is behind the plane (all but a hundredth), by its box."""
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+
+    box = Bnd_Box()
+    BRepBndLib.Add_s(shape, box)
+    if box.IsVoid():
+        return False
+    lo, hi = box.CornerMin(), box.CornerMax()
+    pairs = ((lo.X(), hi.X()), (lo.Y(), hi.Y()), (lo.Z(), hi.Z()))
+    ends = [
+        [(value - o) * n for value in pair]
+        for pair, o, n in zip(pairs, origin, normal, strict=True)
+    ]
+    near, far = sum(max(e) for e in ends), sum(min(e) for e in ends)
+    return bool(far < -1e-3 and near < 0.01 * -far)  # the box of a meshed part has some air
+
+
 def _length(doc: Document, mm: float, inch: float) -> Param:
     return Param(f"{inch:g}", inch * 25.4) if doc.units is UnitSystem.IN else Param(f"{mm:g}", mm)
 
@@ -245,9 +264,18 @@ class FeatureFlow:
             return
         doc = tab.session.document
         feature = new_feature(doc, doc.feature(sketch_id), ftype, operation)
+        plane = plane_of_feature(tab, doc.feature(sketch_id))
+        report = tab.session.report
+        body = report.body if report is not None else None
+        cut = ftype == "extrude" and operation == "cut"
+        if cut and body is not None and plane is not None:
+            # From a plane with the whole part behind it, the cut starts into the part too,
+            # as from a face (D3004). It cut nothing and said so only after OK.
+            behind = lies_behind(body.shape, plane.origin, plane.normal)
+            feature.params["reverse"] = feature.params["reverse"] or behind
         w.panel.begin(tab.session, feature, is_new=True, preset=True)  # TR326
         w._left_tab(1)
-        self.trimetric(tab, plane_of_feature(tab, doc.feature(sketch_id)))
+        self.trimetric(tab, plane)
 
     def open_direct(self, tab: DocumentTab, ftype: str, operation: str) -> None:
         """Open the panel for a Phase 2 feature; the current selection becomes its picks."""

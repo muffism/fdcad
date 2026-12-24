@@ -874,7 +874,7 @@ class _Builder:
             if dim.symmetric:  # TR111 (D2200): the full angle about a centerline
                 if not 0 < value < math.pi:
                     raise SketchSolveError(
-                        "A symmetric angle must be between 0 and 180 degrees. "
+                        "A symmetric angle must be more than 0 and less than 180 degrees. "
                         "Enter a smaller angle."
                     )
                 target = self._nearest_angle(ents[0], ents[1], value / 2, None)

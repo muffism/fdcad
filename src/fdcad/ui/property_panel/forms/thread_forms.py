@@ -25,33 +25,18 @@ def _sizes() -> tuple[tuple[str, str], ...]:
     return tuple((n, n) for n in names)
 
 
-#: How close a round edge must be to a size's diameter (or tap drill) to pick it, mm.
-SIZE_MATCH = 0.15
-
-
-def matching_size(shape: Any) -> str | None:
-    """The standard size that fits a round edge, or None (D589).
-
-    A shaft fits the size whose major diameter it has (6 mm: M6); a hole the
-    size whose tap drill it has (5 mm: M6). Metric sizes are tried first.
-    """
-    from OCP.BRepAdaptor import BRepAdaptor_Curve
-    from OCP.GeomAbs import GeomAbs_Circle
+def matching_size(body: NamedShape, shape: Any, inch: bool = False) -> str | None:
+    """The standard size that fits a round edge of ``body``, or None (D589, D3000)."""
     from OCP.TopAbs import TopAbs_EDGE
     from OCP.TopoDS import TopoDS
 
+    from fdcad.core.features.cosmetic_thread import cylinder_at
+    from fdcad.core.features.thread_fit import fitting_size
+
     if shape.ShapeType() != TopAbs_EDGE:
         return None
-    curve = BRepAdaptor_Curve(TopoDS.Edge(shape))
-    if curve.GetType() != GeomAbs_Circle:
-        return None
-    diameter = 2.0 * curve.Circle().Radius()
-    for key in ("diameter", "tap_drill"):
-        for standard in hole_data.STANDARDS:
-            for size in hole_data.sizes(standard):
-                if abs(getattr(size, key) - diameter) <= SIZE_MATCH:
-                    return size.name
-    return None
+    found = cylinder_at(body.shape, TopoDS.Edge(shape))
+    return None if found is None else fitting_size(2.0 * found[3], found[4], inch)
 
 
 class SizedForm(SpecForm):
@@ -86,7 +71,7 @@ class SizedForm(SpecForm):
         """Picks as usual; a round edge also picks the size that fits it (D589)."""
         problem = super().take_shapes(body, shapes)
         for shape in shapes:
-            size = matching_size(shape)
+            size = matching_size(body, shape, self.doc.units is UnitSystem.IN)
             if size is not None:
                 box = self.choice_boxes["size"]
                 index = box.findData(size)

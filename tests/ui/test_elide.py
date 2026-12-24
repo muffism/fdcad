@@ -122,3 +122,25 @@ def test_the_arrows_of_a_tab_row_that_scrolls_are_24_px_wide(
     arrows = [b for b in bar.findChildren(QToolButton) if b.isVisible()]
     assert len(arrows) == 2
     assert all(b.width() >= 24 for b in arrows)
+
+
+def test_a_long_pick_is_shortened_without_a_scroll_bar_over_it(qtbot: QtBot) -> None:
+    """The scroll bar took the height of the only row: the words could not be read."""
+    from fdcad.core.document.model import new_document
+    from fdcad.ui.property_panel.forms.base import PickList
+
+    picks = PickList(new_document(), "")
+    qtbot.addWidget(picks)
+    label = "Edge of Revolve 1 and Chamfer 1"
+    picks.add({"kind": "edge", "name": "edge(f6/face|f7/face)"}, label)
+    picks.resize(90, 80)
+    picks.show()
+    qtbot.waitExposed(picks)
+    rows = picks.list
+    qtbot.waitUntil(lambda: rows.viewport().width() < 90)
+    assert not rows.horizontalScrollBar().isVisible()
+    assert rows.horizontalScrollBar().maximum() == 0  # as wide as the list, so it is elided
+    row = rows.visualItemRect(rows.item(0))
+    assert row.width() <= rows.viewport().width()
+    assert row.height() <= rows.viewport().height()
+    assert label in rows.item(0).toolTip()

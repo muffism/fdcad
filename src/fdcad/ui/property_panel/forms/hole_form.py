@@ -474,6 +474,7 @@ class HoleForm(SpecForm):
     """Edits a hole feature."""
 
     favourites = True
+    many_rows = True
     first_param = "diameter"
     remembered_keys = ("hole_type", "standard", "purpose", "size", "fit", "end_condition")
     layout = (

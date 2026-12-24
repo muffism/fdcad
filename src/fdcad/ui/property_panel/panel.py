@@ -348,6 +348,8 @@ class PropertyPanel(QWidget):
     #: The last preview could not be built: the title shows red (TR314).
     incomplete = False
     started = Signal()
+    #: A panel with many rows is about to be made: its name can show already (D3003).
+    opening = Signal()
     #: The edited copy (a Feature) after any change, or None while a value is wrong.
     values_changed = Signal(object)
     #: The value the user works on ("depth", "depth2", "angle" or "angle2"), for the handles.
@@ -801,6 +803,8 @@ class PropertyPanel(QWidget):
         if form_class is not None:
             self._variables = variables
             self.form = form_class(self, feature)
+            if form_class.many_rows:
+                self.opening.emit()
             self.form.build()
             self.form.changed.connect(self._changed)
             return
@@ -1008,6 +1012,9 @@ class PropertyPanel(QWidget):
             self._show_failure(error, list(getattr(geometry, "fixes", None) or []))
         if self.body_form is not None:
             self.body_form.preview_checked(geometry)
+        warning = getattr(geometry, "warning", "")
+        if warning and not error:
+            self.failure.show_result(warning, [], warning=True)
         if error and self._not_applied:
             self.failure.add_lead(self._not_applied_lead())
 

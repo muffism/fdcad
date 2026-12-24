@@ -144,3 +144,28 @@ def test_user_thread_sizes_fill_diameter_pitch_and_class(
     from fdcad.ui.preferences import phase4_settings as prefs
 
     prefs.set_user_hole_text("")
+
+
+def test_a_hole_picks_the_size_it_is_the_tap_drill_of(qtbot: QtBot, panel: PropertyPanel) -> None:
+    """D3000: a 12 mm hole gets M14. It got M12, which cuts nothing there. Choosing M12 says
+    so in the panel, in the warning colour, and OK stays possible."""
+    from fdcad.core.features.preview import build_preview
+    from fdcad.ui.themes import theme
+    from tests.core.features.test_thread_fit import ring
+
+    doc, ext, eid = ring(12.0)
+    session = _session(qtbot, doc)
+    panel.begin(session, phase2_feature(doc, "modeled_thread", "boss"), is_new=True)
+    form, report = panel.form, session.report
+    assert report is not None and report.body is not None
+    form.take_shapes(report.body, [report.body.edge(f"edge({ext}/cap/end|{ext}/side/{eid})")])
+    box = form.choice_boxes["size"]
+    assert box.currentData() == "M14"
+    panel.preview_checked(build_preview(doc, panel.current_feature(), report.results))
+    assert not panel.failure.isVisibleTo(panel)
+    box.setCurrentIndex(box.findData("M12"))
+    panel.preview_checked(build_preview(doc, panel.current_feature(), report.results))
+    assert panel.failure.isVisibleTo(panel)
+    assert "too wide for the M12 thread" in panel.failure.label.text()
+    assert theme.palette().state_warning in panel.failure.styleSheet()
+    assert not panel.failure.buttons.count()

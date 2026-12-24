@@ -125,9 +125,9 @@ def hook_shape(feature: Feature, ctx: BuildContext) -> tuple[HookShape, list[Iss
         raise FeatureError(
             f"{name}: the lip height must be smaller than the hook height. Reduce the lip height."
         )
-    if not 0 <= draft < math.radians(89):
+    if not 0 <= draft <= math.radians(89) + 1e-9:
         raise FeatureError(
-            f"{name}: the top draft must be between 0 and 89 degrees. Enter an angle in that range."
+            f"{name}: the top draft must be from 0 to 89 degrees. Enter an angle in that range."
         )
     tip_x = top + overhang - (hook_h - lip_h) * math.tan(draft)
     if tip_x <= 0:

@@ -805,6 +805,7 @@ class MainWindow(QMainWindow):
         self.panel.escape_hook = self.stop_long_work  # type: ignore[attr-defined]  # TR126
         self.panel.started.connect(self._feature_started)
         self.panel.started.connect(self._show_feature_panel)  # D1040
+        self.panel.opening.connect(self._show_panel_name)
         self.panel.finished.connect(self._feature_finished)
         self.panel.applied.connect(self._feature_applied)  # TR221 (D963)
         self.panel.again.connect(self.commands.repeat)  # TR206: Pin
@@ -2982,6 +2983,17 @@ class MainWindow(QMainWindow):
         tab = self.current
         if tab is not None and isinstance(tab.viewport, QWidget):
             tab.viewport.setFocus()
+
+    def _show_panel_name(self) -> None:
+        """Draw the feature panel with its name now, before its many rows are made, so
+        the click on the command is answered at once (D3003)."""
+        if self.panel is None or self.properties is None:
+            return
+        if self.sketch_mode is not None and self.sketch_mode.is_open:
+            return
+        self.properties.setCurrentWidget(self.panel)
+        self._left_tab(1)
+        self.panel.repaint()
 
     def _fill_view_bar(self, tab: DocumentTab) -> None:
         """The view toolbar at the top centre of the view, and the confirmation corner (L5)."""

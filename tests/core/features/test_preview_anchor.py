@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from fdcad.core.document.model import Feature
+from fdcad.core.document.model import Feature, Param
 from fdcad.core.features.preview import build_preview
 from fdcad.core.features.preview_anchor import edge_middle, named_edge, pick_anchor
 from fdcad.core.naming.names import centroid
 from fdcad.core.naming.select import reference_for
 from fdcad.core.rebuild.runner import rebuild
+from fdcad.core.sketch.model import Sketch, sketch_to_data
 from tests.core.features.test_features import body, plate
 from tests.core.features.test_fillet import _plate_and_refs, add_fillet, top_edges
 from tests.core.features.test_shell import add_shell
@@ -66,3 +67,34 @@ def test_draft_prefers_the_neutral_face() -> None:
 
 def test_no_body_and_no_tool_gives_no_anchor() -> None:
     assert pick_anchor(Feature("fx", "shell", "Shell"), None, None) is None
+
+
+def test_hole_labels_sit_at_the_first_hole_not_in_the_middle_of_its_face() -> None:
+    doc, ext = plate()
+    b = body(rebuild(doc), ext)
+    top = b.face(f"{ext}/cap/end")
+    assert top is not None
+    face = reference_for(b, top)
+    points = Sketch()
+    points.add_point(10.0, 40.0)
+    hole = Feature(
+        "fx",
+        "hole",
+        "Hole 1",
+        params={
+            "hole_type": "simple",
+            "end_condition": "blind",
+            "diameter": Param("5", 5.0),
+            "depth": Param("4", 4.0),
+        },
+        refs={"plane": face, "face": [face]},
+        data={"positions": sketch_to_data(points)},
+    )
+    doc.features.append(hole)
+    geometry = build_preview(doc, hole, rebuild(doc))
+    assert geometry.error is None
+    assert geometry.anchor is not None
+    x, y, z = geometry.anchor
+    assert (x, y) != pytest.approx((25.0, 25.0), abs=1.0)
+    assert min(abs(x - 10.0), abs(x - 40.0)) < 0.1 and min(abs(y - 40.0), abs(y - 10.0)) < 0.1
+    assert 5.0 < z < 11.0

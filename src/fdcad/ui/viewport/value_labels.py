@@ -84,6 +84,11 @@ QUIET_AT = {
     "show_section": 0.0,
     "fit_tolerance": 0.0,
     "sections": 4.0,  # Loft: only counts with a centerline
+    "offset": 0.0,  # Thread: 0.00 mm, 0.00 deg twice and a bare 1 over the shaft
+    "start_angle": 0.0,
+    "taper_angle": 0.0,
+    "starts": 1.0,
+    "head_clearance": 0.0,  # Hole
 }
 
 
