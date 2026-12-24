@@ -272,6 +272,11 @@ def test_value_text_has_a_margin() -> None:
     assert look.VALUE_TEXT_HEIGHT == 14.0
 
 
+def test_a_diameter_in_the_view_is_not_an_empty_box() -> None:
+    """The kernel has no fallback font, and the window font has no diameter sign."""
+    assert look.value_text("\u23008.00") == " \u00d88.00 "
+
+
 def test_the_preview_is_more_see_through_now_its_colour_is_true() -> None:
     from fdcad.ui.viewport.preview import PREVIEW_TRANSPARENCY
 

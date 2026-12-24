@@ -599,8 +599,13 @@ def style_value(label: object, palette: Palette, hex_colour: str, scale: float =
 
 
 def value_text(text: str) -> str:
-    """``text`` with a space each side, so the plate has a margin round it."""
-    return f" {text} "
+    """``text`` with a space each side, so the plate has a margin round it.
+
+    The kernel draws with one font and no fallback, and most window fonts have no
+    diameter sign (U+2300): it came out as an empty box. The letter O with a stroke
+    looks the same and is in every Latin font.
+    """
+    return f" {text.replace('\u2300', '\u00d8')} "
 
 
 #: Width of the origin's three axes, in pixels at 100 percent: a little heavier than

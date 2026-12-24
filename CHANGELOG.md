@@ -6,6 +6,8 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Diameters shown on the model after clicking a feature or sketch have their sign again. It was drawn as an empty box, for example in front of 8.00.
+
 ## [1.0.0] - 2026-12-23
 
 ### Added
