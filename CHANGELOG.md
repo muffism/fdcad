@@ -15,6 +15,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Editing a sketch shows the outline of the part as it was before that sketch. The cut or boss the sketch makes itself no longer shows as part edges to snap or dimension to.
 - Smart Dimension on a single point says what to do next, instead of saying that the items cannot be dimensioned together. A refused short line keeps its reason in the status bar.
 - The bracket, plate and turned shaft tutorials can be followed as written: how to reach the back face, centerlines that start on the origin, and a turned shaft change that does what the page says.
+- The equations manager takes a new variable typed in one go, such as `Width = 100mm`, in the Add row. A name typed after Tab from the value above is no longer lost.
 
 ## [1.0.0] - 2026-12-23
 

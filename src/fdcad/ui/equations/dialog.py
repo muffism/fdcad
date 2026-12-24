@@ -102,7 +102,7 @@ class EquationsDialog(QDialog):
         )
         from fdcad.ui.equations.comfort import FormulaDelegate
 
-        self.delegate = FormulaDelegate(self.names, self.tree)
+        self.delegate = FormulaDelegate(self.names, self.tree, _PLACEHOLDER_ROLE)
         self.tree.setItemDelegateForColumn(VALUE, self.delegate)
         self.filter = QLineEdit()
         self.filter.setObjectName("equations_filter")
@@ -410,7 +410,12 @@ class EquationsDialog(QDialog):
         self._filling = True
         try:
             if item.data(0, _PLACEHOLDER_ROLE):
-                typed = unquote(item.text(NAME)) if column == NAME else ""
+                # Tab from the value above starts typing in the hidden value cell.
+                typed = item.text(column).strip() if column in (NAME, VALUE) else ""
+                if column != NAME:
+                    item.setText(column, "")
+                name, _equals, value = typed.partition("=")  # "Width = 100mm" in one go
+                typed = unquote(name.strip())
                 if not typed or typed == text.EQ_ADD[section]:
                     item.setText(NAME, text.EQ_ADD[section])
                     return
@@ -418,11 +423,14 @@ class EquationsDialog(QDialog):
                 item.setData(0, _PLACEHOLDER_ROLE, False)
                 item.setForeground(0, QBrush())
                 item.setText(NAME, quote(typed))
-                item.setText(VALUE, "=")
+                item.setText(VALUE, "=" + value.strip())
                 item.setFirstColumnSpanned(False)
                 self._add_placeholder(section)
-                self._new_row = item
-                QTimer.singleShot(0, lambda: self._edit_value(item))
+                if value.strip():
+                    QTimer.singleShot(0, lambda: self._next_row(item, section))
+                else:
+                    self._new_row = item
+                    QTimer.singleShot(0, lambda: self._edit_value(item))
             elif column == NAME:
                 item.setText(NAME, quote(item.text(NAME)))
             elif column == VALUE and item is self._new_row:
