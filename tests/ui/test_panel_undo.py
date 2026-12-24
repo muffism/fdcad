@@ -113,6 +113,21 @@ def test_undo_with_no_change_left_says_what_to_do(window: MainWindow) -> None:
     assert window.status.text() == strings.PANEL_NO_REDO
 
 
+def test_a_redo_that_works_takes_the_nothing_left_message_away(window: MainWindow) -> None:
+    panel, body, edges = _fillet(window)
+    panel.form.take_shapes(body, [edges[0]])
+    _settle(panel, 1)
+    _type(panel, panel.form.fields["radius"], "4.5")
+    _settle(panel, 2)
+    _press(Qt.Key.Key_Z)
+    _press(Qt.Key.Key_Z)
+    _press(Qt.Key.Key_Z)
+    assert window.status.text() == strings.PANEL_NO_UNDO
+    _press(Qt.Key.Key_Y)
+    assert len(panel.form.items.refs()) == 1
+    assert window.status.text() != strings.PANEL_NO_UNDO
+
+
 def test_the_part_has_its_undo_back_when_the_panel_closes(window: MainWindow) -> None:
     panel, body, edges = _fillet(window)
     session = window.current.session  # type: ignore[union-attr]

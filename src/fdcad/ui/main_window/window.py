@@ -819,7 +819,7 @@ class MainWindow(QMainWindow):
         self.panel.finished.connect(self._undo_for_editing)
         self.panel.refilled.connect(self._feature_refilled)
         self.undo_group.addStack(self.panel.history.stack)
-        self.panel.history.nothing_left.connect(self.show_prompt)
+        self.panel.history.nothing_left.connect(self._no_panel_step)
         from fdcad.ui.main_window.shown_picks import ShownPicks
 
         self.shown_picks = ShownPicks(self)  # D2943
@@ -2867,6 +2867,12 @@ class MainWindow(QMainWindow):
         that started it goes away, since it covers the prompt (D2914)."""
         self.statusBar().clearMessage()
         self.status.setText(text)
+
+    def _no_panel_step(self, text: str) -> None:
+        """The open panel has nothing to undo or redo. The next step that works, or a few
+        seconds, takes this message away (D3040)."""
+        self.statusBar().clearMessage()
+        self.feedback.flash(text)
 
     def is_prompting(self) -> bool:
         """True while a command waits for a click: a plane pick or a sketch tool."""
