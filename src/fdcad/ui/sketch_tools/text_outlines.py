@@ -17,6 +17,7 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF, QTran
 
 from fdcad.core.kernel import kernel_job
 from fdcad.core.sketch.model import Sketch
+from fdcad.core.sketch.text import SketchText
 from fdcad.core.sketch.text_outline import followed, outline_key
 from fdcad.ui import strings
 from fdcad.ui.background import start_job
@@ -76,18 +77,19 @@ class TextOutlines(QObject):
         self.field_values: Callable[[Sketch], dict[str, Any]] | None = None
         self._job: OutlineJob | None = None
 
-    def _items(self) -> dict[str, tuple[str, Sketch]]:
+    def filled_in(self) -> list[SketchText]:
+        """The text items as they show: with the values of their ``{name}`` fields."""
         from fdcad.core.sketch.text_fields import expand, has_fields
 
         sketch = self.canvas.edit.sketch
-        values: dict[str, Any] | None = None
-        out: dict[str, tuple[str, Sketch]] = {}
-        for t in sketch.texts:
-            if self.field_values is not None and has_fields([t]):
-                values = self.field_values(sketch) if values is None else values
-                t = dataclasses.replace(t, text=expand(t.text, values))
-            out[t.id] = (outline_key(t, sketch), followed(t, sketch))
-        return out
+        if self.field_values is None or not has_fields(sketch.texts):
+            return list(sketch.texts)
+        values = self.field_values(sketch)
+        return [dataclasses.replace(t, text=expand(t.text, values)) for t in sketch.texts]
+
+    def _items(self) -> dict[str, tuple[str, Sketch]]:
+        sketch = self.canvas.edit.sketch
+        return {t.id: (outline_key(t, sketch), followed(t, sketch)) for t in self.filled_in()}
 
     def refresh(self) -> None:
         """Start working out the outlines that are missing or out of date. One job runs at

@@ -2299,7 +2299,8 @@ GUIDE_MADE = "Guide added. Its ends, middle, thirds and quarters snap until the 
 #: TR121 item 1 (D1713): Explode Text.
 TEXT_EXPLODE = "Explode Text"
 TEXT_EXPLODING = "Turning the text into curves..."
-TEXT_EXPLODED = "Turned {count} text items into curves. Edit them like any sketch curves."
+TEXT_EXPLODED = "Turned the text into curves. Edit them like any sketch curves."
+TEXTS_EXPLODED = "Turned {count} text items into curves. Edit them like any sketch curves."
 TEXT_EXPLODE_FAILED = (
     "A text could not be turned into curves. Change its font or size, then try again."
 )

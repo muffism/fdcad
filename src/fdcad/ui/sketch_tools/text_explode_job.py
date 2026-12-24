@@ -53,7 +53,9 @@ def explode_texts(canvas: SketchCanvas) -> ExplodeJob | None:
     sketch = canvas.edit.sketch
     if not sketch.texts:
         return None
-    job = ExplodeJob(copy.deepcopy(sketch))
+    shown = copy.deepcopy(sketch)
+    shown.texts = copy.deepcopy(canvas.text_outlines.filled_in())  # the curves show the
+    job = ExplodeJob(shown)  # values of {name} fields, as the text did
     ids = [t.id for t in sketch.texts]
 
     def done(found: dict[str, Any]) -> None:
@@ -70,7 +72,8 @@ def explode_texts(canvas: SketchCanvas) -> ExplodeJob | None:
                     apply_explode(canvas.edit.sketch, tid, pieces)
 
             canvas.run(change)
-        note = failed[0] if failed else strings.TEXT_EXPLODED.format(count=len(good))
+        done_note = strings.TEXT_EXPLODED if len(good) == 1 else strings.TEXTS_EXPLODED
+        note = failed[0] if failed else done_note.format(count=len(good))
         canvas.status_message.emit(note)
 
     job.signals.done.connect(done)
