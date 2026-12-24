@@ -50,6 +50,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QStackedLayout,
     QStackedWidget,
+    QTabBar,
     QTabWidget,
     QToolBar,
     QVBoxLayout,
@@ -3389,8 +3390,18 @@ class MainWindow(QMainWindow):
         return True
 
     def _left_tab(self, index: int) -> None:
-        if self.left is not None:
-            self.left.setCurrentIndex(index)
+        """Show a tab of the left panel. When the field or the tree that had the keyboard
+        goes away, Qt gives it to the next control, often a row of tabs, where Enter,
+        Escape and Delete do nothing. The 3D view gets it instead (D3047)."""
+        if self.left is None:
+            return
+        before = QApplication.focusWidget()
+        self.left.setCurrentIndex(index)
+        after, tab = QApplication.focusWidget(), self.current
+        if tab is None or (after is before and not isinstance(after, QTabBar)):
+            return
+        if isinstance(tab.viewport, QWidget) and tab.viewport.isVisible():
+            tab.viewport.setFocus()
 
     # View and tools ---------------------------------------------------------------------
 

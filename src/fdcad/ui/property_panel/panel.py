@@ -768,7 +768,7 @@ class PropertyPanel(QWidget):
             self._held_since = time.monotonic()
             self.groups_box.setUpdatesEnabled(False)
             self.groups_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            QTimer.singleShot(0, self._release_frames)
+            QTimer.singleShot(0, self, self._release_frames)  # not after the panel is gone
 
     def _release_frames(self) -> None:
         if any(g.isVisible() and g.is_squeezed() for g in self.groups.values()):
@@ -778,7 +778,7 @@ class PropertyPanel(QWidget):
         self._held_turns += 1
         late = self._held_turns >= _HOLD_TURNS and time.monotonic() - self._held_since >= _HOLD_S
         if self._settled_turns < _SETTLE_TURNS and not late:
-            QTimer.singleShot(0, self._release_frames)
+            QTimer.singleShot(0, self, self._release_frames)
             return
         self._held_since = 0.0
         self.groups_box.setUpdatesEnabled(True)

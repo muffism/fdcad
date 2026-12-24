@@ -13,6 +13,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Feature panels open faster, most of all on large parts: on the gearbox sample the Hole panel takes about a third less time (D3044).
 - Keys from the shortcuts list that did nothing now work: Trim T, Offset O, Mirror W, Convert Entities Ctrl+Shift+C, Linear and Circular Sketch Pattern Alt+L and Alt+P, Move Face Shift+M, Paste Appearance Ctrl+Shift+V. The list no longer names keys of commands that do not exist (D3045).
 - Diameters in the 3D view show the diameter sign again, not an empty box (D3046).
+- Escape, Enter and Delete work right after a panel closes, and Escape closes a Plane panel that was opened from the tree. The keyboard was left on a row of tabs (D3047).
 
 ## [1.0.0] - 2026-12-23
 

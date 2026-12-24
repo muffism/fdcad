@@ -4630,3 +4630,7 @@ Reason: A key in the list that does nothing reads as a fault.
 D3046: Diameter values in the view use the letter O with a stroke (2026-12-24, follows D2762). Since D2762 the kernel draws values in the window's font. The kernel takes every letter from that one font, and Segoe UI has no true diameter sign, so each hole showed an empty box before its size. The value now starts with U+00D8, which is in every text font. The sketch editor keeps the true sign, because Qt finds a font that has it.
 Status: Default
 Reason: The first thing a user sees when a hole is picked must be readable.
+
+D3047: The keyboard goes to the 3D view when the panel or the tree that had it goes away (2026-12-24, follows D2915 and the rule in `_show_feature_panel`). A feature closed from one of its fields, and a Plane started with the tree in use, left the keyboard on a row of tabs or on the next button. Escape did not close the Plane panel, Enter did not repeat the last command and Delete did nothing until a click in the view. `_left_tab`, the one place where the app changes the tab of the left panel, now hands the keyboard to the view when Qt has moved it. A tree or field that still has it keeps it. A tab the user picks by hand changes nothing.
+Status: Default
+Reason: The view is where the next step happens, and its keys are the ones the status bar names.

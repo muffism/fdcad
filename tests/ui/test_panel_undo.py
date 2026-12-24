@@ -207,3 +207,50 @@ def test_noting_a_step_leaves_the_message_line_alone(window: MainWindow) -> None
     panel.message.setText("Pick edges in the view.")
     panel.history.note()
     assert panel.message.text() == "Pick edges in the view."
+
+
+@pytest.mark.parametrize("close", ["escape", "enter", "cancel"])
+def test_the_keyboard_goes_to_the_view_when_the_panel_closes(
+    window: MainWindow, close: str
+) -> None:
+    """D3047: it went to the row of tabs, where Enter, Escape and Delete did nothing."""
+    tab, panel = window.current, window.panel
+    assert tab is not None and panel is not None
+    extrude = next(f for f in tab.session.document.features if f.type == "extrude")
+    window.edit_feature(extrude.id)
+    _settle(panel)
+    field = panel._active_field()
+    assert field is not None
+    field.edit.setFocus()
+    assert QApplication.focusWidget() is field.edit
+    if close == "cancel":
+        window.confirm_cancel()
+    else:
+        QTest.keyClick(field.edit, Qt.Key.Key_Escape if close == "escape" else Qt.Key.Key_Return)
+    QTest.qWait(1)
+    assert window.editing == ""
+    assert QApplication.focusWidget() is tab.viewport
+
+
+def test_the_keyboard_stays_where_the_user_put_it(window: MainWindow) -> None:
+    """A panel that closes does not take the keyboard from the tree (D3047)."""
+    tab, panel = window.current, window.panel
+    assert tab is not None and panel is not None and window.left is not None
+    extrude = next(f for f in tab.session.document.features if f.type == "extrude")
+    window.edit_feature(extrude.id)
+    _settle(panel)
+    window.left.setCurrentIndex(0)
+    window.tree.setFocus()
+    window.confirm_cancel()
+    assert QApplication.focusWidget() is window.tree
+
+
+def test_escape_closes_a_plane_panel_opened_from_the_tree(window: MainWindow) -> None:
+    """The tree went away with the keyboard in it, so Escape reached nothing (D3047)."""
+    tab = window.current
+    assert tab is not None and window.left is not None
+    window.left.setCurrentIndex(0)
+    window.tree.setFocus()
+    window.commands.actions["feature.ref_plane"].trigger()
+    assert window.reference_tool.is_open
+    assert QApplication.focusWidget() is tab.viewport
