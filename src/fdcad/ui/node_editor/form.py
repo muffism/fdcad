@@ -78,6 +78,7 @@ class NodeForm(QWidget):
         self.node: Node | None = None
         self.fields: dict[str, QWidget] = {}
         self.run_anyway: QPushButton | None = None
+        self._note: QLabel | None = None  # the result's error or warning
         self.message = QLabel(strings.NOTHING_SELECTED)
         self.message.setWordWrap(True)
         self.layout_.addRow(self.message)
@@ -88,6 +89,7 @@ class NodeForm(QWidget):
             self.layout_.removeRow(0)
         self.fields = {}
         self.run_anyway = None
+        self._note = None
 
     def show_node(
         self,
@@ -123,8 +125,18 @@ class NodeForm(QWidget):
             self.layout_.addRow(setting.title, widget)
         if node.type == "slider":
             self._slider_row(node)
-        if result is not None and (result.error or result.warning):
-            text = QLabel(result.error or result.warning or "")
+        self.show_note(result)
+
+    def show_note(self, result: NodeResult | None) -> None:
+        """Show the node's error or warning under its settings, or take it away. The
+        fields stay as they are: a result can arrive while the user types in one."""
+        for old in (self._note, self.run_anyway):
+            if old is not None:
+                self.layout_.removeRow(old)
+        self._note = self.run_anyway = None
+        node = self.node
+        if node is not None and result is not None and (result.error or result.warning):
+            self._note = text = QLabel(result.error or result.warning or "")
             text.setWordWrap(True)
             text.setObjectName("node_message")
             self.layout_.addRow(text)

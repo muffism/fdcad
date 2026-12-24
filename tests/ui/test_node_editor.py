@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import QPointF, QSettings, Qt
+from PySide6.QtWidgets import QLabel, QLineEdit
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.document.model import Param, new_document
@@ -172,6 +173,28 @@ def test_move_group_comment_delete(qtbot: QtBot, window: MainWindow) -> None:
     assert panel.graph is not None and panel.graph.find(a) is not None
 
 
+def test_a_new_comment_covers_no_node_and_takes_the_typing(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    """Add Comment put the note over the nodes in the middle of the canvas, and the text
+    typed next went to the canvas."""
+    part(qtbot, window)
+    panel = editor(window)
+    window.commands.trigger("graph.editor")
+    middle = panel.view.mapToScene(panel.view.viewport().rect().center())
+    panel.add_node("value", middle)
+    note = panel.add_comment()
+    second = panel.add_node("sphere")  # the Add Node button gives no place either
+    assert note is not None and second is not None
+    rects = [i.sceneBoundingRect() for i in panel.scene.items_by_id.values()]
+    assert len(rects) == 3
+    assert not any(a.intersects(b) for a in rects for b in rects if a is not b)
+    panel.add_comment()
+    text = panel.form.fields["text"]
+    assert isinstance(text, QLineEdit)
+    assert text.selectedText() == text.text() != ""
+
+
 def test_copy_and_paste_gives_new_ids_and_inner_wires(qtbot: QtBot, window: MainWindow) -> None:
     part(qtbot, window)
     panel = editor(window)
@@ -225,6 +248,23 @@ def test_ghost_preview_and_node_errors(qtbot: QtBot, window: MainWindow) -> None
     assert "error" in panel.status.text()
     assert panel.ghosts == []
     assert tab.viewport is not None
+
+
+def test_a_result_that_arrives_keeps_what_is_being_typed(qtbot: QtBot, window: MainWindow) -> None:
+    """The settings were built again when the preview finished, so typing right after
+    adding a node lost the text, and the next keys ran shortcuts of the window."""
+    part(qtbot, window)
+    panel = editor(window)
+    for type_name, says in (("sphere", False), ("attractor", True)):
+        nid = panel.add_node(type_name, QPointF(0, 0))
+        field = panel.form.fields["radius"]
+        assert isinstance(field, QLineEdit)
+        field.setText("7")
+        assert nid is not None and panel.wait()
+        assert panel.result is not None and nid in panel.result.nodes
+        assert panel.form.fields["radius"] is field and field.text() == "7"
+        note = panel.form.findChild(QLabel, "node_message")
+        assert (note is not None) == says
 
 
 def test_run_anyway_for_large_booleans(qtbot: QtBot, window: MainWindow) -> None:
@@ -296,6 +336,23 @@ def test_zoom_and_pan(qtbot: QtBot, window: MainWindow) -> None:
     panel.add_node("value")
     view.fit()
     assert view.zoom <= 1.0
+
+
+def test_fit_graph_fills_the_canvas(qtbot: QtBot, window: MainWindow) -> None:
+    """A wire that runs back to a node on its left has handles far outside its curve, and
+    Fit Graph made room for them: the nodes took half of a narrow canvas."""
+    part(qtbot, window)
+    panel = editor(window)
+    window.commands.trigger("graph.editor")
+    a = panel.add_node("sphere", QPointF(600, 0))
+    b = panel.add_node("lattice", QPointF(0, 200))
+    assert a and b and panel.add_wire(Wire(a, "body", b, "body"))
+    panel.fit()
+    view = panel.view
+    seen = view.mapToScene(view.viewport().rect()).boundingRect()
+    drawn = panel.scene.drawn_rect()
+    assert seen.contains(drawn)
+    assert drawn.width() > 0.9 * seen.width() or drawn.height() > 0.9 * seen.height()
 
 
 def test_delete_key_on_the_canvas(qtbot: QtBot, window: MainWindow) -> None:
@@ -438,7 +495,7 @@ def test_settings_fit_with_a_theme_stylesheet(
 
 def test_node_keys_leave_a_text_field_alone(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
     """Audit C item 15 (D741): Backspace typed in the settings pane deleted nodes."""
-    from PySide6.QtWidgets import QApplication, QDoubleSpinBox, QLineEdit, QPushButton
+    from PySide6.QtWidgets import QApplication, QDoubleSpinBox, QPushButton
 
     from fdcad.ui.node_editor.install import typing_in_field
 
