@@ -68,6 +68,7 @@ from fdcad.ui.sketch_tools.edit import (
     centres_for_distance,
     dimension_kind,
     distance_ends,
+    kinds_of,
     label_anchor,
     label_position,
     locked_type,
@@ -1036,16 +1037,21 @@ class SketchCanvas(QWidget):
         if self.tool is not None:
             self._set_tool_keys(event.modifiers())
             snap = self._snap_at(pos)
-            typed, before = bool(self.tool.locks), len(self.tool.clicks)
+            typed = bool(self.tool.locks) or getattr(self.tool, "refused", False)
+            before = len(self.tool.clicks)
             self._watch_rest(None)  # a click is not a rest
             self._clicked_at = pos
             placed = self.tool.click(snap)
             if typed and (placed or len(self.tool.clicks) != before):
-                self._say_ready()  # the note about the typed size is done with
+                self._say_ready()  # the note about the typed size or refused click is done with
             if placed:
                 self.changed()
                 self.edit.skip_next = False  # Tab skips one click's relations (TR231)
             self._tool_note()
+            if getattr(self.tool, "refused", False) and self.tool.clicks:
+                off = self.to_sketch(pos)  # where the click was, before it snapped to the start
+                if dist(off, self.tool.clicks[0].xy) > self.tolerance / 2:  # no double click
+                    self.status_message.emit(tool_text.LINE_TOO_SHORT)
             self.tool_values_changed.emit()  # the panel's prompt names the next click
             if self.tool.finished:
                 self._end_finished_tool()
@@ -1554,10 +1560,11 @@ class SketchCanvas(QWidget):
         dtype = locked_type(dtype, self.dim_lock)  # TR111 item 1 (D1707)
         self.dim_lock = None
         if dtype is None:
-            alone = len(self.dim_picks) == 1
-            self.status_message.emit(
-                strings.DIMENSION_NEEDS_SECOND if alone else strings.DIMENSION_NOT_POSSIBLE
-            )
+            text = strings.DIMENSION_NOT_POSSIBLE
+            if len(self.dim_picks) == 1:
+                point = kinds_of(self.edit.sketch, self.dim_picks) == ["point"]
+                text = strings.DIMENSION_ONE_POINT if point else strings.DIMENSION_NEEDS_SECOND
+            self.status_message.emit(text)
             self._drop_copies()
             self.dim_picks = []
             self.update()
@@ -3112,7 +3119,8 @@ class SketchCanvas(QWidget):
     def rest_on_point(self, pid: str) -> str:
         """Use sketch point ``pid`` for a guide (TR232, D1714)."""
         done = self.guides.rest_on(self.edit.sketch.xy(pid))
-        if done == "started":
+        if done == "started" and not getattr(self.tool, "refused", False):
+            # A refused click stays explained: the cursor still rests on the start.
             self.status_message.emit(strings.GUIDE_STARTED)
         elif done == "made":
             self.status_message.emit(strings.GUIDE_MADE)

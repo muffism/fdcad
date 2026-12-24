@@ -2978,10 +2978,15 @@ class MainWindow(QMainWindow):
     def hide_side_panel(self) -> None:
         """Return the Properties tab to the property panel."""
         if self.properties is not None and self.panel is not None:
+            focus = QApplication.focusWidget()
             while self.properties.count() > 1:
                 extra = self.properties.widget(1)
                 if extra is None:
                     break
+                if focus is not None and extra.isAncestorOf(focus) and self.current is not None:
+                    # Else the part tabs get it, and Esc and Enter do nothing for the
+                    # feature that was open under this panel.
+                    self.current.viewport.setFocus()
                 self.properties.removeWidget(extra)
             self.properties.setCurrentWidget(self.panel)
             # A feature that is open keeps its panel in front; else back to the tree.
@@ -3404,7 +3409,7 @@ class MainWindow(QMainWindow):
 
         from fdcad.core.sketch.links import apply_links, updates_from_data
         from fdcad.core.sketch.model import sketch_from_data, sketch_to_data
-        from fdcad.core.sketch.solver import SketchSolveError, solve
+        from fdcad.core.sketch.solver import SketchSolveError, mark_sides, solve
         from fdcad.ui.commands.document import ReplaceFeature
 
         try:
@@ -3412,6 +3417,9 @@ class MainWindow(QMainWindow):
         except KeyError:
             return False
         sketch = sketch_from_data(feature.data)
+        with contextlib.suppress(SketchSolveError):
+            solve(sketch)  # as it is built now, so each side is the one on screen
+        mark_sides(sketch)
         if not apply_links(sketch, updates_from_data(fix.data.get("updates"))):
             return False
         with contextlib.suppress(SketchSolveError):

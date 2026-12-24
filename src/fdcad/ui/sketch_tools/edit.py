@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import copy
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from fdcad.core.document.model import Feature, Param
 from fdcad.core.sketch.explain import item_names
@@ -44,6 +44,7 @@ from fdcad.core.sketch.solver import (
     SolveResult,
     defined_entities,
     drag,
+    mark_sides,
     measure,
     solve,
 )
@@ -248,8 +249,10 @@ class SketchEdit:
 
     # Solving ------------------------------------------------------------------------
 
-    def refresh(self, full: bool = True) -> None:
-        """Solve and update status. ``full`` also works out which entities are defined."""
+    def refresh(self, full: bool = True, mark: bool = True) -> None:
+        """Solve and update status. ``full`` also works out which entities are defined.
+        With ``mark`` each distance to a line keeps the side it is on now (D3076). A
+        sketch that is only opened is left as it was stored."""
         from fdcad.core.sketch.problems import solve_around
         from fdcad.core.sketch.settle import settle
         from fdcad.core.sketch.sides import broken_locks, signature
@@ -257,6 +260,9 @@ class SketchEdit:
         before = signature(self.sketch)
         if self._loaded is not None and sketch_to_data(self.sketch) != self._loaded:
             self._loaded = None
+        mark = mark and self._loaded is None and self.changed
+        if mark:
+            mark_sides(self.sketch)
         if self._loaded is None:
             settle(self.sketch)  # a changed dimension leaves the free arcs as drawn (D3024)
         try:
@@ -269,6 +275,8 @@ class SketchEdit:
             self.error = str(exc)
         if self.result is not None and self.result.solved:
             follow_references(self.sketch, self.result.measured)
+            if mark:
+                mark_sides(self.sketch)
             after = signature(self.sketch)
             self._note_jumps(before, after)
             self.broken_locks = broken_locks(self.sketch, after)
@@ -496,8 +504,9 @@ class SketchEdit:
         if not any(not u.lost and u.entity in self.sketch.entities for u in updates):
             return 0
         self.checkpoint()
+        mark_sides(self.sketch)
         moved = apply_links(self.sketch, updates)
-        self.refresh()
+        self.refresh(mark=False)  # the sketch keeps its side of the edges that moved
         return moved
 
     def line(self, eid: str) -> Line:
@@ -1055,10 +1064,21 @@ def same_sketch(a: Sketch, b: Sketch, tol: float = 1e-9) -> bool:
             return False
     return (
         a.relations == b.relations
-        and a.dimensions == b.dimensions
+        and _same_dimensions(a, b)
         and a.pictures == b.pictures
         and a.texts == b.texts
         and a.keep_sides == b.keep_sides
+    )
+
+
+def _same_dimensions(a: Sketch, b: Sketch) -> bool:
+    """Equal dimensions. A side that only one of the two has stored is no change."""
+    if len(a.dimensions) != len(b.dimensions):
+        return False
+    return all(
+        da == db
+        or (None in (da.side, db.side) and replace(da, side=None) == replace(db, side=None))
+        for da, db in zip(a.dimensions, b.dimensions, strict=True)
     )
 
 
@@ -1450,6 +1470,12 @@ def _side(sketch: Sketch, axis: Line, p: Vec) -> float:
     return (x2 - x1) * (p[1] - y1) - (y2 - y1) * (p[0] - x1)
 
 
+def _is_axis(line: Line) -> bool:
+    """True for a centerline the user drew. The fixed copy of a part edge is a
+    construction line too, but a distance to an edge is never a diameter (D3075)."""
+    return line.construction and line.source is None
+
+
 def doubled_order(sketch: Sketch, ids: list[str], place: Vec | None) -> list[str] | None:
     """[line, centerline] when the text sits beyond the centerline from the line, else None.
 
@@ -1463,12 +1489,12 @@ def doubled_order(sketch: Sketch, ids: list[str], place: Vec | None) -> list[str
     lines = [e for e in ents if isinstance(e, Line)]
     points = [e for e in ents if isinstance(e, Point)]
     if len(lines) == 2:
-        axes = [e for e in lines if e.construction]
+        axes = [e for e in lines if _is_axis(e)]
         if len(axes) != 1 or not _parallel(sketch, lines[0], lines[1]):
             return None
         axis = axes[0]
         other: Line | Point = lines[1] if lines[0] is axis else lines[0]
-    elif len(lines) == 1 and len(points) == 1 and lines[0].construction:
+    elif len(lines) == 1 and len(points) == 1 and _is_axis(lines[0]):
         axis, other = lines[0], points[0]
     else:
         return None
@@ -1493,7 +1519,7 @@ def symmetric_order(sketch: Sketch, ids: list[str], place: Vec | None) -> list[s
     if not all(isinstance(e, Line) for e in ents):
         return None
     lines = [e for e in ents if isinstance(e, Line)]
-    axes = [e for e in lines if e.construction]
+    axes = [e for e in lines if _is_axis(e)]
     if len(axes) != 1 or _parallel(sketch, lines[0], lines[1]):
         return None
     axis = axes[0]

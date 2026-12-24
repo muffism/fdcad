@@ -13,7 +13,13 @@ from __future__ import annotations
 import planegcs
 
 from fdcad.core.sketch.model import Arc, Circle, Line, Point, Sketch
-from fdcad.core.sketch.solver import SketchSolveError, _build, _Builder, _components
+from fdcad.core.sketch.solver import (
+    SketchSolveError,
+    _build,
+    _Builder,
+    _components,
+    crossed_sides,
+)
 
 Vec = tuple[float, float]
 
@@ -43,6 +49,7 @@ def settle(sketch: Sketch) -> bool:
         before = _places(group)
         try:
             done = not _met(_build(group)) and _settle_group(group, before)
+            done = done and not crossed_sides(group)  # the solve keeps the sides (D3076)
         except SketchSolveError:
             done = False  # an item names something unsuitable: the solve reports it
         if not done:

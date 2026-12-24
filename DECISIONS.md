@@ -4754,3 +4754,31 @@ Reason: Y is up in FDCAD (D67). Someone who chose Top got a cut at the Front Pla
 D3098: Saved measurements do not read a spline as a circle
 Status: Default
 Reason: The Measure window reads a circle that a sweep or an import stores as a spline, and gives its diameter. The saved Measurement feature keeps the old values: formulas read them, and with two such ends distance would turn into 0, so a saved part could change shape. The owner can choose to change this with a new version of the feature.
+
+D3070: A copied part edge that only got longer or shorter is not out of date (2026-12-23, adds to D250 and D2945). A hole dimensioned from the edges of a plate keeps a fixed copy of each edge. When the plate got wider, the copy of its bottom edge no longer had the length of the edge, and the bar said that the part was built with the old places, although each hole sat right. `links.check_links` now leaves such a copy out when it is a construction line that still lies along its edge, and nothing in the sketch uses its ends or its length: no dimension or relation on an end point, no length dimension, no midpoint, equal or symmetric relation, no text along it and no block. Update Copies would change nothing in the part then. Every other copy is checked as before, and no copy moves by itself.
+Status: Default
+Reason: The first tutorial ends with a change of the plate's width, and the warning told a new user that a correct part was wrong.
+
+D3071: Enter in an open sketch never runs a feature command (2026-12-23, new user test). Found at the same time as D3090, which holds: the newest sketch tool runs again, also when a feature command was used after it.
+Status: Default
+Reason: a stray Enter must not leave the sketch or start a feature. Repeat Last Command works as before in the part view.
+
+D3072: Every outline of an open sketch shows the part before that sketch (2026-12-24, tutorial test). The section outline, the turned outline, Intersection Curves and Silhouette now use the same part as the snaps of D250: the part before an existing sketch, the finished part for a new one. They used the finished part, so an edited groove sketch drew its own groove as a part edge, and Smart Dimension or Intersection Curves could copy an edge that the sketch itself makes.
+Status: Default
+Reason: a sketch must not measure to its own result. Nothing in saved parts changes.
+
+D3073: A polygon whose sides touch the circle stays regular (2026-12-24, hex fasteners tutorial). Changes D277 item 3 for new polygons. Equal sides that all touch a circle do not have to be regular when their number is even: the corners can be wide and narrow in turn, and the solver took that way when the size changed (corners up to 63 degrees apart on a hexagon drawn at 12 mm and sized to 40 mm, while the sketch said Fully defined). The corners now lie on a second construction circle about the same centre, all sides stay Equal, and one side is Tangent to the sized circle. Freedoms are as before: centre, size and turn. Polygons in saved parts keep their relations and their shape. When such a polygon is uneven, its sketch gets a warning, and Edit Polygon and OK makes it regular and keeps a formula in its size. The nut and bolt and hex fasteners samples were saved again; their golden results are the same.
+Status: Default
+Reason: wrong shapes without a word. Rebuilding saved polygons by themselves would change parts, so the user decides.
+
+D3074: A thread's stored clearance shows as Print Fit (2026-12-24, nut and bolt tutorial). A modelled thread can hold `clearance`, which wins over `print_fit`, but the panel had no field for it: the nut and bolt sample had 0.1 mm of clearance, its panel said Print Fit None, and a fit chosen there changed nothing. The panel now shows such a value as Print Fit, Clearance with that Fit Tolerance, which is the same shape, and OK stores it that way. A thread that also has a Thread Class keeps the stored value, because the class would add to it. The sample was saved again with Print Fit; its golden result is the same.
+Status: Default
+Reason: a value that shapes the part must be visible and changeable in its panel.
+
+D3075: A distance to a part edge is never doubled (2026-12-24, storage bin tutorial). Smart Dimension gives a diameter when the text goes past a centerline (D123 item 5), and a symmetric angle in the same way (D2200). The fixed copy of a picked part edge is a construction line, so it counted as a centerline: a side dimensioned from the bin's edge as 1.6 mm with the text outside the part was placed 0.8 mm in, and diameter mode then stayed on for the next one. Only construction lines the user drew count now. Dimensions already in a sketch keep their type. A diameter to a part edge can still be made with a centerline drawn along it.
+Status: Default
+Reason: the text of an edge distance is usually placed outside the part, which is just the side that doubled it.
+
+D3076: Distances to a line keep their side (2026-12-24, storage bin tutorial; extends D770). A distance to a line or part edge has a solution on each side, and a new width or height often landed on the far one: a cavity dimensioned 1.6 mm inside an edge came out 1.6 mm outside it, with no word. (1) The sketch editor stores the side of every distance and doubled distance to a line as `side`, read from the geometry before and after each solve, so moving or dragging geometry across the line still changes it. (2) The solver first solves as before. Only when a stored side came out wrong, or a line lost its whole length, does it solve again with the side set (level and upright lines) or in small steps (at most 60 solves), and it takes that result when every side is right. (3) Update Copies keeps the side too, so a line follows an edge that moves past it. (4) Sketches saved before have no stored side and rebuild to exactly the geometry they had. When such a sketch lands on the other side the feature gets a warning. A sketch that is only opened is not touched; its first change stores the sides.
+Status: Default
+Reason: a changed value must not move a wall to the outside of a part; saved parts must not change by themselves, so the side is stored from now on instead of being guessed for old files.

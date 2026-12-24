@@ -13,7 +13,7 @@ import copy
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtCore import QModelIndex, QObject, QPersistentModelIndex, QSize, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QResizeEvent
 from PySide6.QtWidgets import (
     QFrame,
@@ -23,6 +23,8 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QPushButton,
     QSizePolicy,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QVBoxLayout,
     QWidget,
 )
@@ -79,6 +81,17 @@ def ref_label(doc: Document, ref: dict[str, Any]) -> str:
     return strings.PICK_LABELS.get(kind, "{feature}").format(feature=owner)
 
 
+class _ShortRows(QStyledItemDelegate):
+    """Rows as wide as the list, so a long name ends in dots (its tooltip has it all).
+    A scroll bar for it covered the only row."""
+
+    def sizeHint(  # noqa: N802
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> QSize:
+        size = super().sizeHint(option, index)
+        return QSize(1, size.height())
+
+
 class PickList(QWidget):
     """A list of picked items with Remove and, optionally, Move Up and Move Down.
 
@@ -99,6 +112,8 @@ class PickList(QWidget):
         self.list = QListWidget()
         self.list.setToolTip(tooltip)
         self.list.setObjectName("pick_list")
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.list.setItemDelegate(_ShortRows(self.list))
         self.remove = QPushButton(strings.PICK_REMOVE)
         self.remove.setToolTip(strings.PICK_REMOVE_TIP)
         self.remove.clicked.connect(self.remove_selected)

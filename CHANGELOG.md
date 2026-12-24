@@ -73,6 +73,25 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Export Section and Outline names the planes as the feature tree does, and the drawing lies as a sketch on that plane. Its Top was the Front Plane of the part, and its Front the Top Plane seen from below.
 - Compare Bodies: the window grows with its message, so the whole answer can be read. Its volumes, and those of Interference Check, Enclosed Cavities, Pick Bodies and Vent, never show as a power of ten.
 - The user guide names the tab and list of the print tools as the app does.
+- The Variables tab: Tab goes from a name to its expression and typing is not lost when the rebuild ends, Add Variable starts on the new name, the Kind box shows its whole word, a value typed with a unit sets the kind, and an edit no longer drops the group, type, allowed values and CSV file of the variables.
+- Changing the width of a plate no longer warns that its holes are out of date when they are placed right: an edge that only got longer or shorter does not matter to a dimension from that edge (D3070).
+- Deleting a feature that has a problem also closes its problem box and its row of buttons, which stayed on the screen.
+- The Measure window leaves room between the names and the values in its table, and shows one more row of it.
+- A line click too close to its start no longer does nothing without a word. The status bar says why, and to zoom in or type the length.
+- Editing a sketch shows the outline of the part as it was before that sketch. The cut or boss the sketch makes itself no longer shows as part edges to snap or dimension to.
+- Smart Dimension on a single point says what to do next, instead of saying that the items cannot be dimensioned together. A refused short line keeps its reason in the status bar.
+- The bracket, plate and turned shaft tutorials can be followed as written: how to reach the back face, centerlines that start on the origin, and a turned shaft change that does what the page says.
+- The equations manager takes a new variable typed in one go, such as `Width = 100mm`, in the Add row. A name typed after Tab from the value above is no longer lost.
+- A polygon drawn with its sides touching the circle, such as a hexagon sized across the flats, stays regular when its size changes. It could get wide and narrow corners in turn, while the sketch said Fully defined. A saved sketch with such an uneven polygon gets a warning: right click a side, choose Edit Polygon and click OK.
+- In the equations manager, Esc and the window's close button ask before new or changed rows are lost. One Esc too many dropped every row without a word. Cancel still closes at once.
+- After a reference plane is dropped or finished while a feature is open, Esc and Enter work for that feature again. The keys went to the part tabs. Very small numbers in a sketch curve's Parameters, such as 5.68e-26mm, show as 0mm.
+- A long name in a pick list, such as Edge of Nut and Nut Hole, ends in dots and shows in full in its tooltip. A scroll bar covered half of the row.
+- The Thread panel shows a clearance stored in the thread as Print Fit, Clearance, and it can be changed there. In the nut and bolt sample the panel said Print Fit None, and a fit chosen there changed nothing. The nut and bolt and hex fasteners tutorials name the tools and fields as the app does.
+- The right click menu of a value in a feature's panel has Configurations again, so one configuration can get its own value. The menu with Name This Value showed in its place. In the Design Table, Esc and the close button ask before changes are lost, and a new row is scrolled into view.
+- A dimension from a sketch line or point to an edge of the part stays a distance when its text is placed outside the part. It became a diameter, so the line went to half the typed distance. Symmetric angles to a part edge are gone in the same way.
+- A distance to a line or an edge of the part keeps its side. A new width could put a wall on the outside of the edge it was dimensioned from, without a word. Changed variables and Update Copies keep the side too. Parts saved before keep the geometry they had, and get a warning when a changed value put something on the other side.
+- The fit test plate, storage bin and bin base grid tutorials name the face to sketch on, say what each position is measured from, and give a bin size that really fits a cell. A bin of the full grid size does not drop in, and a larger lip makes the fit tighter, not looser.
+- Getting started matches the app: the order and the rows of the feature tree, the View page of Preferences, the 3D Print and Evaluate groups, Esc in the property panel, and the numbering of the Help and Rebuild lists.
 
 ## [1.0.0] - 2026-12-23
 

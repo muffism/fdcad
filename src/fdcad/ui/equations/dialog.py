@@ -21,7 +21,6 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QApplication,
-    QDialog,
     QDialogButtonBox,
     QFileDialog,
     QHBoxLayout,
@@ -49,6 +48,7 @@ from fdcad.core.equations.edit import (
 from fdcad.core.units import Kind
 from fdcad.core.units.expressions import FUNCTION_NAMES
 from fdcad.ui import strings_config as text
+from fdcad.ui.equations.ask_close import AskBeforeClosing
 from fdcad.ui.equations.commands import SetEquations
 from fdcad.ui.strings import clause
 from fdcad.ui.themes.theme import chrome, palette
@@ -76,7 +76,7 @@ def _format(result: RowResult, section: str, session: DocumentSession) -> str:
     return format_value(result.value, result.kind, session.document.units)
 
 
-class EquationsDialog(QDialog):
+class EquationsDialog(AskBeforeClosing):
     """Edits the part's equations. Opened from Tools, Equations or the tree folder."""
 
     def __init__(self, session: DocumentSession, parent: QWidget | None = None) -> None:
@@ -102,7 +102,7 @@ class EquationsDialog(QDialog):
         )
         from fdcad.ui.equations.comfort import FormulaDelegate
 
-        self.delegate = FormulaDelegate(self.names, self.tree)
+        self.delegate = FormulaDelegate(self.names, self.tree, _PLACEHOLDER_ROLE)
         self.tree.setItemDelegateForColumn(VALUE, self.delegate)
         self.filter = QLineEdit()
         self.filter.setObjectName("equations_filter")
@@ -183,7 +183,15 @@ class EquationsDialog(QDialog):
         self.tree.currentItemChanged.connect(self._current_changed)
         self.tree.itemDoubleClicked.connect(self._double_clicked)
         self.load()
+        self._opened_with = self.rows()
         self._show_link()
+
+    discard_title = text.EQ_DISCARD_TITLE
+    discard_question = text.EQ_DISCARD
+
+    def has_changes(self) -> bool:
+        """True when the rows are not as the window opened."""
+        return self.rows() != self._opened_with
 
     # Rows -------------------------------------------------------------------------
 
@@ -410,21 +418,23 @@ class EquationsDialog(QDialog):
         self._filling = True
         try:
             if item.data(0, _PLACEHOLDER_ROLE):
-                typed = unquote(item.text(NAME)) if column == NAME else ""
+                # Tab from the value above starts typing in the hidden value cell.
+                typed = item.text(column).strip() if column in (NAME, VALUE) else ""
+                if column != NAME:
+                    item.setText(column, "")
+                name, _equals, value = typed.partition("=")  # "Width = 100mm" in one go
+                typed = unquote(name.strip())
                 if not typed or typed == text.EQ_ADD[section]:
                     item.setText(NAME, text.EQ_ADD[section])
                     return
                 # A name in an Add row: quote it, make the row real and move to the value.
                 item.setData(0, _PLACEHOLDER_ROLE, False)
                 item.setForeground(0, QBrush())
-                # "Gap = 0.4mm" in one go is the name and the value (D3093).
-                name, _equals, value = (part.strip() for part in typed.partition("="))
-                whole = section == "variable" and bool(name and value)
-                item.setText(NAME, quote(unquote(name) if whole else typed))
-                item.setText(VALUE, f"={value}" if whole else "=")
+                item.setText(NAME, quote(typed))
+                item.setText(VALUE, "=" + value.strip())
                 item.setFirstColumnSpanned(False)
                 self._add_placeholder(section)
-                if whole:
+                if value.strip():
                     QTimer.singleShot(0, lambda: self._next_row(item, section))
                 else:
                     self._new_row = item

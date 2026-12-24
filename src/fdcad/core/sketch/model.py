@@ -203,6 +203,8 @@ class Dimension:
     #: Which side a horizontal or vertical distance keeps (TR337, D770): +1 or -1 along
     #: the axis from the first item to the second, taken from the geometry the first
     #: time it is solved. A negative value flips it on purpose. None until then.
+    #: For a distance to a line: +1 left of the line, -1 right of it, set in the sketch
+    #: editor (D3076). None in sketches saved before, which solve as they did.
     side: int | None = None
     #: Switched off (TR109, D829): kept and drawn greyed, but it drives nothing.
     off: bool = False

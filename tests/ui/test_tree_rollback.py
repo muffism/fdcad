@@ -14,6 +14,7 @@ from fdcad.core.document.model import Document
 from fdcad.core.features.base import FeatureState, Issue
 from fdcad.core.io import fdef
 from fdcad.ui import icons
+from fdcad.ui.commands.document import DeleteFeature
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.session import DocumentSession
 from fdcad.ui.themes.theme import palette
@@ -525,3 +526,32 @@ def test_every_feature_row_shows_its_full_name_as_a_tip(
         item = tree.item_for(feature.id)
         if item is not None:
             assert item.toolTip(0).splitlines()[0] == feature.name
+
+
+def test_box_and_buttons_go_with_the_deleted_feature(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Delete left the problem box and the button bar of the feature on the screen (1.0.1)."""
+    tab = _open(qtbot, window)
+    tree = window.tree
+    assert tree is not None and tab.session.report is not None
+    last = tab.session.document.features[-1].id
+    tab.session.report.results[last].issues.append(
+        Issue(FeatureState.WARNING, "Cut 1: thin wall. Make the depth larger.")
+    )
+    window.show()
+    tree.select(last)
+    monkeypatch.setattr(
+        "fdcad.ui.main_window.context_bar.QCursor.pos",
+        lambda: window.context_bar.frameGeometry().center(),
+    )
+    window.context_bar.for_tree()
+    box = tree.show_problem_box(last)
+    assert box is not None and box.isVisible() and window.context_bar.isVisible()
+    tree.refresh()
+    assert box.isVisible()  # still marked
+    tab.session.undo.push(DeleteFeature(tab.session, last))
+    qtbot.waitUntil(lambda: not box.isVisible(), timeout=5000)
+    qtbot.waitUntil(lambda: not window.context_bar.isVisible(), timeout=5000)

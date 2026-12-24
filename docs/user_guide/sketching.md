@@ -77,7 +77,7 @@ Options: Orientation (As drawn, Horizontal, Vertical or Angle), For construction
 
 ## Rectangles
 
-When you click quickly with the Line tool, a second click within the pick distance of the first is ignored, so no tiny segment is made.
+When you click quickly with the Line tool, a second click within the pick distance of the first is ignored, so no tiny segment is made. The status bar says so when you meant a short line: zoom in, or type the length.
 
 **Corner Rectangle** (R) draws a rectangle from two opposite corners. **Center Rectangle** draws one from its centre and a corner, with construction diagonals.
 
@@ -108,7 +108,7 @@ Hold Shift on the last click of a 3 point rectangle to make a square. Three poin
 
 **Slot** draws a slot. Choose its type in the panel: straight, centre straight, 3 point arc or centre point arc. The prompt line tells you what to click next. A straight slot drawn close to horizontal or vertical snaps to it and gets that relation. Options: Add dimensions, and Length measured centre to centre or overall.
 
-**Polygon** draws a regular polygon from its centre and a corner. Options: Sides (3 to 40), Corners on the circle (on by default; off makes the sides touch the circle), Triangle (sets three sides) and New Polygon. Change the size through the construction circle. For a hex nut drawn by its size across the flats, turn Corners on the circle off, so the circle's diameter is the size across the flats. To change a polygon later, right click one of its sides and choose **Edit Polygon**: change the sides, Corners on the circle, the circle diameter or the angle of the first corner (or of the middle of the first side). The polygon is made again about the same centre and circle, in one undo step; dimensions and relations on the centre and the circle stay, those on the old sides go.
+**Polygon** draws a regular polygon from its centre and a corner. Options: Sides (3 to 40), Corners on the circle (on by default; off makes the sides touch the circle), Triangle (sets three sides) and New Polygon. Change the size through the construction circle. For a hex nut drawn by its size across the flats, turn Corners on the circle off, so the circle's diameter is the size across the flats. To change a polygon later, right click one of its sides and choose **Edit Polygon**: change the sides, Corners on the circle, the circle diameter or the angle of the first corner (or of the middle of the first side). The polygon is made again about the same centre and circle, in one undo step; dimensions and relations on the centre and the circle stay, those on the old sides go. With the sides touching the circle, a second construction circle runs through the corners and keeps the polygon regular: size the inner one.
 
 ## Spline, Ellipse and Partial Ellipse
 
@@ -280,7 +280,7 @@ Keep relations (on by default) keeps the relations and dimensions among the move
 2. Two parallel lines: the distance between them. Two other lines: the angle.
 3. Two points: a horizontal, vertical or true distance, by where you place the text.
 4. A circle with another item: the distance to its centre. Change this with Measure To (Center, Nearest or Farthest) in the Dimension panel.
-5. A line and a centerline, with the text past the centerline: a doubled distance, shown as a diameter, for revolve profiles. After the first one, diameter mode stays on: click just a line parallel to that centerline and place the text anywhere to get its diameter. Esc turns diameter mode off with the tool.
+5. A line and a centerline, with the text past the centerline: a doubled distance, shown as a diameter, for revolve profiles. After the first one, diameter mode stays on: click just a line parallel to that centerline and place the text anywhere to get its diameter. Esc turns diameter mode off with the tool. A part edge never counts as a centerline: a distance to it stays a distance.
 6. An arc and both of its end points, in any order: the arc length.
 7. Turn on **Smart Dimension picks midpoints** on the Sketch page of Preferences to dimension to the middle of a line, an arc or a part edge: where the midpoint snap shows, the click picks the midpoint, and FDCAD adds a construction point held there, shared by later dimensions to the same midpoint. It is off by default, so a click on the middle of a line gives its length. Two more switches there turn end point and centre picks off, so the click picks the curve instead.
 8. Hold Shift when you click a circle or arc to measure to its near or far side instead of its centre. Click the side that faces the other item for the nearest distance, or the far side for the farthest. This works with a line or another circle, not with a point.
@@ -290,7 +290,7 @@ Keep relations (on by default) keeps the relations and dimensions among the move
 1. In the value box, the mouse wheel or Up and Down change the value by the spin step. Hold Ctrl for ten steps or Alt for a tenth.
 2. Double click any dimension to change it; with Smart Dimension active one click on its text is enough. Drag its text to move it.
 3. Values accept units and formulas. See [Typing values](typing-values.md).
-4. A horizontal or vertical distance keeps its side: when other values change, the point stays on the same side of what it is measured from. Type a negative value to move it to the other side.
+4. A horizontal or vertical distance keeps its side: when other values change, the point stays on the same side of what it is measured from. Type a negative value to move it to the other side. A distance to a line or a part edge keeps its side too; drag the line or point across to move it to the other side.
 5. To keep a sketched shape's proportions, turn on Preferences > Sketch > Keep proportions on the first dimension. The first length you type then scales the whole sketch about the sketch origin, so a rough outline keeps its shape at the new size. It only works while no other driving dimension, Fix or model geometry sizes the sketch. Undo returns the old size.
 6. To keep what you have sized in place while you drag the rest, turn on Preferences > Sketch > Lock changed dimensions while dragging. The curves and points of every dimension whose value you changed since the sketch opened then stay still during a drag. Closing and opening the sketch starts the list again.
 7. Pick several dimensions and right click for **Make Reference**: they all become grey, measuring only dimensions in one step. Pick reference ones for **Make Driving** to make them drive again at their current sizes; any that would over define the sketch stay reference.

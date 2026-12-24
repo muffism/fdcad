@@ -22,14 +22,14 @@ An L bracket, 40 mm wide, with an 8 mm thick base leg 60 mm long and an upright 
 8. Draw two **Circle** (C) shapes of diameter 6. Place their centres 38 mm from the back face of the upright (X = 38), at 10 mm on each side of the middle of the leg (Z = -10 and Z = 10).
 9. Exit the sketch and rename it to `Base Holes Sketch`.
 10. Click **Extruded Cut** (Shift+C) and choose Through All. Click OK. Rename the feature to `Base Holes`.
-11. Click the outer face of the upright leg (the face at X = 0) and click **Sketch**.
-12. Draw two circles of diameter 6 at 34 mm up from the bottom (Y = 34), at Z = -10 and Z = 10.
+11. Turn to the back of the upright: press Ctrl+3 (Left) or drag with the middle mouse button. Click the outer face of the upright leg (the face at X = 0) and click **Sketch**.
+12. Draw two circles of diameter 6 at 34 mm up from the bottom, at Z = -10 and Z = 10. Dimension the 34 from the bottom edge or the origin.
 13. Exit the sketch and rename it to `Leg Holes Sketch`.
-14. Click **Extruded Cut**, choose Through All and click OK. Rename it to `Leg Holes`.
+14. Click **Extruded Cut**, choose Through All and click OK. Rename it to `Leg Holes`. Ctrl+7 (Isometric) turns the view back.
 
 ## Check your result
 
-1. Choose File, Open, go to the samples folder and open `bracket.fdprt`.
+1. Choose File, **Open Sample**, Bracket.
 2. Compare the feature tree: Bracket Profile, Bracket, Base Holes Sketch, Base Holes, Leg Holes Sketch, Leg Holes.
 3. Click **Print Estimate** on the 3D Print tab. The volume should be about 31.74 cm³.
 4. Click **Measure** and pick the round edge at the top of each base hole. The centre distance should be 20 mm. (Picking the two hole faces gives the shortest distance between them, 14 mm.)
@@ -37,6 +37,6 @@ An L bracket, 40 mm wide, with an 8 mm thick base leg 60 mm long and an upright 
 ## Try this
 
 - Edit Bracket and change the depth from 40 to 60. The bracket gets wider. The holes keep their places, 10 mm on each side of the middle.
-- Edit Base Holes Sketch (right click it, Edit Sketch), double click a diameter and change it from 6 to 8. Only the base holes grow. The leg holes have their own sketch.
+- Edit Base Holes Sketch (right click it, Edit Sketch) and double click each diameter to change it from 6 to 8. Only the base holes grow. The leg holes have their own sketch.
 
 See also [../sketching.md](../sketching.md), [../boss-and-cut.md](../boss-and-cut.md) and [../evaluate.md](../evaluate.md).

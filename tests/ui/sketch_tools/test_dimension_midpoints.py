@@ -12,6 +12,7 @@ from pytestqt.qtbot import QtBot
 from fdcad.core.document.model import Feature
 from fdcad.core.sketch.model import Point
 from fdcad.core.units import UnitSystem
+from fdcad.ui import strings
 from fdcad.ui.sketch_tools.canvas import SketchCanvas
 from fdcad.ui.sketch_tools.edit import SketchEdit, new_sketch_data
 
@@ -70,3 +71,15 @@ def test_end_switch_off_picks_the_curve(canvas: SketchCanvas) -> None:
     canvas.set_tool("dimension")
     canvas._dimension_click(canvas.to_screen((20.0, 0.0)))
     assert canvas.dim_picks == [line]
+
+
+def test_one_point_alone_says_what_to_do(canvas: SketchCanvas) -> None:
+    sk = canvas.edit.sketch
+    sk.add_line(0, 0, 2, 0)  # so short that a click takes its end
+    canvas.changed()
+    said: list[str] = []
+    canvas.status_message.connect(said.append)
+    canvas.set_tool("dimension")
+    canvas._dimension_click(canvas.to_screen((2.0, 0.0)))
+    canvas._dimension_click(canvas.to_screen((20.0, 15.0)))
+    assert said[-1] == strings.DIMENSION_ONE_POINT and not sk.dimensions

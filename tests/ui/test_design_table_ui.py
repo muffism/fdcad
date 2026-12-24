@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QMessageBox
 from pytestqt.qtbot import QtBot
 
 from fdcad.core import configurations as configs
@@ -159,6 +162,7 @@ def test_copy_and_paste_through_the_clipboard(qtbot: QtBot, window: MainWindow) 
     from PySide6.QtWidgets import QApplication
 
     assert QApplication.clipboard().text() == copied
+    dialog.reject()  # opening another table asks about this one's new column
     other = _dialog(window)
     assert other.paste_table(f"Configuration\tvar.Width\t{ext}.depth\nSmall\t40\t5\n")
     assert other.current().rows == [("Small", ["40", "5"])]
@@ -231,3 +235,30 @@ def test_description_and_colour_columns(
     panel = window.configurations  # type: ignore[attr-defined]
     panel.set_session(session)
     assert panel.list.item(0).toolTip() == "Plain plate"
+
+
+def test_a_new_row_is_in_view_and_esc_asks_before_it_is_lost(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The fourth row came below the edge of the grid, and Esc dropped a whole table."""
+    _open(qtbot, window)
+    dialog = _dialog(window)
+    answers = [QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes]
+    asked: list[str] = []
+
+    def question(_parent: object, _title: str, message: str, *_rest: object) -> object:
+        asked.append(message)
+        return answers[len(asked) - 1]
+
+    monkeypatch.setattr(QMessageBox, "question", question)
+    rows = [dialog.add_row() for _ in range(8)]
+    assert dialog.table.currentRow() == rows[-1]
+    item = dialog.table.item(rows[-1], 0)
+    view = dialog.table.viewport().rect()
+    assert view.contains(dialog.table.visualItemRect(item).center())
+    qtbot.keyClick(dialog, Qt.Key.Key_Escape)
+    assert asked == [text.TABLE_DISCARD] and dialog.isVisible()
+    qtbot.keyClick(dialog, Qt.Key.Key_Escape)
+    assert len(asked) == 2 and not dialog.isVisible()

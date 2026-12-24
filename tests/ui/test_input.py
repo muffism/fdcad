@@ -135,6 +135,18 @@ def test_repeat_last_command(qtbot: QtBot, window: MainWindow) -> None:
     assert window.commands.repeat()
     assert window.panel.is_editing
     window.panel.cancel()
+    # Enter in an open sketch with no tool: only a sketch tool is run again.
+    window.edit_feature(sketch.id)
+    assert window.editing == "sketch"
+    window.commands.trigger("edit.repeat")
+    assert window.editing == "sketch" and not window.panel.is_editing
+    window.commands.trigger("sketch.line")
+    mode = window.sketch_mode
+    assert mode is not None and mode.canvas is not None
+    mode.canvas.set_tool(None)
+    window.commands.trigger("edit.repeat")
+    assert mode.canvas.tool is not None
+    mode._close()
 
 
 def test_tree_move_rules_find_and_relatives(qtbot: QtBot, window: MainWindow) -> None:

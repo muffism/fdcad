@@ -14,7 +14,8 @@ import math
 from dataclasses import dataclass, field
 from typing import Any
 
-from fdcad.core.sketch.model import Circle, Entity, Line, Point, Sketch
+from fdcad.core.sketch.model import Circle, Entity, Line, Point, Sketch, entity_points
+from fdcad.core.sketch.solver import line_distance
 
 Vec = tuple[float, float]
 #: ``(kind, name)``: ``("vertex", "vertex(...)")``, ``("edge", "edge(...)")`` or
@@ -154,11 +155,67 @@ def _line_matches(have: tuple[float, ...], want: tuple[float, ...]) -> bool:
     return min(straight, swapped) <= LINK_TOL
 
 
+#: Relations and dimensions that see a line as endless: where its ends are is all the same.
+_ENDLESS_RELATIONS = {
+    "fixed",
+    "coincident",
+    "horizontal",
+    "vertical",
+    "parallel",
+    "perpendicular",
+    "collinear",
+}
+_ENDLESS_DIMENSIONS = {"distance", "angle"}
+
+
+def _only_ends_moved(sketch: Sketch, line: Line, want: tuple[float, ...]) -> bool:
+    """True when ``line`` still lies along its edge and nothing in the sketch uses its ends
+    or its length, so moving it onto the edge would change nothing (D3070).
+
+    A hole placed from a plate's bottom edge is not out of date when the plate gets longer.
+    """
+    if not line.construction:
+        return False
+    (ax, ay), (bx, by) = sketch.xy(line.p1), sketch.xy(line.p2)
+    dx, dy = bx - ax, by - ay
+    length = math.hypot(dx, dy)
+    if length <= LINK_TOL or math.hypot(want[2] - want[0], want[3] - want[1]) <= LINK_TOL:
+        return False
+    if any(abs(dx * (y - ay) - dy * (x - ax)) / length > LINK_TOL for x, y in (want[:2], want[2:])):
+        return False
+    ends = {line.p1, line.p2}
+    if any(
+        ends & set(entity_points(e))
+        for e in sketch.entities.values()
+        if e.id not in {line.id, *ends}
+    ):
+        return False
+    for r in sketch.relations:
+        used = set(r.entities)
+        if (used & ends and r.type != "fixed") or (
+            line.id in used and r.type not in _ENDLESS_RELATIONS
+        ):
+            return False
+    for d in sketch.dimensions:
+        used = set(d.entities)
+        if used & ends:
+            return False
+        if line.id in used and (d.type not in _ENDLESS_DIMENSIONS or len(used) == 1):
+            return False  # a distance of the line alone is its length
+    ids = {line.id, *ends}
+    return not any(t.curve in ids for t in sketch.texts) and not any(
+        ids & set(copy.get("map", {}).values())
+        for block in sketch.blocks
+        for copy in block.get("copies", [])
+    )
+
+
 def check_links(sketch: Sketch, found: dict[SourceKey, ModelTarget | None]) -> list[LinkUpdate]:
     """Copies whose source moved or is gone, in entity order.
 
     ``found`` maps each source to its current projected geometry, or None when the
-    source no longer resolves. Origin copies are checked like vertices.
+    source no longer resolves. Origin copies are checked like vertices. A line whose
+    edge only got longer or shorter is left out while nothing uses its ends (D3070).
     """
     out: list[LinkUpdate] = []
     for e in sketch.entities.values():
@@ -173,6 +230,8 @@ def check_links(sketch: Sketch, found: dict[SourceKey, ModelTarget | None]) -> l
         same = (
             _line_matches(have, want) if isinstance(e, Line) else math.dist(have, want) <= LINK_TOL
         )
+        if not same and isinstance(e, Line):
+            same = _only_ends_moved(sketch, e, want)
         if not same:
             out.append(LinkUpdate(e.id, tuple(float(v) for v in want)))
     return out
@@ -198,7 +257,10 @@ def apply_links(sketch: Sketch, updates: list[LinkUpdate]) -> int:
             crossed = math.dist((p1.x, p1.y), b) + math.dist((p2.x, p2.y), a)
             if crossed < straight:
                 a, b = b, a
+            was = (p2.x - p1.x, p2.y - p1.y)
             (p1.x, p1.y), (p2.x, p2.y) = a, b
+            if was[0] * (b[0] - a[0]) + was[1] * (b[1] - a[1]) < 0:
+                _turn_sides(sketch, e.id)
         elif isinstance(e, Circle) and len(g) == 3:
             c = sketch.point(e.center)
             c.x, c.y, e.radius = g[0], g[1], g[2]
@@ -206,6 +268,14 @@ def apply_links(sketch: Sketch, updates: list[LinkUpdate]) -> int:
             continue
         moved += 1
     return moved
+
+
+def _turn_sides(sketch: Sketch, lid: str) -> None:
+    """Line ``lid`` now runs the other way: its left is its right (D3076)."""
+    for dim in sketch.dimensions:
+        ends = line_distance(sketch, dim)
+        if dim.side is not None and ends is not None and ends[1] == lid:
+            dim.side = -dim.side
 
 
 def updates_to_data(updates: list[LinkUpdate]) -> list[dict[str, Any]]:
@@ -259,8 +329,6 @@ def link_messages(name: str, updates: list[LinkUpdate]) -> tuple[str | None, str
 def linked_in(sketch: Sketch, ids: list[str]) -> list[str]:
     """The picked entities that follow the model: a copy with a source, or a curve held
     fixed where it was converted or projected (TR340)."""
-    from fdcad.core.sketch.model import Point, entity_points
-
     fixed = {e for r in sketch.relations if r.type == "fixed" for e in r.entities}
     out = []
     for eid in ids:
@@ -281,8 +349,6 @@ def detach(sketch: Sketch, ids: list[str]) -> list[str]:
     """Make the picked model copies free sketch geometry of the same shape (TR340, D885):
     their source is forgotten and their Fixed relations are removed, so the sketch no
     longer depends on the model. Dimensions on them stay. Returns the detached ids."""
-    from fdcad.core.sketch.model import entity_points
-
     found = linked_in(sketch, ids)
     touched: set[str] = set()
     for eid in found:

@@ -73,6 +73,8 @@ class ContextBar(QFrame):
         self.row.setContentsMargins(u, u, u, u)
         self.row.setSpacing(u // 2)
         self.buttons: dict[str, QToolButton] = {}
+        #: The tree feature the buttons act on, or None for picks in a view.
+        self._fid: str | None = None
         self._timer = QTimer(self)
         self._timer.setInterval(150)
         self._timer.timeout.connect(self._fade)
@@ -130,6 +132,7 @@ class ContextBar(QFrame):
                 ]
             items.append(("delete", strings.DELETE, lambda: self._run(lambda: tree.delete(fid))))
         self.offer(items)
+        self._fid = fid
 
     def _relate(self, canvas: SketchCanvas, rtype: str) -> Callable[[], object]:
         from fdcad.ui.main_window import context_menu as cm
@@ -199,6 +202,7 @@ class ContextBar(QFrame):
         for widget in take_widgets(self.row):
             widget.deleteLater()
         self.buttons = {}
+        self._fid = None
         for key, label, slot in items:
             button = QToolButton(self)
             shown_key = "show" if key == "hide" and label == strings.SHOW else key
@@ -262,6 +266,13 @@ class ContextBar(QFrame):
             return
         if not self.isVisible():
             self._timer.stop()
+            return
+        tab = self.window_.current
+        gone = self._fid is not None and (
+            tab is None or not any(f.id == self._fid for f in tab.session.document.features)
+        )
+        if gone:  # deleted with the key: its buttons act on nothing
+            self.hide()
             return
         if adding():
             # A click meant for the item below the bar ran the button above it.

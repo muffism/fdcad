@@ -35,6 +35,7 @@ from fdcad.core import design_table as dt
 from fdcad.core.configurations import ConfigurationError
 from fdcad.core.document.model import Param
 from fdcad.ui import strings_config as text
+from fdcad.ui.equations.ask_close import AskBeforeClosing
 from fdcad.ui.equations.commands import DocumentChange
 from fdcad.ui.strings import clause
 
@@ -91,8 +92,11 @@ def _by_formula(doc: Any, path: str) -> bool:
     return False
 
 
-class DesignTableDialog(QDialog):
+class DesignTableDialog(AskBeforeClosing):
     """Edits the part's design table."""
+
+    discard_title = text.TABLE_DISCARD_TITLE
+    discard_question = text.TABLE_DISCARD
 
     def __init__(self, session: DocumentSession, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -154,6 +158,11 @@ class DesignTableDialog(QDialog):
             item = self.table.item(r, 0)
             if item is not None:
                 item.setData(_ORIGINAL_ROLE, item.text())
+        self._opened_with = self.current()
+
+    def has_changes(self) -> bool:
+        """True when the table is not as the window opened (Esc asks first)."""
+        return self.current() != self._opened_with
 
     def update_summary(self) -> str:
         """Show the numbers of the current column (TR198, D966). Returns the text."""
@@ -251,7 +260,10 @@ class DesignTableDialog(QDialog):
                 n += 1
             name = text.CONFIG_NEW_NAME.format(n=n)
         self.table.insertRow(r)
-        self.table.setItem(r, 0, QTableWidgetItem(name))
+        item = QTableWidgetItem(name)
+        self.table.setItem(r, 0, item)
+        self.table.setCurrentItem(item)  # it was below the edge of the grid
+        self.table.scrollToItem(item)
         return r
 
     def delete_row(self) -> None:

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from fdcad.core.document.model import Param
 from fdcad.core.features import hole_data
 from fdcad.core.naming.names import NamedShape
 from fdcad.core.units import Kind, UnitSystem
@@ -166,7 +167,6 @@ class CosmeticThreadForm(SizedForm):
 
 def thread_defaults(units: UnitSystem) -> dict[str, Any]:
     """A new cosmetic thread: M5 (or 1/4-20 in inch parts), 10 mm long."""
-    from fdcad.core.document.model import Param
 
     inch = units is UnitSystem.IN
     size = hole_data.find("ansi", "1/4-20") if inch else hole_data.find("iso", "M5")
@@ -313,6 +313,16 @@ class ModeledThreadForm(SizedForm):
         ),
     )
 
+    def build(self) -> None:
+        """Build, with a stored ``clearance`` shown as Print Fit, Clearance (D3074). The
+        panel had no field for it: Print Fit read None and changing it did nothing."""
+        params = self.feature.params
+        typed = params.get("clearance")
+        if isinstance(typed, Param) and params.get("thread_class", "none") in (None, "none"):
+            del params["clearance"]
+            params.update({"print_fit": "clearance", "fit_tolerance": typed})
+        super().build()
+
     def after_groups(self) -> None:
         """The note that profiles are nominal (P4.3 item 4)."""
         from PySide6.QtWidgets import QLabel
@@ -328,7 +338,6 @@ def modeled_defaults(units: UnitSystem) -> dict[str, Any]:
     """A new modelled thread: M5 (or 1/4-20), cut, right hand, one start."""
     out = thread_defaults(units)
     out.update({"method": "cut", "hand": "right", "keep_length": True})
-    from fdcad.core.document.model import Param
 
     out["starts"] = Param("1", 1.0)
     return out

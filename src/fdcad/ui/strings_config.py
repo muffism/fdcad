@@ -3,6 +3,10 @@
 # Equations manager -------------------------------------------------------------------
 
 EQUATIONS_TITLE = "Equations"
+EQ_DISCARD_TITLE = "Discard Equation Changes"
+EQ_DISCARD = "Discard the changes to the equations?"
+TABLE_DISCARD_TITLE = "Discard Table Changes"
+TABLE_DISCARD = "Discard the changes to the design table?"
 EQ_HEADERS = ["Name", "Value / Equation", "", "Evaluates To", "Comments"]
 EQ_SECTIONS = {
     "variable": "Global Variables",
