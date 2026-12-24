@@ -473,7 +473,8 @@ class FeatureForm(QObject):
         field.edit.installEventFilter(self.panel)
         self.fields[name] = field
         icon = icon_name or ("field.angle" if kind is Kind.ANGLE else "field.depth")
-        group.form.addRow(field.row(icon, tooltip, label))
+        name_shown = label or strings.VALUE_NAMES.get(self.feature.type, {}).get(name, "")
+        group.form.addRow(field.row(icon, tooltip, name_shown))
         return field
 
     def write_fields(self, feature: Feature, names: list[str] | None = None) -> str | None:

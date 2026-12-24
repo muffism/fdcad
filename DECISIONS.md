@@ -4622,3 +4622,7 @@ Reason: Typed as the pages show it, it gave a row with an invalid name and an em
 D3094: A tool can have its own words for a field (2026-12-24). The panels of the pattern, body, deform and sheet metal tools looked up a label and tooltip by the stored field name in one shared table. The last table loaded won, so one tool showed the words of another. `Field.words` now holds the label and tooltip of one tool. The deform and sheet metal tools use their own tables, and `FIELD_WORDS` holds the words of single tools.
 Status: Default
 Reason: Stored names such as face, radius and position mean different things in different tools, and they cannot be renamed in saved parts. Test: `tests/ui/test_ui_leftovers.py`.
+
+D3095: Tools with several values name each one (2026-12-24, extends D2890 and D2900). `strings.VALUE_NAMES` holds the names for Split for Printing, Helix and Spiral, Sweep, Pipe, Chamfer, Fillet and Array Along Curve, and the shared `field` of the forms uses them. A tool with one value, such as Shell, and the first radius of Fillet, whose meaning follows the method, keep the icon.
+Status: Default
+Reason: The tutorials say type 5 for the pin diameter and 10 for the pin length, and the panel showed two rows with one icon and no words. Test: `tests/ui/test_panel_value_names.py`.

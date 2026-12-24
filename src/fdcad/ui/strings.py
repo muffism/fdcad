@@ -3499,3 +3499,65 @@ GOAL_SEEK_DONE = (
     "Found {value}, which gives {result} ({n} trials). Click Use Value to set the variable."
 )
 GOAL_USED = "Set {name} to {text}. Use Undo to go back."
+
+#: The name shown beside each value of a tool with several values, by stored name. Without
+#: one the row shows an icon, and the same icon on every row names none of them (D3095).
+_PARTIAL_NAMES = {
+    "start_distance": "Start",
+    "end_distance": "End",
+    "start_percent": "Start (%)",
+    "end_percent": "End (%)",
+}
+VALUE_NAMES: dict[str, dict[str, str]] = {
+    "split_for_print": {
+        "build_x": "X",
+        "build_y": "Y",
+        "build_z": "Z",
+        "pin_diameter": "Pin diameter",
+        "pin_length": "Pin length",
+        "key_width": "Key width",
+        "key_depth": "Key depth",
+        "key_draft": "Key draft",
+        "clearance": "Clearance",
+        "magnet_diameter": "Magnet diameter",
+        "magnet_depth": "Magnet depth",
+        "screw_diameter": "Screw diameter",
+        "nut_size": "Nut size",
+        "nut_height": "Nut height",
+        "glue_gap": "Glue gap",
+    },
+    "helix": {
+        "pitch": "Pitch",
+        "turns": "Turns",
+        "height": "Height",
+        "start_angle": "Start angle",
+        "taper_angle": "Taper angle",
+        "end_pitch": "End pitch",
+    },
+    "sweep": {
+        "diameter": "Diameter",
+        "twist_angle": "Angle",
+        "twist_turns": "Turns",
+        "twist_angle2": "Angle 2",
+        "twist_turns2": "Turns 2",
+    },
+    "curve_array": {
+        "count": "Count",
+        "spacing": "Spacing",
+        "start_offset": "Start offset",
+        "end_offset": "End offset",
+        "ratio": "Ratio",
+        "jitter": "Random move (%)",
+        "seed": "Random seed",
+    },
+    "pipe": {"outer_diameter": "Outer diameter", "inner_diameter": "Inner diameter"},
+    "chamfer": {
+        "distance": "Distance",
+        "distance2": "Distance 2",
+        "distance3": "Distance 3",
+        "width": "Width",
+        "angle": "Angle",
+        **_PARTIAL_NAMES,
+    },
+    "fillet": {"distance2": "Distance 2", "rho": "Rho", **_PARTIAL_NAMES},
+}

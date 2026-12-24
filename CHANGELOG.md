@@ -18,6 +18,8 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - The first row of the feature tree takes the new name after Save As.
 - Sheet metal: a new flange, hem or bend no longer starts with Own Bend Values, Own Relief and Direction 2 ticked. It took a 1 mm bend radius of its own, whatever radius the sheet values had. A saved part keeps the values it was made with: untick the group in the feature to follow the sheet values.
 - Tools no longer borrow each other's labels and tooltips. Extend Wall, Tab and Slot, Convert to Sheet Metal, Fill Pattern, Corner Ears and Base Pad asked for a Round face where a flat one is needed. Taper now says Taper factor, and the Deform tools say Start plane, End plane and Radius, as in the guide.
+- Split for Printing, Helix and Spiral, Pipe, Chamfer, Swept Boss and Array Along Curve show a name beside each value, such as Pin diameter, Pitch or Distance 2. Every row had the same icon, so only the tooltip told them apart (D3095).
+- The result line in the status bar writes large and small volumes out: 1080 cm3 where it read 1.08e+03 cm3.
 
 ## [1.0.0] - 2026-12-23
 
