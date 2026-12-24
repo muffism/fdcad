@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from fdcad.ui import strings_import
+from fdcad.ui.strings import plain
 
 _LAYER = "step_pick"
 
@@ -44,7 +45,7 @@ def summaries(bodies: list[Any]) -> list[str]:
         dx, dy, dz = _size(body)
         out.append(
             strings_import.PICK_BODY_ROW.format(
-                index=i, volume=f"{volume_of(body):.6g}", size=f"{dx:.4g} x {dy:.4g} x {dz:.4g}"
+                index=i, volume=plain(volume_of(body), 6), size=f"{dx:.4g} x {dy:.4g} x {dz:.4g}"
             )
         )
     return out

@@ -4353,13 +4353,6 @@ def _failure_text(report: RebuildReport, tab: DocumentTab, previous_index: int) 
     )
 
 
-def _amount(value: float) -> str:
-    """Three digits that matter, and never a power of ten: "1080", not "1.08e+03"."""
-    if value >= 100:
-        return f"{value:.0f}"
-    return f"{value:.3g}" if value >= 1e-4 else f"{value:.7f}".rstrip("0")
-
-
 def change_text(report: RebuildReport, tab: DocumentTab) -> str:
     """The result line for the changed feature, in the part's units (TR290), or ""."""
     from fdcad.core.units import UnitSystem
@@ -4380,9 +4373,13 @@ def change_text(report: RebuildReport, tab: DocumentTab) -> str:
     scale, unit = (1 / 16387.064, "in3") if inch else (1 / 1000.0, "cm3")
     parts = []
     if change.added > 1e-6:
-        parts.append(strings.CHANGE_ADDED.format(v=_amount(change.added * scale), unit=unit))
+        parts.append(
+            strings.CHANGE_ADDED.format(v=strings.plain(change.added * scale, 3), unit=unit)
+        )
     if change.removed > 1e-6:
-        parts.append(strings.CHANGE_REMOVED.format(v=_amount(change.removed * scale), unit=unit))
+        parts.append(
+            strings.CHANGE_REMOVED.format(v=strings.plain(change.removed * scale, 3), unit=unit)
+        )
     volume = bool(parts)
     if change.faces:
         line = strings.CHANGE_FACES_MORE if change.faces > 0 else strings.CHANGE_FACES_LESS

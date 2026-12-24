@@ -18,6 +18,15 @@ def clause(reason: object) -> str:
     return text or type(reason).__name__
 
 
+def plain(value: float, digits: int = 4) -> str:
+    """``digits`` digits that matter, and never a power of ten: "13906", not "1.391e+04"."""
+    if abs(value) >= 10 ** (digits - 1):
+        return f"{value:.0f}"
+    if abs(value) >= 1e-4:
+        return f"{value:.{digits}g}"
+    return f"{value:.7f}".rstrip("0").rstrip(".")
+
+
 def with_notes(done: str, *notes: str) -> str:
     """``done``, and as sentences of their own the notes that say something."""
     said = [n for n in notes if n]
