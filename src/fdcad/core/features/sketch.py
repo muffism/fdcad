@@ -82,17 +82,23 @@ class SketchFeature(FeatureType):
     type_name = "sketch"
 
     def key_data(self, feature: Feature, doc: Document, results: dict[str, FeatureResult]) -> Any:
-        """The values the text fields show (TR54), so the text follows them."""
+        """The values the text fields show (TR54), so the text follows them, and the
+        fonts another font is drawn for, so the text is built again once such a font is
+        installed (D3022)."""
         texts = feature.data.get("texts") if isinstance(feature.data, dict) else None
-        if not texts or "{" not in str(texts):
+        if not texts:
             return None
         from fdcad.core.sketch.model import sketch_from_data
+        from fdcad.core.sketch.text import replaced_fonts
         from fdcad.core.sketch.text_fields import used_values
 
         try:
-            return used_values(doc, sketch_from_data(feature.data))
+            sketch = sketch_from_data(feature.data)
+            values = used_values(doc, sketch)
         except (ValueError, KeyError):
             return None
+        replaced = replaced_fonts(sketch.texts)
+        return [values, replaced] if replaced else values
 
     def reads_body(self, feature: Feature) -> bool:
         """Copies of part geometry are checked against the part (D250)."""
@@ -137,6 +143,8 @@ class SketchFeature(FeatureType):
             values = field_values(ctx.document, sketch, ctx.copy_number)
             for text in sketch.texts:
                 text.text = expand(text.text, values)
+        if sketch.texts:
+            issues.extend(_font_issues(feature, sketch))
         try:
             profile = build_profile(sketch, plane)
         except ProfileError as exc:
@@ -147,6 +155,23 @@ class SketchFeature(FeatureType):
             plane=plane,
             sketch=SketchOutput(plane, sketch, solved, profile, profile_error),
         )
+
+
+def _font_issues(feature: Feature, sketch: Sketch) -> list[Issue]:
+    """A warning for each font that is not there, so that a part from another computer
+    does not change shape without a word (D3022)."""
+    from fdcad.core.sketch.text import replaced_fonts
+
+    return [
+        Issue(
+            FeatureState.WARNING,
+            f"{feature.name}: the font '{font}' is not installed, or FDCAD cannot use it, so "
+            f"the text is drawn in {used}. Install the font and start FDCAD again, or choose "
+            "another font with the Text tool.",
+            code="replaced_font",
+        )
+        for font, used in replaced_fonts(sketch.texts).items()
+    ]
 
 
 def _derived(feature: Feature, source_id: str, ctx: BuildContext) -> Sketch:

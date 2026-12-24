@@ -38,17 +38,22 @@ class OutlineJob(QRunnable):
     def __init__(self, items: dict[str, tuple[str, Sketch]]) -> None:
         super().__init__()
         self.items = items
+        #: Text id to the font it asks for and the font drawn in its place (D3022).
+        self.replaced: dict[str, tuple[str, str]] = {}
         self.signals = _Signals()
 
     @kernel_job
     def run(self) -> None:
-        from fdcad.core.sketch.text import TextError
+        from fdcad.core.sketch.text import TextError, replaced_font
         from fdcad.core.sketch.text_outline import outline_loops
 
         out: dict[str, tuple[str, QPainterPath | str]] = {}
         for tid, (key, sketch) in self.items.items():
             try:
-                out[tid] = (key, _path(outline_loops(sketch, sketch.texts[0])))
+                text = sketch.texts[0]
+                out[tid] = (key, _path(outline_loops(sketch, text)))
+                if used := replaced_font(text.font):
+                    self.replaced[tid] = (text.font, used)
             except TextError as exc:
                 out[tid] = (key, str(exc))
             except Exception:  # a kernel failure must not break sketching
@@ -112,6 +117,7 @@ class TextOutlines(QObject):
             start_job(QThreadPool.globalInstance(), self._job)
 
     def _done(self, found: dict[str, tuple[str, QPainterPath | str]]) -> None:
+        replaced = self._job.replaced if self._job is not None else {}
         self._job = None
         # The sketch may have changed since the job started: take only what still fits it.
         now = self._items()
@@ -125,6 +131,10 @@ class TextOutlines(QObject):
                 self.canvas.status_message.emit(tool_text.TEXT_FAILED.format(id=tid, why=result))
         if lost and all(path is not None for _key, path in self.shown.values()):
             self.canvas.status_message.emit(strings.READY)  # the message is out of date
+        for tid, (font, used) in replaced.items():
+            if tid in found:
+                note = tool_text.TEXT_FONT_REPLACED.format(id=tid, font=font, used=used)
+                self.canvas.status_message.emit(note)
         if first:
             self.canvas.text_arrived()
         self.canvas.update()  # painting asks for what changed meanwhile

@@ -173,3 +173,17 @@ def test_a_late_result_for_changed_text_is_not_shown_or_reported(
     canvas.grab()  # the text as it is now still gets its turn
     held.pop().run()
     assert canvas.text_outlines.shown["t1"][1] is not None
+
+
+def test_a_font_that_is_not_there_is_named(qtbot: QtBot) -> None:
+    """D3022: the text was drawn in Arial without a word."""
+    canvas, _panel = canvas_of(qtbot)
+    shown: list[str] = []
+    canvas.status_message.connect(shown.append)
+    canvas.edit.sketch.texts = [
+        SketchText("t1", "A", font="No Such Font 123"),
+        SketchText("t2", "B", y=20.0),
+    ]
+    _wait(qtbot, canvas)
+    said = [s for s in shown if "is drawn in" in s]
+    assert len(said) == 1 and "t1" in said[0] and "No Such Font 123" in said[0]

@@ -496,7 +496,7 @@ Alignment (Left, Centre, Right, Full), Text Box Width, Width Factor, Spacing, Ro
 **Common errors**
 
 1. "Open a sketch first, then add text to it."
-2. A font that is not installed gives an error naming it. Choose an installed font.
+2. When a font is not installed, or FDCAD cannot use it, the text is drawn in another font and the sketch gets a warning that names both. Install the font and start FDCAD again, or choose another font.
 
 ## Exit Sketch
 

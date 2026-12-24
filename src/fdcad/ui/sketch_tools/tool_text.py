@@ -203,6 +203,11 @@ SIZE_NO_TURN = "Move round the center to where the arc ends, then click or press
 
 TEXT_NOT_DRAWN = "The text could not be laid out. Choose another font or change the text."
 TEXT_FAILED = "Text {id} is not shown. {why}"
+#: A font that is not there, or that the kernel cannot use (D3022).
+TEXT_FONT_REPLACED = (
+    "Text {id} is drawn in {used}: the font '{font}' is not installed, or FDCAD cannot use it. "
+    "Choose another font with the Text tool."
+)
 
 # Dynamic mirror (P2.8 item 4, D514) and curvature combs (P2.8 item 10) ----------------
 

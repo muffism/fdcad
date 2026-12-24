@@ -35,6 +35,10 @@ if TYPE_CHECKING:
     from fdcad.ui.sketch_tools.canvas import SketchCanvas
 
 
+#: The font of a text that names none.
+NO_FONT = "sans-serif"
+
+
 def _spin(low: float, high: float, value: float, suffix: str, decimals: int = 3) -> QDoubleSpinBox:
     box = QDoubleSpinBox()
     box.setRange(low, high)
@@ -69,6 +73,9 @@ class TextDialog(QDialog):
         self.content.setToolTip(text.TEXT_TIPS["text"])
         self.font_box = QFontComboBox()
         self.font_box.setToolTip(text.TEXT_TIPS["font"])
+        if self.font_box.findText(self.font_box.currentText()) < 0:
+            # The Mac's window font has a private name no text can use (D3022).
+            self.font_box.setCurrentText(NO_FONT)
         self.height_box = _spin(0.01, 10000, 5.0, " mm")
         self.bold = QCheckBox(text.TEXT_BOLD)
         self.italic = QCheckBox(text.TEXT_ITALIC)
@@ -169,6 +176,7 @@ class TextDialog(QDialog):
         self._fill_pick()
         self.pick.currentIndexChanged.connect(self._picked)
         self._picked()
+        self.content.setFocus()  # the words come first; the list of texts took the typing
 
     def _fill_pick(self) -> None:
         self.pick.blockSignals(True)
@@ -187,15 +195,16 @@ class TextDialog(QDialog):
         self.pick.blockSignals(False)
         self.current = tid if isinstance(tid, str) else None
         found = next((t for t in self.texts if t.id == self.current), None)
-        self.load(found or SketchText("", "", height=self.height_box.value(), angle=self.new_angle))
+        font = self.font_box.currentText() or NO_FONT  # new text goes on with the last font
+        new = SketchText("", "", height=self.height_box.value(), angle=self.new_angle, font=font)
+        self.load(found or new)
         self.delete.setEnabled(found is not None)
 
     def load(self, t: SketchText) -> None:
         """Show ``t`` in the fields."""
         self.content.setText(t.text)
-        self.font_box.setCurrentText(
-            t.font if t.font != "sans-serif" else self.font_box.currentText()
-        )
+        # Also the plain name of a text made without a choice: OK must not change its font.
+        self.font_box.setCurrentText(t.font)
         self.height_box.setValue(t.height)
         self.bold.setChecked(t.bold)
         self.italic.setChecked(t.italic)
@@ -224,7 +233,7 @@ class TextDialog(QDialog):
             y=self.y_box.value(),
             height=self.height_box.value(),
             angle=math.radians(self.angle.value()),
-            font=self.font_box.currentText() or "sans-serif",
+            font=self.font_box.currentText() or NO_FONT,
             bold=self.bold.isChecked(),
             italic=self.italic.isChecked(),
             align=str(self.align.currentData()),

@@ -9,6 +9,8 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - The side that closes an outline of typed lengths stays horizontal or vertical when a length changes later. It leaned before. The last length typed becomes a reference dimension when the other sides already give it, and the status bar says so (D3020).
 - Relation tags no longer cover small shapes in the sketch, so the shapes can be seen and picked. A tag moves to a free place beside its item, clear of lines, dimension texts and other tags. With no room it waits until you zoom in (D3021).
 - Explode Text turns a text with a `{name}` field into the curves of the value it shows. It drew the name and the braces before.
+- A sketch text whose font is not installed, or that FDCAD cannot use, gives a warning that names that font and the one drawn in its place. It became Arial without a word before. The shape of saved parts does not change (D3022).
+- The Text window starts in the Text field, so you can type at once. OK keeps the font of every text in the sketch: a text with the default font could take the font of another one (D3022).
 
 ## [1.0.0] - 2026-12-23
 
