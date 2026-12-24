@@ -12,15 +12,15 @@ An ISO M6 hexagon head bolt with a hexagon nut and a plain washer below it, as t
 
 ## Steps
 
-1. Choose File, **New Part** (Ctrl+N) and pick millimetres. In **Equations** add `Flats = 10mm`, `HeadHeight = 4mm`, `NutHeight = 5.2mm`, `WasherOD = 12mm` and `WasherThickness = 1.6mm`.
-2. Sketch on Front Plane. Draw a six sided Polygon at the origin, set its size to `=Flats` across the flats and make one side horizontal. Exit and rename it to `Head Sketch`.
+1. Choose File, **New Part** (Ctrl+N) and pick millimetres. Open Tools, **Equations** and add `Flats = 10mm`, `HeadHeight = 4mm`, `NutHeight = 5.2mm`, `WasherOD = 12mm` and `WasherThickness = 1.6mm`.
+2. Sketch on Front Plane. Click **Polygon** and untick **Corners on the circle**, so the circle's diameter is the size across the flats. Click the origin, then a point straight above it. Dimension the inner circle to `=Flats`, click the top side and add **Horizontal**. Exit and rename it to `Head Sketch`.
 3. Click **Extruded Boss** (Shift+E), Blind, depth `=HeadHeight`. Rename it to `Head`.
 4. Sketch on the head's top face: a circle 6 mm across on the centre. Extrude it 20 mm. Rename it to `Shank`.
-5. Add a reference plane 15 mm below the Front Plane (Offset, -15) and name it `Nut Plane`. Sketch on it: a polygon `=Flats` across at the origin. Extrude it `=NutHeight` with **Merge result** off. Rename it to `Nut`.
-6. Sketch on `Nut Plane` again: a circle 5 mm across (the M6 tap drill) at the origin. Make it an **Extruded Cut**, Blind `=NutHeight` up into the nut. Rename it to `Nut Hole`.
-7. Add a reference plane 25 mm below the Front Plane and name it `Washer Plane`. Sketch on it a circle `=WasherOD` across and a circle 6.4 mm across, both at the origin. Extrude it `=WasherThickness` with **Merge result** off. Rename it to `Washer`.
-8. Click **Cosmetic Thread** and pick the top edge of the shank: diameter 6, pitch 1, Blind 16 mm. Rename it to `Bolt Thread`.
-9. Add a second cosmetic thread on the top edge of the nut's hole, Blind 5.2 mm, with the same diameter and pitch. Rename it to `Nut Thread`.
+5. Select Front Plane in the tree, click **Plane**, set Distance to -15 and click OK. Rename it to `Nut Plane`. Sketch on it: a polygon `=Flats` across at the origin, made as in step 2. Extrude it `=NutHeight` with **Merge result** off. Rename it to `Nut`.
+6. Sketch on `Nut Plane` again: a circle 5 mm across (the M6 tap drill) at the origin. Make it an **Extruded Cut**, Blind `=NutHeight` into the nut (the arrow in the preview points into it). Rename it to `Nut Hole`.
+7. Add another plane from Front Plane with Distance -25 and name it `Washer Plane`. Sketch on it a circle `=WasherOD` across and a circle 6.4 mm across, both at the origin. Extrude it `=WasherThickness` with **Merge result** off. Rename it to `Washer`.
+8. Click the arrow under **Hole Tool** and choose **Cosmetic Thread**. Pick the round edge at the free end of the shank: Size M6 (diameter 6, pitch 1), Blind, 16 mm long. Rename it to `Bolt Thread`.
+9. Add a second cosmetic thread on the front edge of the nut's hole, 5.2 mm long. Set Size to M6, because the 5 mm hole alone reads as M5. Rename it to `Nut Thread`.
 
 ## Check your result
 
@@ -29,5 +29,5 @@ An ISO M6 hexagon head bolt with a hexagon nut and a plain washer below it, as t
 
 ## Try this
 
-- Change the sizes to M8: Flats 13, HeadHeight 5.3, NutHeight 6.8, a 8 mm shank, a 6.8 mm tap drill, a 16 mm washer 1.6 mm thick with an 8.4 mm hole.
-- Replace the cosmetic threads with **Thread** (modelled) and a 0.1 mm clearance to print them, as in the nut and bolt tutorial.
+- Change the sizes to M8: Flats 13, HeadHeight 5.3, NutHeight 6.8, an 8 mm shank, a 6.8 mm tap drill, threads of size M8, a 16 mm washer 1.6 mm thick with an 8.4 mm hole.
+- Replace the cosmetic threads with **Thread** (under Hole Tool) and a 0.1 mm Print Fit clearance to print them, as in the nut and bolt tutorial.

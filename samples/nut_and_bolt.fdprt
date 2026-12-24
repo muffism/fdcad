@@ -739,7 +739,8 @@
           "expr": "17",
           "value": 17
         },
-        "clearance": {
+        "print_fit": "clearance",
+        "fit_tolerance": {
           "expr": "0.1",
           "value": 0.1
         }
@@ -804,7 +805,8 @@
           "expr": "6.5",
           "value": 6.5
         },
-        "clearance": {
+        "print_fit": "clearance",
+        "fit_tolerance": {
           "expr": "0.1",
           "value": 0.1
         }

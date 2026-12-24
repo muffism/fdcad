@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 from pytestqt.qtbot import QtBot
 
+from fdcad.core.document.model import Param
 from fdcad.core.rebuild.engine import RebuildEngine
 from fdcad.ui.main_window.new_feature import phase2_feature
 from fdcad.ui.main_window.phase4_features import thread_notes
@@ -57,6 +58,32 @@ def test_thread_pattern_and_notes_from_a_report() -> None:
     add_sketch_edges(report)
     assert report.thread_edges is not None
     assert thread_notes(doc, report)[0].startswith("Cosmetic thread M10x1.5")
+
+
+def test_a_stored_clearance_shows_and_can_be_changed(qtbot: QtBot, panel: PropertyPanel) -> None:
+    """D3074: the nut and bolt sample's threads hold ``clearance``. The panel showed Print
+    Fit as None, and a fit chosen there changed nothing, because the stored value won."""
+    from fdcad.core.features.modeled_thread import clearance_of
+
+    doc, ext, eid = shaft()
+    session = _session(qtbot, doc)
+    thread = phase2_feature(doc, "modeled_thread", "boss")
+    thread.refs["edge"] = [end_edge_ref(doc, ext, eid)]
+    thread.params["clearance"] = Param("0.1", 0.1)
+    panel.begin(session, thread, is_new=False)
+    form = panel.form
+    assert form is not None
+    fit, tolerance = form.choice_boxes["print_fit"], form.fields["fit_tolerance"]  # type: ignore[attr-defined]
+    assert fit.currentData() == "clearance" and tolerance.edit.text() == "0.1"
+    feature = panel.current_feature()
+    assert feature is not None and clearance_of(feature) == pytest.approx(0.1)  # the same shape
+    tolerance.edit.setText("0.2")
+    feature = panel.current_feature()
+    assert feature is not None and clearance_of(feature) == pytest.approx(0.2)
+    fit.setCurrentIndex(fit.findData("none"))
+    feature = panel.current_feature()
+    assert feature is not None and clearance_of(feature) == 0.0
+    assert thread.params["clearance"] == Param("0.1", 0.1)  # the part changes with OK only
 
 
 def test_modeled_thread_panel(qtbot: QtBot, panel: PropertyPanel) -> None:
