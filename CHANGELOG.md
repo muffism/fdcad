@@ -15,6 +15,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Living Hinge, Inlay, Mark, Roof, Cable Tie, Sketch Driven Pattern, Landing Pad and Transition Spiral start with the sketch selected in the tree, or the one no feature uses yet, as Extrude does. Pipe does the same for its path (D3092).
 - Equations: a variable can be typed in one go in the add row, for example `Gap = 0.4mm`. Before, the whole text became an invalid name (D3093).
 - A long feature tree stays where it is scrolled after every rebuild, and a feature just added is scrolled into sight. Before, each change threw it back to the first row.
+- The first row of the feature tree takes the new name after Save As.
 
 ## [1.0.0] - 2026-12-23
 

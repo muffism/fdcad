@@ -623,6 +623,9 @@ def test_parts_save_as_fdprt(
     assert defaults[0].endswith(".fdprt")
     assert tab.session.path == tmp_path / "plate.fdprt" and tab.session.path.exists()
     assert not (tmp_path / "plate.fdef").exists()
+    assert window.tree is not None
+    top = window.tree.topLevelItem(0)
+    assert top is not None and top.text(0) == "plate"  # the tree kept the old name
 
 
 @pytest.mark.parametrize(

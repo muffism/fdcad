@@ -335,6 +335,15 @@ class FeatureTree(QTreeWidget):
                 self._wanted = None
                 break
 
+    def show_part_name(self) -> None:
+        """Put the part's name in the first row again, after a save under another name."""
+        part = self.topLevelItem(0)
+        if part is None or self.session is None or part.data(0, FID_ROLE) != PART_MARK:
+            return
+        was, self._filling = self._filling, True  # not a name typed by the user
+        part.setText(0, self.session.title.rstrip("*"))
+        self._filling = was
+
     def all_items(self) -> list[QTreeWidgetItem]:
         """Every row, nested ones included, top to bottom."""
         out: list[QTreeWidgetItem] = []

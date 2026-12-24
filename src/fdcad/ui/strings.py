@@ -1911,7 +1911,7 @@ INTERFERE_GAP = "gap {value}"
 INTERFERE_TOUCH = "touching"
 INTERFERE_FAILED = "could not be checked. Check both bodies with Geometry Check."
 INTERFERE_NONE = "No bodies overlap, touch or come closer than the gap."
-INTERFERE_DONE = "{overlaps} overlaps and {gaps} small gaps found. Click a row to see it."
+INTERFERE_DONE = "Overlaps: {overlaps}. Small gaps: {gaps}. Click a row to see it."
 INTERFERE_ONE_BODY = "The part has fewer than two bodies. Interference needs two or more bodies."
 INTERFERE_FAILED_ALL = "Interference check failed: {reason}"
 

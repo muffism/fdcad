@@ -23,7 +23,7 @@ A hinge that prints as one piece: two 35 mm leaves joined by three 10 mm knuckle
 ## Check your result
 
 1. Open `print_in_place_hinge.fdprt` from the samples folder.
-2. It has two bodies, and Evaluate, **Interference** finds no overlap between them.
+2. It has two bodies, and **Interference Check** on the Evaluate tab (press Check) finds no overlap between them.
 
 ## Try this
 

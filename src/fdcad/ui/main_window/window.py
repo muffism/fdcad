@@ -1627,6 +1627,8 @@ class MainWindow(QMainWindow):
             from fdcad.ui.main_window.window_details import update_title
 
             update_title(self, tab.session)  # name, unsaved mark, FDCAD (U9.3)
+            if self.tree is not None and self.tree.session is tab.session:
+                self.tree.show_part_name()
             self._update_unit_button()
 
     def _show_panel_help_keys(self) -> None:
