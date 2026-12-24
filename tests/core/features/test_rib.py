@@ -134,3 +134,44 @@ def test_natural_ends_follow_an_arc() -> None:
     b_ = body({fid: res}, fid)
     # A full ring of radius 3 grown 23 mm to the wall.
     assert volume(b_.shape) == pytest.approx(HOLLOW + 2 * math.pi * 3 * 1 * 23, rel=0.02)
+
+
+def test_the_steepest_draft_is_the_one_the_message_names() -> None:
+    """45 degrees was refused with "between 0 and 45 degrees"."""
+    doc = hollow_box()
+    fid = add_rib(
+        doc,
+        [(-10, -5), (10, -5)],
+        direction="normal",
+        draft_outward=True,
+        draft_angle=Param("45", math.radians(45)),
+    )
+    assert "at most 45 degrees" not in messages(rebuild(doc)[fid])
+    doc.feature(fid).params["draft_angle"] = Param("46", math.radians(46))
+    assert "more than 0 and at most 45 degrees" in messages(rebuild(doc)[fid])
+
+
+def test_a_rib_that_is_too_thick_says_so() -> None:
+    """The message asked to move the sketch, which does not help."""
+    doc = new_document()
+    s = Sketch()
+    rect(s, -20, 0, 20, 8)
+    add_extrude(doc, add_sketch(doc, s, {"feature": "f2"}), 50.0)  # the wall, z 0 to 50
+    s = Sketch()
+    rect(s, -20, 0, 20, 60)
+    add_extrude(doc, add_sketch(doc, s, {"feature": "f2"}), 8.0)  # the foot
+    s = Sketch()
+    a, b, lid = s.add_point(-40, 8), s.add_point(-8, 50), s.new_id()
+    s.entities[lid] = Line(lid, a, b)
+    sk = add_sketch(doc, s, {"feature": "f4"})  # Right plane, x = 0
+    fid = doc.new_feature_id()
+    params: dict[str, Any] = {"thickness": Param("6", 6.0), "side": "both"}
+    doc.features.append(
+        Feature(fid, "rib", "Rib 1", params=params, refs={"sketch": {"feature": sk}})
+    )
+    result = rebuild(doc)[fid]
+    assert result.state is FeatureState.OK, messages(result)
+    params["thickness"] = Param("60", 60.0)
+    said = messages(rebuild(doc)[fid])
+    assert "the rib is too thick. At 60 mm it runs out past the part." in said
+    assert "The part is 40 mm wide in that direction. Enter a smaller thickness." in said

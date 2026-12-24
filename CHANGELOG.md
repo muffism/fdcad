@@ -8,6 +8,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 - Thread and Cosmetic Thread on a hole pick the size whose tap drill the hole is: M14 for a 12 mm hole. They picked M12, which cuts nothing there. A thread that the hole is too wide for, or the shaft too thin, now says so in the panel and in the tree, with the hole or shaft it needs (D3000).
 - Messages about angles name the limit that is used. Draft said "between 0 and 89 degrees" and refused 89; it now takes 89, and so do Extrude draft, Cone Size and Snap Hook. A rib takes a draft of 45 degrees. Hole, Chamfer, Jog, Flange and other angles say "more than 0 and less than 180 degrees" (or 90).
+- A rib that is too thick for the part says so, with the width of the part. It asked to move the sketch.
 
 ## [1.0.0] - 2026-12-23
 
