@@ -12,6 +12,7 @@ from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QBrush, QColor, QDragMoveEvent, QDropEvent, QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QInputDialog,
     QMenu,
     QMessageBox,
@@ -179,6 +180,13 @@ class FeatureTree(QTreeWidget):
         self.itemCollapsed.connect(self._folder_toggled)
         self.itemExpanded.connect(self._folder_toggled)
         self.itemClicked.connect(self._clicked)
+        #: The problem box takes the mouse, so it waits until a click cannot be the first
+        #: half of a double click any more. Opened at once, it kept a marked feature from
+        #: being edited with a double click.
+        self._box_timer = QTimer(self)
+        self._box_timer.setSingleShot(True)
+        self._box_timer.timeout.connect(self._show_waiting_box)
+        self._box_fid = ""
         #: Parent and child arrows for the hovered or picked feature (TR96, D942). Off
         #: by default; the part row's menu turns them on. A view state.
         self.relation_arrows = False
@@ -927,6 +935,7 @@ class FeatureTree(QTreeWidget):
             self.refresh()
 
     def _double_clicked(self, item: QTreeWidgetItem, _column: int) -> None:
+        self._box_timer.stop()
         from fdcad.ui.section.tree_rows import SECTION_ROLE
 
         plane = item.data(0, SECTION_ROLE)
@@ -1374,9 +1383,13 @@ class FeatureTree(QTreeWidget):
             return
         if fid == ROLLBACK_MARK or not self._exists(fid):
             return
-        found = [p for p in problems.all_problems(session.document, session.report) if p.fid == fid]
-        if found:
-            self.show_problem_box(fid)
+        self._box_fid = fid
+        self._box_timer.start(QApplication.doubleClickInterval())
+
+    def _show_waiting_box(self) -> None:
+        """Open the problem box of the clicked row, if the user still looks at that row."""
+        if self.isVisible() and self.selected_id() == self._box_fid:
+            self.show_problem_box(self._box_fid)
 
     def show_problem_box(self, fid: str) -> problems.ProblemBox | None:
         """The small box beside a marked feature's row (T14.5.3)."""

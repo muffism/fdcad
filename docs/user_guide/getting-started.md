@@ -212,7 +212,7 @@ FDCAD never crashes when a feature fails. The feature is marked instead.
 1. A feature with an error has red text and a red dot. It builds no geometry.
 2. A feature with a warning has a warning colour and dot. It still builds. Features it uses get a smaller dot.
 3. The part name at the top of the tree gets a mark when any feature has a problem. Click it to list every error and warning.
-4. Click a marked feature to see its message beside the row, with Edit Feature and Edit Sketch buttons.
+4. Click a marked feature to see its message beside the row, with Edit Feature and Edit Sketch buttons. A double click opens the feature, as for any other.
 5. The Errors tab lists every problem of the last rebuild, errors first. It highlights the faces and edges involved in red.
 
 Some problems come with fix buttons, for example "Add 0.01 mm" for a zero thickness wall, "Fillet the rest" for edges that cannot be rounded, or "Move the hinge to ..." for a hinge that is off the edge where its two bodies meet. FDCAD never changes your geometry by itself. A fix runs only when you click its button, and you can undo it.

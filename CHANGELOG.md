@@ -21,6 +21,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Split for Printing, Helix and Spiral, Pipe, Chamfer, Swept Boss and Array Along Curve show a name beside each value, such as Pin diameter, Pitch or Distance 2. Every row had the same icon, so only the tooltip told them apart (D3095).
 - The result line in the status bar writes large and small volumes out: 1080 cm3 where it read 1.08e+03 cm3.
 - Measure gives the radius, diameter and centre of a round edge that is stored as a spline, such as the end of a swept wire or a circle in an imported file. It gave only the length.
+- Feature tree: a feature marked with a warning or an error opens with a double click. The box with its message opened on the first click and took the second one. It now waits for the double click time to pass.
 
 ## [1.0.0] - 2026-12-23
 

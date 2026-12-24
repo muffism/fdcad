@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QMessageBox
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.document.model import Document
@@ -368,9 +369,12 @@ def test_error_and_warning_marks_box_and_list(qtbot: QtBot, window: MainWindow) 
     # Clicking the cut shows its box with the message and the edit buttons.
     edits: list[str] = []
     tree.edit_requested.connect(edits.append)
+    tree.setCurrentItem(cut)
     tree._clicked(cut, 0)
+    assert not hasattr(tree, "problem_box")  # a second click may still follow
+    qtbot.waitUntil(lambda: hasattr(tree, "problem_box") and tree.problem_box.isVisible())
     box = tree.problem_box
-    assert box.isVisible() and "no body" in box.labels[0].text()
+    assert "no body" in box.labels[0].text()
     assert box.sketch_button is not None
     box.sketch_button.click()
     assert edits == ["f7"] and not box.isVisible()
@@ -385,6 +389,28 @@ def test_error_and_warning_marks_box_and_list(qtbot: QtBot, window: MainWindow) 
     assert tree.selected_id() == "f6" and not tree.problem_list.isVisible()
     if window.sketch_mode is not None and window.sketch_mode.is_open:
         window.sketch_mode._close()
+
+
+def test_a_double_click_opens_a_marked_feature(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
+    """The first click opened the problem box, which took the second one, so a feature with
+    a warning could not be edited with a double click."""
+    tab = _open(qtbot, window)
+    tree = window.tree
+    assert tree is not None and tab.session.report is not None
+    tab.session.report.results["f8"].issues.append(Issue(FeatureState.WARNING, "Cut 1 is thin."))
+    tree.refresh()
+    cut = tree.item_for("f8")
+    assert cut is not None
+    edits: list[str] = []
+    tree.edit_requested.connect(edits.append)
+    spot = tree.visualItemRect(cut).center()
+    QTest.mouseClick(tree.viewport(), Qt.MouseButton.LeftButton, pos=spot)
+    assert tree._box_timer.isActive()
+    assert QApplication.activePopupWidget() is None  # nothing takes the second click
+    QTest.mouseDClick(tree.viewport(), Qt.MouseButton.LeftButton, pos=spot)
+    assert "f8" in edits and not tree._box_timer.isActive()
+    if window.panel is not None:
+        window.panel.reject()
 
 
 def test_selecting_the_part_name_is_not_a_feature(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
