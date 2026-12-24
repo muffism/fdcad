@@ -18,7 +18,7 @@ The base plate the storage bins sit on: 3 by 2 cells of 42 mm, each a 3 mm deep 
 
 ## Check your result
 
-1. Open `bin_base_grid.fdprt` from the samples folder.
+1. Choose File, **Open Sample**, Bin base grid.
 2. The volume is 24693.12 mm³.
 
 ## Try this

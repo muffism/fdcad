@@ -24,7 +24,7 @@ An ISO M6 hexagon head bolt with a hexagon nut and a plain washer below it, as t
 
 ## Check your result
 
-1. Open `hex_fasteners.fdprt` from the samples folder.
+1. Choose File, **Open Sample**, Hex fasteners.
 2. It has three bodies with a total volume of about 1389.6 mm³.
 
 ## Try this

@@ -22,7 +22,7 @@ A 70 by 30 by 4 mm plate with a row of five pins and a row of five holes. The ho
 
 ## Check your result
 
-1. Choose File, Open, go to the samples folder and open `fit_test_plate.fdprt`.
+1. Choose File, **Open Sample**, Fit test plate.
 2. Compare the two parts with **Mass Properties** or the feature tree. Both have the same volume, 8495.19 mm³.
 
 ## Try this

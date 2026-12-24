@@ -22,7 +22,7 @@ An M8 bolt with a 13 mm hexagon head and 17 mm of thread, and its nut beside it,
 
 ## Check your result
 
-1. Open `nut_and_bolt.fdprt` from the samples folder.
+1. Choose File, **Open Sample**, Nut and bolt.
 2. It has two bodies with a total volume of about 2279.0 mm³.
 
 ## Try this

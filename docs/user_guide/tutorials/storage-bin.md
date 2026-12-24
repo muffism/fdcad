@@ -20,7 +20,7 @@ A storage bin 2 by 1 grid units of 42 mm, 30 mm tall, with 1.6 mm walls and a 2 
 
 ## Check your result
 
-1. Open `storage_bin.fdprt` from the samples folder.
+1. Choose File, **Open Sample**, Storage bin.
 2. Both parts have a volume of 18058.88 mm³.
 
 ## Try this

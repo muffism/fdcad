@@ -1,6 +1,6 @@
 # Tutorials
 
-Each tutorial builds one of the sample parts from a New Part, step by step, with the same names and sizes as the sample. At the end you compare your part with the sample file. Open the samples with File, Open and the samples folder, or with File, Open Sample. The node editor samples are in the samples/graphs folder; open them with File, Open.
+Each tutorial builds one of the sample parts from a New Part, step by step, with the same names and sizes as the sample. At the end you compare your part with the sample file. Open the samples with File, Open Sample. The node editor samples are in the samples/graphs folder; open them with File, Open.
 
 Start with [../getting-started.md](../getting-started.md) if you have not used FDCAD before. Then work through the tutorials in this order:
 
