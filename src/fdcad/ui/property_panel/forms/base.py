@@ -33,6 +33,7 @@ from fdcad.core.naming.plain import owners
 from fdcad.core.units import Kind
 from fdcad.ui import strings
 from fdcad.ui.layout_items import take_widgets
+from fdcad.ui.property_panel.elide import elide_rows
 from fdcad.ui.property_panel.groups import Group
 from fdcad.ui.property_panel.pick_rows import LABEL_ROLE, RowPointer, detail
 from fdcad.ui.themes.states import mix, radii
@@ -130,6 +131,7 @@ class PickList(QWidget):
         from fdcad.ui.body_tools.form_widget import pick_menu
 
         pick_menu(self.list, self.remove_selected, self.clear_all)  # TR206
+        elide_rows(self.list)
         self.pointer = RowPointer(self.list)  # row numbers and marks in the view (D2943)
         buttons.addStretch(1)
         layout = QVBoxLayout(self)

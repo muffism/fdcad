@@ -8,18 +8,24 @@ list that drops down keeps the width of its longest entry (D2742).
 
 ``elide_when_cut`` is for a drop down that is not editable. It changes nothing
 while the entry fits.
+
+``elide_rows`` does the same for a list of picks: a sideways scroll bar took the
+height of its one row and covered the words.
 """
 
 from __future__ import annotations
 
 import shiboken6
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import QEvent, QModelIndex, QObject, QPersistentModelIndex, QSize, Qt
 from PySide6.QtGui import QHelpEvent, QPalette
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QListWidget,
     QStyle,
+    QStyledItemDelegate,
     QStyleOptionComboBox,
+    QStyleOptionViewItem,
     QStylePainter,
     QToolTip,
 )
@@ -112,4 +118,22 @@ def elide_when_cut(box: QComboBox) -> None:
     box.installEventFilter(_elider)
 
 
-__all__ = ["elide_when_cut", "elided_text", "is_cut", "shown_text", "text_room"]
+class _NarrowRows(QStyledItemDelegate):
+    """Rows that ask for no width, so each is as wide as its list and never wider."""
+
+    def sizeHint(  # noqa: N802  (Qt override)
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> QSize:
+        """The usual height, and no width."""
+        return QSize(0, super().sizeHint(option, index).height())
+
+
+def elide_rows(rows: QListWidget) -> None:
+    """Shorten a row that is too long for ``rows`` in its middle, so the number that
+    tells two picks of one name apart stays (D2943). Each row has its own tooltip."""
+    rows.setItemDelegate(_NarrowRows(rows))
+    rows.setTextElideMode(Qt.TextElideMode.ElideMiddle)
+    rows.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+
+
+__all__ = ["elide_rows", "elide_when_cut", "elided_text", "is_cut", "shown_text", "text_room"]
