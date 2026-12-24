@@ -1679,6 +1679,7 @@ class MainWindow(QMainWindow):
         self.appearance_tool.tab_changed()
         self.section_tool.tab_changed()
         self.measure_tool.tab_changed()
+        self.context_bar.hide()  # its Delete would delete a feature of this part
         if self.tree is not None:
             self.tree.set_session(session)
         if self.variables is not None:

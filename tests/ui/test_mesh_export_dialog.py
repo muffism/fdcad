@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import zipfile
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import pytest
 from PySide6.QtWidgets import QFileDialog
 from pytestqt.qtbot import QtBot
 
-from fdcad.core.io.export import MeshSettings
+from fdcad.core.io.export import PRESETS, MeshSettings
 from fdcad.ui.main_window import mesh_export_dialog
 from fdcad.ui.main_window.mesh_export_dialog import MeshExportDialog
 from fdcad.ui.main_window.window import MainWindow
@@ -135,3 +136,23 @@ def test_slicer_target_says_what_it_keeps(qtbot: QtBot, window: MainWindow) -> N
     dialog.slicer.setCurrentIndex(dialog.slicer.findData("plain"))
     assert "Any program" in dialog.slicer_support.text()
     assert dialog.settings.slicer == "plain"
+
+
+def test_a_preset_is_still_the_preset_on_the_next_export(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """The angle box rounds to one decimal, so Standard came back as Custom."""
+    for key in ("coarse", "standard", "fine"):
+        first = MeshExportDialog("stl", MeshSettings(), None, window)
+        qtbot.addWidget(first)
+        first.preset.setCurrentIndex(first.preset.findData(key))
+        kept = MeshSettings.from_data(first.settings.to_data())
+        again = MeshExportDialog("3mf", kept, None, window)
+        qtbot.addWidget(again)
+        assert again.preset.currentData() == key
+        assert again.settings.angle == PRESETS[key][1]
+    # A part saved before this holds the rounded angle.
+    old = MeshExportDialog("stl", MeshSettings(0.01, math.radians(28.6)), None, window)
+    qtbot.addWidget(old)
+    assert old.preset.currentData() == "standard"
