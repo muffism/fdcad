@@ -394,7 +394,7 @@ Relations hold geometry in place: Horizontal, Vertical, Coincident, Collinear, P
 **Tips**
 
 1. Many relations are added for you when a click lands on a snap.
-2. Relation tags show beside the geometry. Hover a tag for its name. Turn tags off with View, Hide or Show, Sketch Relations. Right click a tag and choose **Explain** to read in the status bar what the relation holds and which items it links, for example "Keeps line e3 and line e7 pointing the same way."
+2. Relation tags show beside the geometry. Hover a tag for its name. A tag that finds no room beside a small shape shows when you zoom in. Turn tags off with View, Hide or Show, Sketch Relations. Right click a tag and choose **Explain** to read in the status bar what the relation holds and which items it links, for example "Keeps line e3 and line e7 pointing the same way."
 
 
 **Relation groups.** Parallel, Equal, Collinear and Coradial can hold many items at once. Adding one of these to items when one of them already has that relation joins the existing group, so the sketch keeps one relation instead of a chain of pairs. A group of three or more items shows its tag at every member with a number, such as the first and second parallel group.

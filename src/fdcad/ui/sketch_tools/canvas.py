@@ -89,6 +89,7 @@ from fdcad.ui.sketch_tools.inference import Snap, find_snap
 from fdcad.ui.sketch_tools.model_snap import ModelSnapIndex
 from fdcad.ui.sketch_tools.options import OverDefine, SketchOptions
 from fdcad.ui.sketch_tools.over_define import OverDefinePrompt
+from fdcad.ui.sketch_tools.tag_layout import TagSpots
 from fdcad.ui.sketch_tools.tools import Preview, Tool, make_tool
 from fdcad.ui.sketch_tools.typed_values import CanvasValues
 from fdcad.ui.sketch_tools.value_box import ValueBox
@@ -2224,8 +2225,8 @@ class SketchCanvas(QWidget):
             self._paint_open_ends(painter)  # TR341
         if self.mark_crossings:
             self._paint_crossings(painter)  # TR238
-        self._paint_relations(painter)
         self._paint_dimensions(painter)
+        self._paint_relations(painter)  # last: the tags keep clear of the texts (D3021)
         self._paint_dimension_preview(painter)
         self._paint_preview(painter)
         if self._box is not None:
@@ -2920,6 +2921,48 @@ class SketchCanvas(QWidget):
         """Index of the relation whose tag is under ``pos``, or None."""
         return next((index for rect, _t, index in self._tags if rect.contains(pos)), None)
 
+    def _tag_spots(self) -> TagSpots:
+        """Where a relation tag has room: clear of curves, points and dimension texts
+        (D3021)."""
+        sk = self.edit.sketch
+        origin = self.to_screen((0.0, 0.0))
+        spots = TagSpots(self.width(), self.height(), (origin.x(), origin.y()))
+        k = self.scale * self._way
+        points: list[Vec] = []
+        a: list[Vec] = []
+        b: list[Vec] = []
+        rounds: list[tuple[float, float, float, float, float]] = []
+        for e in sk.entities.values():
+            if isinstance(e, Point):
+                points.append((e.x, e.y))
+            elif self.hidden_construction(e):
+                continue
+            elif isinstance(e, Line):
+                a.append(sk.xy(e.p1))
+                b.append(sk.xy(e.p2))
+            elif isinstance(e, Circle | Arc):
+                span = arc_angles(sk, e) if isinstance(e, Arc) else (0.0, 2 * math.pi)
+                rounds.append((*sk.xy(e.center), sk.radius(e.id), *span))
+            else:
+                pts = sample(sk, e)
+                a += pts[:-1]
+                b += pts[1:]
+        shift = np.array([origin.x(), origin.y()])
+        to_px = np.array([k, -k])
+        if points:
+            spots.add_points(np.array(points) * to_px + shift)
+        if a:
+            spots.add_segments(np.array(a) * to_px + shift, np.array(b) * to_px + shift)
+        if rounds:
+            c = np.array(rounds)
+            turn = 0.0 if self._way > 0 else math.pi
+            spots.add_arcs(
+                c[:, :2] * to_px + shift, c[:, 2] * self.scale, turn - c[:, 3], turn - c[:, 4]
+            )
+        for rect in self._labels.values():
+            spots.add_box(rect.x(), rect.y(), rect.width(), rect.height())
+        return spots
+
     def _paint_relations(self, painter: QPainter) -> None:
         self._tags = []
         if not self.show_relations:
@@ -2929,6 +2972,8 @@ class SketchCanvas(QWidget):
         painter.setFont(font)
         metrics = painter.fontMetrics()
         stacks: dict[tuple[int, int], int] = {}
+        entries = self._tag_entries()
+        spots = self._tag_spots() if entries else None
         fill = QColor(self.palette_colors.tag_fill)
         chosen = set(self.selected_relations())
         if self.hot_relation is not None:
@@ -2937,18 +2982,22 @@ class SketchCanvas(QWidget):
         from fdcad.ui.sketch_tools.edit import group_numbers
 
         numbers = group_numbers(self.edit.sketch)
-        for anchor, rtype, index in self._tag_entries():
+        for anchor, rtype, index in entries:
             p = self.to_screen(anchor)
             key = (round(p.x()), round(p.y()))
             k = stacks.get(key, 0)
-            stacks[key] = k + 1
             text = strings.RELATION_TAGS.get(rtype, rtype[:1].upper())
             if index in numbers:  # TR108: the group's number
                 text = f"{text}{numbers[index]}"
             w = metrics.horizontalAdvance(text) + 6
             h = metrics.height()
-            rect = QRectF(p.x() + 6 + k * (w + 2), p.y() + 4, w, h)
             picked = index in chosen
+            at = spots.place(p.x(), p.y(), w, h, k) if spots is not None else None
+            if at is None and not picked:
+                continue  # no room beside a shape this small on screen (D3021)
+            stacks[key] = k + 1
+            x, y = at if at is not None else (p.x() + 6 + k * (w + 2), p.y() + 4)
+            rect = QRectF(x, y, w, h)
             off = sk_relations[index].off if index < len(sk_relations) else False
             weak = sk_relations[index].weak if index < len(sk_relations) else False
             line = QColor(self.palette_colors.tag_line)
