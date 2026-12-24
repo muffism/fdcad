@@ -12,6 +12,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - The view zooms out when the preview of a depth grows out of it, once the typing or the drag rests. It goes back to your own view when the panel closes, unless the new feature needs the room.
 - Letters of a Cyrillic, Greek or other non Latin keyboard can be typed in text boxes again. They ran the command on that key instead: the S key started a sketch while a name was typed.
 - Panels open about a third faster, most of all the big ones such as Hole Tool and Fillet.
+- The Hole Tool answers the click at once: its panel shows its name first, then its rows.
 
 ## [1.0.0] - 2026-12-23
 

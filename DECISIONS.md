@@ -4614,3 +4614,7 @@ Reason: The user must see what a value does. Zooming during a drag would move th
 D3002: The key position filter (D2020) sits on the widget with the keyboard focus and follows it, no longer on the whole app. The filter for file open events is installed on macOS only, the one system that sends them.
 Status: Default
 Reason: A Python filter on the whole app is asked about every event of every widget. The two took about 120 of the 320 ms the Hole Tool panel needs. On the whole app the filter also saw a key press for a text box first as one for the window, so a non Latin letter typed in a box ran a command.
+
+D3003: A panel with very many rows (now only the Hole Tool) is drawn with its name before the rows are made.
+Status: Default
+Reason: The 74 rows take 0.2 to 0.4 s on the UI thread, where widgets must be made. Making only the 15 that show first would be faster still, but the form, its tests and the preview read hidden rows in many places.

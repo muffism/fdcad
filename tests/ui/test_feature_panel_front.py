@@ -115,3 +115,33 @@ def test_an_unfinished_plane_ends_when_another_side_panel_opens(
     if window.sketch_mode is not None and window.sketch_mode.is_open:
         window.sketch_mode.cancel()
     settle(window, tab)
+
+
+@pytest.mark.parametrize("side_panel", [False, True])
+def test_the_hole_tools_name_shows_before_its_many_rows_are_made(
+    window: MainWindow, side_panel: bool
+) -> None:
+    # Making them takes a few tenths of a second: the click is answered before it (D3003).
+    tab = open_part(window, PLATE)
+    before = text_of(tab)
+    panel = window.panel
+    assert panel is not None and window.properties is not None
+    if side_panel:
+        window.commands.trigger("edit.appearance")
+        pump(20)
+    drawn: list[tuple[str, int, bool, int]] = []
+
+    def repaint() -> None:
+        front = window.properties is not None and window.properties.currentWidget() is panel
+        drawn.append((panel.title.text(), window.left.currentIndex(), front, len(panel.groups)))
+
+    panel.repaint = repaint  # type: ignore[method-assign]
+    window.commands.trigger("feature.hole")
+    assert len(drawn) == 1
+    name, tab_shown, in_front, groups = drawn[0]
+    assert name.startswith("Hole") and tab_shown == 1 and in_front and groups == 0
+    pump(20)
+    _in_front(window)
+    assert window.appearance_tool.panel is None
+    settle(window, tab)
+    assert text_of(tab) == before

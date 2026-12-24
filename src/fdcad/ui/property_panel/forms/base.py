@@ -435,6 +435,9 @@ class CheckBox(QFrame):
 class FeatureForm(QObject):
     """Base class: builds groups into the panel, writes values and takes picks."""
 
+    #: The rows take a while to make: the panel's name shows first (D3003).
+    many_rows: ClassVar[bool] = False
+
     changed = Signal()
     #: Parameters kept for the next new feature of this type (P2.4 item 1).
     remembered_keys: ClassVar[tuple[str, ...]] = ()
