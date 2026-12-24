@@ -4611,7 +4611,7 @@ D3091: Undo in a node's settings field belongs to the part once the text is ente
 Status: Default
 Reason: The field must show what the part has.
 
-D3092: The body and print tools that need a sketch start with one (2026-12-23, adds to D2963). The sketch selected in the tree comes first, else the last one that no feature uses. Fill Pattern and O-Ring Groove can work from a face instead, so they still start without a sketch. Pipe takes its path the same way, but only when one sketch is meant.
+D3092: The body and print tools that need a sketch start with one (2026-12-23, adds to D2963). The sketch selected in the tree comes first, else the last one that no feature uses. Fill Pattern and O-Ring Groove can work from a face instead, so they still start without a sketch. Pipe takes its path the same way, but only when one sketch is meant, and Helix and Spiral the only sketch with one circle. A sweep with no open sketch takes the only unused curve, such as a helix, as its path.
 Status: Default
 Reason: D2963 gave this to Extrude, Sweep and Loft only, so a tutorial reader who had just drawn the sketch saw (none) in the list.
 

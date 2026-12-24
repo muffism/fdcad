@@ -189,6 +189,34 @@ def test_a_pipe_starts_with_the_one_sketch_that_is_meant() -> None:
     assert unclear.refs == {"path": {"feature": second}}
 
 
+def test_a_helix_starts_with_the_one_circle() -> None:
+    """D3092: "With the sketch selected, click Helix and Spiral" left the list empty."""
+    doc, _ids = block_with_hole_and_boss()
+    _path_sketch(doc, (0, 0), (40, 0), (40, 30))
+    ring = Sketch()
+    ring.add_circle(0, 0, 10)
+    circle = add_sketch(doc, ring, {"feature": "f2"})
+    helix = Feature("new", "helix", "Helix 1")
+    seed_sketches(doc, helix, [])
+    assert helix.refs == {"sketch": {"feature": circle}}
+    other = Feature("new", "helix", "Helix 1")
+    seed_sketches(doc, other, [circle])
+    assert other.refs == {"sketch": {"feature": circle}}
+
+
+def test_a_sweep_starts_with_the_one_unused_curve() -> None:
+    """D3092: the helix made a moment ago had to be found in the path list."""
+    doc, _ids = block_with_hole_and_boss()
+    ring = Sketch()
+    ring.add_circle(0, 0, 10)
+    circle = add_sketch(doc, ring, {"feature": "f2"})
+    helix = Feature(doc.new_feature_id(), "helix", "Helix 1", refs={"sketch": {"feature": circle}})
+    doc.features.append(helix)
+    sweep = Feature("new", "sweep", "Sweep 1")
+    seed_sketches(doc, sweep, [])
+    assert sweep.refs == {"path": {"feature": helix.id}}
+
+
 def test_a_sweep_and_a_loft_start_with_the_free_sketches() -> None:
     doc, _ids = block_with_hole_and_boss()
     path = _path_sketch(doc, (0, 0), (40, 0), (40, 30))

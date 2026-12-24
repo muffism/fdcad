@@ -14,6 +14,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Any
 
+from fdcad.core.document.dependencies import referenced_ids
 from fdcad.core.document.model import Document, Feature, Param
 from fdcad.core.sketch.model import Line, sketch_from_data
 from fdcad.core.units import UnitSystem
@@ -145,11 +146,32 @@ def _is_outline(sketch: Feature) -> bool | None:
     return not open_end_points(model)
 
 
+def _one_circle(sketch: Feature) -> bool:
+    """True for a sketch with exactly one circle, which is what a helix winds round."""
+    from fdcad.core.sketch.model import Circle
+
+    curves = sketch_from_data(sketch.data).entities.values()
+    return sum(isinstance(e, Circle) and not e.construction for e in curves) == 1
+
+
+def _unused_curves(doc: Document) -> list[str]:
+    """Curves, such as a helix, that no feature uses yet, in tree order."""
+    from fdcad.ui.property_panel.forms.curve_forms import CURVE_TYPES
+
+    used = {fid for f in doc.features for ref in f.refs.values() for fid in referenced_ids(ref)}
+    return [
+        f.id
+        for f in doc.features
+        if f.type in CURVE_TYPES and not f.suppressed and f.id not in used
+    ]
+
+
 def seed_sketches(doc: Document, feature: Feature, selected: list[str]) -> None:
     """Give a new feature the sketches it most likely is for: those selected in the tree,
     else those no feature uses yet (D2963). A sweep takes the closed one as its profile and
-    the open one as its path, a loft every closed one, a pipe the only one. Nothing is
-    guessed when it is not clear which one is meant."""
+    the open one or an unused curve as its path, a loft every closed one, a pipe the only
+    one, a helix the only circle. Nothing is guessed when it is not clear which one is
+    meant."""
     from fdcad.ui.body_tools.forms import form_for
     from fdcad.ui.property_panel.forms.base import FORMS
 
@@ -169,10 +191,19 @@ def seed_sketches(doc: Document, feature: Feature, selected: list[str]) -> None:
             elif closed and len(meant) > 1:
                 several = chosen if len(chosen) > 1 else meant
                 feature.refs["profiles"] = [{"feature": sid} for sid in several]
+        if feature.type == "sweep" and False not in kinds.values():
+            curves = _unused_curves(doc)
+            if len(curves) == 1:
+                feature.refs["path"] = {"feature": curves[0]}
         return
     ids = wanted or free
     if feature.type == "pipe" and len(ids) == 1:
         feature.refs["path"] = {"feature": ids[0]}
+    if feature.type == "helix":
+        circles = [sid for sid in ids if _one_circle(doc.feature(sid))]
+        if len(circles) == 1:
+            feature.refs["sketch"] = {"feature": circles[0]}
+        return
     layout = getattr(FORMS.get(feature.type), "layout", ())
     body_tool = form_for(feature.type)
     fields = [f for g in layout for f in g.fields]
