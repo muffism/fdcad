@@ -37,12 +37,16 @@ class FilterBar(QToolBar):
         self.setObjectName("selection_filter_bar")
         self.model = model
         self.buttons: dict[str, QAction] = {}
+        #: Each action with a drawing and its icon name, for a change of theme.
+        self.drawn: list[tuple[QAction, str]] = []
         self.enabled_action = self._action(
             "select.filters_toggle", text.FILTERS_ON, self._toggle_enabled, checkable=True
         )
         self.addSeparator()
         for kind in FILTER_KINDS:
-            action = QAction(icon(ICONS.get(kind, f"filter.{kind}")), text.FILTER_NAMES[kind], self)
+            name = ICONS.get(kind, f"filter.{kind}")
+            action = QAction(icon(name), text.FILTER_NAMES[kind], self)
+            self.drawn.append((action, name))
             action.setCheckable(True)
             action.setData(kind)
             action.triggered.connect(lambda _on=False, k=kind: self.toggle(k))
@@ -64,10 +68,19 @@ class FilterBar(QToolBar):
         from fdcad.ui.icons import icon
 
         action = QAction(icon(icon_name), label, self) if icon_name else QAction(label, self)
+        if icon_name:
+            self.drawn.append((action, icon_name))
         action.setCheckable(checkable)
         action.triggered.connect(lambda _on=False: slot())
         self.addAction(action)
         return action
+
+    def refresh_icons(self) -> None:
+        """Take the icons of the current theme."""
+        from fdcad.ui.icons import icon
+
+        for action, name in self.drawn:
+            action.setIcon(icon(name))
 
     def toggle(self, kind: str) -> bool:
         """Switch one type's filter. Returns its new state."""

@@ -6,6 +6,8 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- The selection filter bar takes the icons of a newly chosen theme at once, not after a restart.
+
 ## [1.0.0] - 2026-12-23
 
 ### Added
