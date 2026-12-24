@@ -10,15 +10,15 @@ Global variables are named values you can use in any value field. Read [typing-v
 
 1. Open the Variables tab in the left panel.
 2. Click Add Variable. With no variables, the table says "No variables yet. Use Add Variable to make one."
-3. Type a Name, for example `Width`.
-4. Type an Expression, for example `100mm`. The Kind and Value columns fill in.
+3. Type a Name, for example `Width`, and press Tab.
+4. Type an Expression, for example `100mm`, and press Enter. The Kind and Value columns fill in.
 5. In any value field, type `=Width` or `=Width/2` to use it.
 
 Tips:
 
 - Variable names are case sensitive.
 - A new variable or value name cannot be a unit (mm, cm, m, in, ft, deg, rad), a formula function (such as sin or sqrt) or pi, because a name right after a number is read as a unit. Parts made earlier keep such names.
-- A value with a length unit makes a Length variable. A value with an angle unit makes an Angle. A value with no unit makes a Number.
+- A value with a length unit makes a Length variable. A value with an angle unit makes an Angle. A value with no unit makes a Number in the equations manager. In the Variables tab a new row starts as a Length: pick Number in its Kind box for a count.
 - Once a part has variables, an Equations folder appears in the feature tree. Double click it to open the equations manager.
 - Click Remove Variable to delete the selected row.
 
