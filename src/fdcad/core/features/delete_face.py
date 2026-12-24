@@ -22,6 +22,9 @@ worked" drops those from the pick list; it runs only when the user clicks it
 
 from __future__ import annotations
 
+from OCP.TopAbs import TopAbs_FACE
+from OCP.TopExp import TopExp
+
 from fdcad.core.document.model import Feature
 from fdcad.core.features.base import (
     BuildContext,
@@ -40,6 +43,14 @@ from fdcad.core.naming.names import NamedShape
 from fdcad.core.units import Kind
 
 OPTIONS = ("patch", "fill", "delete")
+
+#: Seconds the kernel needs to take one hole out of a body, for each face of that body.
+#: It looks at all of them for each hole: 37 holes in a body of 344 faces took 19 s, and
+#: one at a time took as long (D3049).
+HOLE_FACE_SECONDS = 0.0015
+#: A Hole size that takes longer than this gets no live preview: the kernel cannot be
+#: stopped inside a call, and the window waits for it.
+PREVIEW_SECONDS = 5.0
 
 #: The fix action that removes failed picks from a list reference.
 DROP_REFS = "drop_refs"
@@ -67,7 +78,35 @@ class DeleteFace(FeatureType):
 
     def tool(self, feature: Feature, ctx: BuildContext) -> NamedShape:
         """The healed part, for the live preview."""
+        if ctx.body is not None and self.expected_seconds(feature, ctx.body) > PREVIEW_SECONDS:
+            from fdcad.core.features.simplify import small_holes
+
+            count = len(small_holes(ctx.body, self.number(feature, "hole_size")))
+            raise FeatureError(
+                f"{feature.name}: no preview, because {count} holes can take minutes. Press OK "
+                "to fill them, or enter a smaller size in Holes up to."
+            )
         return self._build(feature, ctx)[0]
+
+    def expected_seconds(self, feature: Feature, body: NamedShape) -> float:
+        """A guess for Hole size: the holes of each body times the faces of that body."""
+        from fdcad.core.document.model import Param
+        from fdcad.core.features.simplify import small_holes
+        from fdcad.core.features.solids import solids
+        from fdcad.core.occ import ShapeMap
+
+        size = feature.params.get("hole_size")
+        if feature.params.get("option", "patch") != "patch" or not isinstance(size, Param):
+            return 0.0
+        holes = small_holes(body, size.value) if size.value > 0 else []
+        if len(holes) * len(body.faces) * HOLE_FACE_SECONDS <= PREVIEW_SECONDS:
+            return 0.0  # quick even as one body
+        work = 0
+        for solid in solids(body.shape):
+            faces = ShapeMap()
+            TopExp.MapShapes_s(solid, TopAbs_FACE, faces)
+            work += sum(faces.Contains(face) for _name, face in holes) * faces.Extent()
+        return work * HOLE_FACE_SECONDS
 
     def _build(self, feature: Feature, ctx: BuildContext) -> tuple[NamedShape, list[Issue]]:
         """Remove the faces; with Reapply Fillets (TR259, D1420) the rounds next to them

@@ -113,3 +113,17 @@ def test_the_helper_can_be_turned_off(monkeypatch: pytest.MonkeyPatch) -> None:
     assert not remote.enabled()
     monkeypatch.delenv(remote.DISABLE_ENV)
     assert remote.enabled()
+
+
+def test_a_stopped_rebuild_does_not_build_the_feature_it_stopped_in() -> None:
+    """D3049: after Cancel the app reads back what the helper made and stops at the first
+    feature it had not made. It built that one first, which is the long one."""
+    doc, ext = plate()
+    cut = _hole(doc, f"{ext}/cap/end")
+    engine = RebuildEngine()
+    begun: list[str] = []
+    engine.on_build = lambda f: begun.append(f.id)
+    report = engine.rebuild(doc, cancelled=lambda: cut in begun)
+    assert begun[-1] == cut and report.cancelled
+    assert cut not in report.results and ext in report.results
+    assert cut not in report.rebuilt and report.body is not None

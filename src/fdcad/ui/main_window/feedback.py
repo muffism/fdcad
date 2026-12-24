@@ -111,6 +111,8 @@ class StatusFeedback:
         """Stop the running work when it allows it."""
         if self._cancel is not None:
             self._cancel()
+            if self._busy:  # a long step can take a minute to give way (D3049)
+                self.window.status.setText(text.STOPPING)
         self.cancel_button.setEnabled(True)
         self.cancel_button.hide()
 
