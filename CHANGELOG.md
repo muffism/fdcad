@@ -10,6 +10,8 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Messages about angles name the limit that is used. Draft said "between 0 and 89 degrees" and refused 89; it now takes 89, and so do Extrude draft, Cone Size and Snap Hook. A rib takes a draft of 45 degrees. Hole, Chamfer, Jog, Flange and other angles say "more than 0 and less than 180 degrees" (or 90).
 - A rib that is too thick for the part says so, with the width of the part. It asked to move the sketch.
 - The view zooms out when the preview of a depth grows out of it, once the typing or the drag rests. It goes back to your own view when the panel closes, unless the new feature needs the room.
+- Letters of a Cyrillic, Greek or other non Latin keyboard can be typed in text boxes again. They ran the command on that key instead: the S key started a sketch while a name was typed.
+- Panels open about a third faster, most of all the big ones such as Hole Tool and Fillet.
 
 ## [1.0.0] - 2026-12-23
 

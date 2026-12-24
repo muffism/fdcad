@@ -128,7 +128,8 @@ def main(argv: list[str] | None = None) -> int:
     settings.apply_number_style()  # TR350 (D949)
     apply_theme(app, settings.theme)
     file_filter = _FileOpenFilter(None)
-    app.installEventFilter(file_filter)
+    if sys.platform == "darwin":  # nobody else sends them, and it sees every event
+        app.installEventFilter(file_filter)
 
     window = MainWindow(settings)
     if settings.large_controls:  # TR294 (D2017): tree rows too
@@ -143,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
         window.commands.trigger_key,
         lambda: window.status.setText(strings_extra.SHORTCUTS_PAUSED),
     )
-    app.installEventFilter(keys)
+    keys.follow_focus(app)
     _KEEP.append(keys)
     if not checking:
 

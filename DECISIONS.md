@@ -4610,3 +4610,7 @@ Reason: A part that looks threaded but holds no screw is wrong without a word. T
 D3001: When a preview that has a drag arrow grows out of the view, the view zooms out just far enough for the part and the preview. It waits for the end of a drag, never zooms in for a smaller preview, stops when the user moved or zoomed the view, does not follow Through All, and goes back when the panel closes unless the result needs the room.
 Status: Default
 Reason: The user must see what a value does. Zooming during a drag would move the arrow under the cursor, and zooming in and out with every digit is restless.
+
+D3002: The key position filter (D2020) sits on the widget with the keyboard focus and follows it, no longer on the whole app. The filter for file open events is installed on macOS only, the one system that sends them.
+Status: Default
+Reason: A Python filter on the whole app is asked about every event of every widget. The two took about 120 of the 320 ms the Hole Tool panel needs. On the whole app the filter also saw a key press for a text box first as one for the window, so a non Latin letter typed in a box ran a command.
