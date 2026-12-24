@@ -25,6 +25,7 @@ from fdcad.ui.equations.commands import DocumentChange
 from fdcad.ui.equations.dialog import NAME, VALUE
 from fdcad.ui.main_window.feature_dims import ModelDimension, apply_value
 from fdcad.ui.main_window.window import MainWindow
+from fdcad.ui.property_panel.variables import VariablesPanel
 from fdcad.ui.session import DocumentSession
 from fdcad.ui.sketch_tools.shape_tools import SlotTool
 from tests.ui.sketch_tools.p2_helpers import edit_of, free
@@ -161,6 +162,24 @@ def test_the_equations_manager_keeps_the_width(
     sk = result.model
     assert [sk.radius(e.id) for e in sk.curves(True) if isinstance(e, Arc)] == pytest.approx([W, W])
     assert _radii(session.document) == [W, W]
+
+
+@pytest.mark.parametrize("value", VALUES)
+def test_the_variables_tab_keeps_the_width(qtbot: QtBot, value: float) -> None:
+    session = DocumentSession(_slot_part("across", "=Size"))
+    session.paused = True
+    kept = copy.deepcopy(session.document.features)
+    panel = VariablesPanel()
+    qtbot.addWidget(panel)
+    panel.set_session(session)
+    cell = panel.table.item(0, 2)
+    assert cell is not None and cell.text() == "5"
+    cell.setText(f"{value:g}")
+    assert session.document.variables[0].value == value
+    assert _radii(session.document) == [W, W]
+    session.undo.undo()
+    assert session.undo.index() == 0
+    assert session.document.features == kept
 
 
 def test_a_feature_value_used_in_a_sketch_keeps_the_width(qtbot: QtBot) -> None:

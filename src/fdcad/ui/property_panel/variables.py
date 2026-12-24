@@ -181,6 +181,7 @@ class VariablesPanel(QWidget):
             configs.follow_variables(d, renamed)
 
         command = DocumentChange(self.session, UNDO_TEXT, change)
+        command.settles = True  # sketches keep the sizes nobody set (D3026)
         if command.changes_anything:
             self.session.undo.push(command)
         self._filling = True
