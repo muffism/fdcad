@@ -11,6 +11,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Explode Text turns a text with a `{name}` field into the curves of the value it shows. It drew the name and the braces before.
 - A sketch text whose font is not installed, or that FDCAD cannot use, gives a warning that names that font and the one drawn in its place. It became Arial without a word before. The shape of saved parts does not change (D3022).
 - The Text window starts in the Text field, so you can type at once. OK keeps the font of every text in the sketch: a text with the default font could take the font of another one (D3022).
+- A double click on a feature with a warning or an error edits it. The box with the message opened on the first click and took the second one.
 
 ## [1.0.0] - 2026-12-23
 
