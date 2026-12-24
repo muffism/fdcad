@@ -4618,3 +4618,7 @@ Reason: A Python filter on the whole app is asked about every event of every wid
 D3003: A panel with very many rows (now only the Hole Tool) is drawn with its name before the rows are made.
 Status: Default
 Reason: The 74 rows take 0.2 to 0.4 s on the UI thread, where widgets must be made. Making only the 15 that show first would be faster still, but the form, its tests and the preview read hidden rows in many places.
+
+D3004: A new Extruded Cut whose sketch lies on a plane, not on a face, starts with Reverse direction on when the part lies behind the plane, judged by the box round the part (a hundredth of its depth may stick out). Saved cuts and cuts from a plane inside the part are as before.
+Status: Default
+Reason: A cut away from the part never removes anything. From a face it already started into the part (D595), and the warning came only after OK.

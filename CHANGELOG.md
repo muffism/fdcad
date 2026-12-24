@@ -16,6 +16,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - A new thread no longer shows its plain values (0.00 deg, 0.00 mm, 1) as labels over the part.
 - A fillet or chamfer that is too large for one edge says so in half the time: the kernel no longer tries the same size twice.
 - A long name in a one row pick list is shortened in its middle. A scroll bar used to cover it.
+- A new Extruded Cut from a sketch on a plane starts into the part when the whole part lies behind that plane. It went the other way and removed nothing.
 
 ## [1.0.0] - 2026-12-23
 

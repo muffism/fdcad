@@ -12,20 +12,22 @@ from OCP.GeomAbs import GeomAbs_Line
 from PySide6.QtCore import Qt
 from pytestqt.qtbot import QtBot
 
-from fdcad.core.document.model import Feature
+from fdcad.core.document.model import Feature, Param
 from fdcad.core.features.base import FeatureError, Fix
 from fdcad.core.features.modify import edges_of
 from fdcad.core.features.preview import PreviewGeometry, pick_request
 from fdcad.core.sketch.model import Line, Sketch
 from fdcad.ui.body_tools.form_widget import PickBox
 from fdcad.ui.main_window.feature_dims import model_dimensions
-from fdcad.ui.main_window.new_feature import seed_sketches
+from fdcad.ui.main_window.new_feature import FeatureFlow, seed_sketches
 from fdcad.ui.main_window.visibility import sketch_users, unused_sketches
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.property_panel.forms.base import REMEMBERED, remembered
+from fdcad.ui.session import DocumentSession
 from fdcad.ui.tree.row_icons import icon_name
 from fdcad.ui.viewport.value_labels import feature_labels
 from tests.core.features.phase3_parts import add_sketch, block_with_hole_and_boss
+from tests.core.features.test_features import plate
 from tests.ui.test_body_tools import _hole_wall, _open
 from tests.ui.test_revolve_edge_axis import _folders, window
 
@@ -375,4 +377,32 @@ def test_plain_values_of_a_thread_have_no_label(qtbot: QtBot, window: MainWindow
     form.fields["starts"].edit.setText("2")
     shown = {label.param for label in feature_labels(window.panel, geometry)}
     assert shown == {"length", "diameter", "pitch", "starts"}
+    window.panel.reject()
+
+
+@pytest.mark.parametrize("distance, into_the_part", [(10.0, True), (0.0, False), (5.0, False)])
+def test_a_cut_from_a_plane_with_the_part_behind_it_goes_into_the_part(
+    qtbot: QtBot, window: MainWindow, distance: float, into_the_part: bool
+) -> None:
+    """The plate is 10 mm thick, from its sketch plane up. A cut from a plane on its top
+    went away from it and removed nothing (D3004)."""
+    doc, _ext = plate()
+    plane = doc.new_feature_id()
+    params: dict[str, Any] = {"method": "offset", "distance": Param(str(distance), distance)}
+    base = {"feature": "f2"}
+    doc.features.append(Feature(plane, "ref_plane", "Plane 1", params=params, refs={"first": base}))
+    circle = Sketch()
+    circle.add_circle(25.0, 25.0, 5.0)
+    sid = add_sketch(doc, circle, {"feature": plane})
+    session = DocumentSession(doc, None, window)
+    with qtbot.waitSignal(session.rebuilt, timeout=20000):
+        tab = window.add_session(session)
+    assert window.panel is not None
+    FeatureFlow(window).open_panel(tab, sid, "extrude", "cut")
+    assert window.panel.feature is not None
+    assert window.panel.feature.params["reverse"] is into_the_part
+    window.panel.reject()
+    FeatureFlow(window).open_panel(tab, sid, "extrude", "boss")
+    assert window.panel.feature is not None
+    assert window.panel.feature.params["reverse"] is False  # a boss goes away from the part
     window.panel.reject()
