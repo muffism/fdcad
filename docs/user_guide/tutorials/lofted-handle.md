@@ -27,7 +27,7 @@ A 100 mm long grip that changes from a 24 by 16 mm rectangle at one end to a 20 
 
 ## Check your result
 
-1. Choose File, Open, go to the samples folder and open `lofted_handle.fdprt`.
+1. Choose File, **Open Sample**, Lofted handle.
 2. Compare the feature tree: Core Sketch, Core, Grip Base, Grip End, Grip.
 3. Click **Print Estimate** on the 3D Print tab. The volume should be about 35.08 cm³.
 4. Check that the Solid Bodies folder shows one body. The loft and the core have merged.

@@ -27,7 +27,7 @@ Only the part between the two trim planes deforms. Here the planes are at the en
 
 ## Check your result
 
-1. Choose File, Open, go to the samples folder and open `twisted_bar.fdprt`.
+1. Choose File, **Open Sample**, Twisted bar.
 2. Compare the feature tree: Bar Sketch, Bar, Twist 1.
 3. Click **Print Estimate** on the 3D Print tab. The volume should be about 48.00 cm³, the same as the straight bar: a twist does not change the volume.
 4. Look at the bar from the Isometric view (Ctrl+7) or the Right view. The far end is turned 90 degrees from the near end. (From the Front view you look along the bar, and a square turned a quarter turn looks the same.)

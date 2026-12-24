@@ -28,7 +28,7 @@ A bent bracket from 2 mm sheet: an 80 by 40 mm base with two 6 mm holes, and a 3
 
 ## Check your result
 
-1. Choose File, Open, go to the samples folder and open `sheet_metal_bracket.fdprt`.
+1. Choose File, **Open Sample**, Sheet metal bracket.
 2. Compare the feature tree: Sheet Metal (the folder that holds the sheet values), Base Sketch, Base Flange 1, Edge Flange 1, Flat Pattern.
 3. Click **Print Estimate** on the 3D Print tab. The folded volume should be about 10.56 cm³.
 4. Open `sheet_metal_bracket_flat.fdprt` too. It is the same part with the flat pattern shown. Compare it with your part after Flatten. The flat pattern should be 80 mm by about 66.52 mm.

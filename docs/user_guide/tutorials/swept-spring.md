@@ -24,7 +24,7 @@ A compression spring: a 2 mm round wire wound along a helix of 20 mm diameter, w
 
 ## Check your result
 
-1. Choose File, Open, go to the samples folder and open `swept_spring.fdprt`.
+1. Choose File, **Open Sample**, Swept spring.
 2. Compare the feature tree: Spring Circle, Spring Path, Spring Wire.
 3. Click **Print Estimate** on the 3D Print tab. The volume should be about 0.99 cm³.
 4. Click **Measure** and pick the round edge at the end of the wire. The diameter should be 2 mm. (The face along the wire shows no diameter, because it is not a cylinder.)

@@ -23,7 +23,7 @@ A hollow tube frame: a 20 mm tube with 2 mm walls bent round a 120 by 80 mm rect
 
 ## Check your result
 
-1. Choose File, Open, go to the samples folder and open `piped_frame.fdprt`.
+1. Choose File, **Open Sample**, Piped frame.
 2. Compare the feature tree: Frame Path, Frame Tube.
 3. Click **Print Estimate** on the 3D Print tab. The volume should be about 45.24 cm³.
 4. Use **Section View** with Top to see the hollow inside.

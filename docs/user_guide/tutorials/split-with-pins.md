@@ -27,7 +27,7 @@ The block is cut once across its length, into two 150 mm pieces. The cut face is
 
 ## Check your result
 
-1. Choose File, Open, go to the samples folder and open `split_with_pins.fdprt`.
+1. Choose File, **Open Sample**, Split with pins.
 2. Compare the feature tree: Block Sketch, Block, Print Split.
 3. Check the Solid Bodies folder: there should be four bodies, two pieces and two pins.
 4. Click **Print Estimate** on the 3D Print tab. The total volume should be about 1079.92 cm³.

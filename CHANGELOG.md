@@ -6,6 +6,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Tutorials: eight more pages open the finished part with File, Open Sample, not from a folder.
 - Thread and Cosmetic Thread: a 5.5 or 6.6 mm hole in a metric part gets a metric thread, not an inch one (D2995).
 - Hole Tool: a click on a face places the first hole at once and opens the Positions tab. Before, the click did nothing until that tab was open (D2994).
 - Heal Edges, Parting Line, Push Pull, Remove Fillets, Replace Face and Split Line have icons of their own in every theme: in the tree, at the top of their panel and in the menu of a face. They showed a plain block or nothing (D3060).
@@ -16,7 +17,6 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - A rib that is too thick for the part says so, with the width of the part. It asked to move the sketch.
 - The view zooms out when the preview of a depth grows out of it, once the typing or the drag rests. It goes back to your own view when the panel closes, unless the new feature needs the room.
 - Letters of a Cyrillic, Greek or other non Latin keyboard can be typed in text boxes again. They ran the command on that key instead: the S key started a sketch while a name was typed.
-- Panels open about a third faster, most of all the big ones such as Hole Tool and Fillet.
 - The Hole Tool answers the click at once: its panel shows its name first, then its rows.
 - A new thread no longer shows its plain values (0.00 deg, 0.00 mm, 1) as labels over the part.
 - A fillet or chamfer that is too large for one edge says so in half the time: the kernel no longer tries the same size twice.
@@ -49,7 +49,6 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Deleting or suppressing the first feature keeps the view where it was, so Undo brings the part back in place. The status bar no longer says that a body is hidden after Undo has shown it (D3050).
 - A feature made from a sketch can be dragged up in the tree, or moved with Move Up: its sketch goes with it. This was always refused (D3051).
 - Undo and Redo work inside the Plane, Axis, Point and Coordinate System panels. Ctrl+Z there took back the last change of the part instead of the last pick. These panels also close when you go to another part (D3052).
-- Diameters shown on the model after clicking a feature or sketch have their sign again. It was drawn as an empty box, for example in front of 8.00.
 - Enter or Z in an open sketch repeats the last sketch tool, never a feature command. Before, one Enter too many could close the sketch and open, for example, an empty Lofted Boss (D3090).
 - Node editor: a finished preview no longer takes away the settings field you are typing in. Before, the text was lost and the next keys ran shortcuts of the window.
 - Node editor: Add Comment and the Add Node button put the new node in a free spot in view, not over the nodes in the middle, and you can type a comment's text at once. A selected node with an error shows red, and Fit Graph fills the canvas.
@@ -81,11 +80,10 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Editing a sketch shows the outline of the part as it was before that sketch. The cut or boss the sketch makes itself no longer shows as part edges to snap or dimension to.
 - Smart Dimension on a single point says what to do next, instead of saying that the items cannot be dimensioned together. A refused short line keeps its reason in the status bar.
 - The bracket, plate and turned shaft tutorials can be followed as written: how to reach the back face, centerlines that start on the origin, and a turned shaft change that does what the page says.
-- The equations manager takes a new variable typed in one go, such as `Width = 100mm`, in the Add row. A name typed after Tab from the value above is no longer lost.
+- Equations manager: a name typed after Tab from the value above is no longer lost.
 - A polygon drawn with its sides touching the circle, such as a hexagon sized across the flats, stays regular when its size changes. It could get wide and narrow corners in turn, while the sketch said Fully defined. A saved sketch with such an uneven polygon gets a warning: right click a side, choose Edit Polygon and click OK.
 - In the equations manager, Esc and the window's close button ask before new or changed rows are lost. One Esc too many dropped every row without a word. Cancel still closes at once.
 - After a reference plane is dropped or finished while a feature is open, Esc and Enter work for that feature again. The keys went to the part tabs. Very small numbers in a sketch curve's Parameters, such as 5.68e-26mm, show as 0mm.
-- A long name in a pick list, such as Edge of Nut and Nut Hole, ends in dots and shows in full in its tooltip. A scroll bar covered half of the row.
 - The Thread panel shows a clearance stored in the thread as Print Fit, Clearance, and it can be changed there. In the nut and bolt sample the panel said Print Fit None, and a fit chosen there changed nothing. The nut and bolt and hex fasteners tutorials name the tools and fields as the app does.
 - The right click menu of a value in a feature's panel has Configurations again, so one configuration can get its own value. The menu with Name This Value showed in its place. In the Design Table, Esc and the close button ask before changes are lost, and a new row is scrolled into view.
 - A dimension from a sketch line or point to an edge of the part stays a distance when its text is placed outside the part. It became a diameter, so the line went to half the typed distance. Symmetric angles to a part edge are gone in the same way.

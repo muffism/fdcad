@@ -239,7 +239,7 @@ The silhouette is worked out only when you choose Silhouette (or Close Sketch to
 
 ## Insert DXF
 
-**Insert DXF** (Sketch Tools group, with Convert Entities and Sketch Picture) reads the lines, arcs, circles, polylines, ellipses and splines of an ASCII DXF file into the open sketch, at true size.
+**Insert DXF** (Tools group, with Convert Entities and Sketch Picture) reads the lines, arcs, circles, polylines, ellipses and splines of an ASCII DXF file into the open sketch, at true size.
 
 1. Choose the file. Then choose the units (the file's own, or one you pick when the file gives none), a scale, an angle, the base point (the drawing's origin or its middle) and, when the drawing has several layers, which layers to take.
 2. The drawing follows the cursor, held by its base point. Click to place it, or press Escape to cancel.
