@@ -2871,6 +2871,7 @@ class MainWindow(QMainWindow):
             return
         if was_new and self.tree is not None:
             self.tree.select(fid)  # so the next command starts from it (D2963)
+            self.tree_follow.saved_scroll = None  # clearing a pick must not scroll away from it
         session = tab.session
         recent = [f for f in getattr(session, "recent_edits", []) if f != fid]
         session.recent_edits = [fid, *recent][:RECENT_EDITS]  # type: ignore[attr-defined]
