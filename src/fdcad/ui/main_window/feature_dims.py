@@ -212,9 +212,11 @@ def apply_value(session: DocumentSession, item: ModelDimension, text: str) -> st
         if dim.id == item.dim:
             dim.param = param
     sketch_feature.data.update(sketch_to_data(sk))
-    session.undo.push(
-        ReplaceFeature(session, sketch_feature, f"{strings.EDIT_SKETCH} {sketch_feature.name}")
+    command = ReplaceFeature(
+        session, sketch_feature, f"{strings.EDIT_SKETCH} {sketch_feature.name}"
     )
+    command.settles = True  # the other sizes of the sketch stay (D3026)
+    session.undo.push(command)
     return None
 
 

@@ -790,11 +790,11 @@ class EquationsDialog(QDialog):
         changed_vars = variables != doc.variables
         link_changed = self.link != doc.equations_file
         if changed_vars or features or configurations is not None or link_changed:
-            self.session.undo.push(
-                SetEquations(
-                    self.session, variables, features, text.EQ_UNDO, configurations, self.link
-                )
+            command = SetEquations(
+                self.session, variables, features, text.EQ_UNDO, configurations, self.link
             )
+            command.settles = True  # sketches keep the sizes nobody set (D3026)
+            self.session.undo.push(command)
         super().accept()
 
     def _followed_configurations(self) -> dict[str, Any] | None:

@@ -17,6 +17,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - A dimension or relation no longer changes the size of arcs and slots that it is not about. Moving a slot changed its width, could shrink it to nothing, or was refused as over defined (D3024).
 - The small bar of buttons beside a selection steps aside while Ctrl is held. It could cover the next item to add, and that click added a relation such as Vertical instead.
 - Opening a sketch shows the shape the part has, also when a variable or a configuration changed one of its dimensions since it was drawn. Undo back to the start brings that shape back (D3025).
+- A dimension changed on the part, a variable or an equation no longer changes the size of arcs and slots that it is not about, and no longer fails where the sketch editor finds an answer. Parts that are only opened, rebuilt or switched to another configuration keep their shape (D3026).
 
 ## [1.0.0] - 2026-12-23
 

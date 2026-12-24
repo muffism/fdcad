@@ -138,7 +138,9 @@ def push_edit(session: DocumentSession, edited: Feature, fields: dict[str, QWidg
             scoped[f"{edited.id}.{name}"] = chosen
     paths = [p for p in configs.changed_paths(before, edited) if p in scoped]
     if len(configs.names(doc)) < 2 or not paths:
-        session.undo.push(ReplaceFeature(session, edited))
+        command = ReplaceFeature(session, edited)
+        command.settles = True  # a sketch may use this value in a formula (D3026)
+        session.undo.push(command)
         return
 
     def change(work: Any) -> None:

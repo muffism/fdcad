@@ -4,7 +4,8 @@ The solver takes any answer that fits. With arcs that answer is often far from t
 drawn shape: a slot got another width when a dimension moved it, or the change was
 refused. So the user's own change is first tried with the arcs held: moved as they
 are, then with their radii. Only when that does not fit is the solver left alone.
-Rebuilds never come here, so saved parts keep their shape.
+Rebuilds never come here, so saved parts keep their shape. A value changed outside the
+sketch comes here through ``core/rebuild/settled.py`` (D3026).
 """
 
 from __future__ import annotations
@@ -50,12 +51,17 @@ def settle(sketch: Sketch) -> bool:
     return moved
 
 
+def met(sketch: Sketch) -> bool:
+    """True when every relation and dimension of ``sketch`` is met where it stands."""
+    return _met(_build(sketch))
+
+
 def _settle_group(group: Sketch, before: _Places) -> bool:
     _shift_arcs(group, before)
     if _met(_build(group)):
         return True
     _put_back(group, before)
-    sizes = _free_sizes(group)
+    sizes = free_sizes(group)
     if len(sizes) > MOST_HELD:
         return False
     for _try in range(TRIES):
@@ -71,7 +77,7 @@ def _settle_group(group: Sketch, before: _Places) -> bool:
     return False
 
 
-def _free_sizes(group: Sketch) -> dict[str, float]:
+def free_sizes(group: Sketch) -> dict[str, float]:
     """The radii that no dimension sets, one for each set of equal ones: holding a radius
     twice makes the solver's search for conflicts very slow."""
     rounds = {e.id for e in group.entities.values() if isinstance(e, Circle | Arc)}
