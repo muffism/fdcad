@@ -73,7 +73,7 @@ class Commands(Group):
         elif t == "eye":
             self.i.path(
                 "M1 23Q24 -11 47 23Q24 58 1 23",
-                self.i.grad(self.style.M[BLUE][1:4], (22, 7), (26, 41)),
+                self.i.grad(self.style.M[SLATE if c == SLATE else BLUE][1:4], (22, 7), (26, 41)),
             )
             self.dot(INDIGO, 24, 23, 10)
         elif t == "page":

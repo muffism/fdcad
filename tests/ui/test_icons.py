@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import itertools
 import re
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
-from PySide6.QtCore import QByteArray
+from PySide6.QtCore import QByteArray, QSize
+from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
 from fdcad.ui import icons
@@ -113,6 +116,49 @@ def test_the_tools_of_the_face_menu_show_their_icon(key: str) -> None:
     from fdcad.ui.menu_icons import icon_name
 
     assert icon_name(key) == f"feature.{key}"
+
+
+@pytest.mark.parametrize("folder", ["modern", "classic"])
+def test_no_drawing_is_used_twice(folder: str) -> None:
+    """D3061: a borrowed drawing says the wrong thing about one of its two names."""
+    seen: dict[bytes, str] = {}
+    for path in sorted((icons.ICON_DIR / folder).glob("*.svg")):
+        other = seen.setdefault(path.read_bytes(), path.stem)
+        assert other == path.stem, f"{path.stem} is a copy of {other}"
+
+
+def _small(path: Path) -> np.ndarray:
+    """The drawing at 20 px on a light panel, as rows of blue, green and red."""
+    image = QImage(QSize(20, 20), QImage.Format.Format_RGB32)
+    image.fill(0xF1F4F8)
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    QSvgRenderer(str(path)).render(painter)
+    painter.end()
+    return np.array(image.constBits(), np.uint8).reshape(20, 20, 4)[:, :, :3].astype(float)
+
+
+#: Mean difference of the drawn pixels, of 255. Zoom In and Zoom to Selection had 7.
+APART = 9.0
+
+
+@pytest.mark.parametrize("folder", ["modern", "classic"])
+def test_commands_of_one_menu_can_be_told_apart(folder: str, qapp: object) -> None:
+    """D3061: at the size of a small tool, no two commands of a menu look alike."""
+    groups: dict[str, list[str]] = {}
+    for command in COMMANDS:
+        if command.id not in NO_ICON:
+            groups.setdefault(command.group, []).append(command.id)
+    panel = np.array([0xF8, 0xF4, 0xF1], float)
+    alike = []
+    for ids in groups.values():
+        drawn = {cid: _small(icons.ICON_DIR / folder / f"{cid}.svg") for cid in ids}
+        inked = {cid: np.abs(a - panel).mean(axis=2) > 12 for cid, a in drawn.items()}
+        for a, b in itertools.combinations(ids, 2):
+            gap = np.abs(drawn[a] - drawn[b]).mean(axis=2)[inked[a] | inked[b]].mean()
+            if gap < APART:
+                alike.append((a, b, round(float(gap), 1)))
+    assert not alike
 
 
 def test_every_relation_has_an_icon() -> None:

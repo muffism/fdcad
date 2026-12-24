@@ -26,7 +26,7 @@ class View(SketchView):
             else:
                 self.lens(19, 18, 14)
             if n == "zoom_selection":
-                self.cube(MINT, 5, 19, 15, 6)
+                self.cube(AMBER, 7.5, 19, 14, 8)
             elif n != "zoom_area":
                 x, y = (19, 18)
                 self.line(
@@ -55,8 +55,9 @@ class View(SketchView):
                 self.line("M32 20A8 8 0 1 1 28 12", MINT, 4)
                 self.head(30, 13, 45, MINT, 5)
             if n == "orientation":
-                self.tile()
-                self.line("M12 13H35M12 23H35M12 33H25", BLUE, 4)
+                self.box(3, 4, 42, 38, INDIGO, 4)
+                self.box(6, 13, 36, 26, SLATE, 2)
+                self.cube(BLUE, 8, 24, 20, 9)
             if n == "display_states":
                 self.box(4, 13, 26, 23, BLUE)
                 self.i.elements.append('<g opacity=".77">')
@@ -156,7 +157,7 @@ class View(SketchView):
         self.style.arrow(self.i, 24, 30, 2, BLUE, 3.5, 9)
         self.dot(24, 30, 4)
         self.start("shaded")
-        self.cube()
+        self.cube(INDIGO)
         self.start("shaded_edges")
         self.cube(INDIGO)
         self.line("M5 16L24 27L43 16M24 27V42", AMBER, 3.5)

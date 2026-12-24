@@ -36,7 +36,6 @@ OFFSETS = {
     "feature.table_pattern": (0.2, -0.7, 1.0),
     "field.axis": (0.69, 0.0, 0.981),
     "field.value": (-0.3, 0.0, 0.992),
-    "file.mirror_part": (0.92, 0.0, 0.962),
     "file.save_as": (-0.3, 0.0, 0.992),
     "file.save_increment": (-0.29, 0.0, 0.976),
     "filter.axis": (0.69, 0.0, 0.981),

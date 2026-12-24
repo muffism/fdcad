@@ -25,14 +25,15 @@ def draw(pen: Commands, name: str) -> None:
         for y in (15, 33):
             pen.i.ell(13, y, 5, 5, "none", pen.style.M[INDIGO][4], 3)
             pen.stroke(AMBER, f"M28 {y}H38", 4)
-    elif name in ("part_notes", "properties"):
+    elif name == "part_notes":
+        pen.shape(AMBER, 4, 4, 44, 4, 44, 30, 31, 43, 4, 43, r=3)
+        pen.face(AMBER, "M44 30H34Q31 30 31 33V43Z", "45")
+        pen.stroke(AMBER, "M12 14H36M12 23H36M12 32H23", 3.6, 5)
+    elif name == "properties":
         pen.mark("page", 23, 23, 1, BLUE)
-        if name == "part_notes":
-            pen.line(SLATE, "M12 18H33 M12 26H33 M12 34H24", 4)
-        else:
-            for y in (12, 23, 34):
-                pen.rect(VIOLET, 9, y - 2, 10, 4)
-                pen.rect(SLATE, 22, y - 2, 7 if y == 12 else 13, 4)
+        for y in (12, 23, 34):
+            pen.rect(VIOLET, 9, y - 2, 10, 4)
+            pen.rect(SLATE, 22, y - 2, 7 if y == 12 else 13, 4)
     elif name == "equations":
         pen.rect(INDIGO, 3, 3, 42, 40, 6)
         pen.line(SLATE, "M9 18H19 M9 28H19", 4)
