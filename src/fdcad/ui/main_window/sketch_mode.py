@@ -214,6 +214,16 @@ def curve_sources(tab: DocumentTab, feature: Feature) -> list[tuple[str, str, To
     return out
 
 
+def body_seen(tab: DocumentTab, feature: Feature) -> NamedShape | None:
+    """The part a sketch draws on: as it was before an existing sketch, the finished part
+    for a new one (D250, D3072). What the sketch itself cut or added is not in it."""
+    report = tab.session.report
+    if report is None:
+        return None
+    result = report.results.get(feature.id)
+    return result.body if result is not None else report.body
+
+
 def plane_of_feature(tab: DocumentTab, feature: Feature) -> SketchPlane | None:
     """Placement of a sketch's plane from the last rebuild, or from a default plane."""
     report = tab.session.report
@@ -404,11 +414,11 @@ class SketchMode:
             feature.data.pop("cut_away", None)
         self.cut_away_action.setChecked(on)
         plane = plane_of_feature(tab, feature)
-        report = tab.session.report
         if plane is not None:
             self._start_model(tab, feature, plane, canvas)
-            if report is not None and report.body is not None:
-                self._start_curves(report.body.shape, plane, on)
+            body = body_seen(tab, feature)
+            if body is not None:
+                self._start_curves(body.shape, plane, on)
         self.window.status.setText(strings.CUT_AWAY_ON if on else strings.CUT_AWAY_OFF)
         return on
 
@@ -718,13 +728,13 @@ class SketchMode:
             turn(plane.normal, duration, lambda: self._reveal(tab, canvas))
         else:
             self._reveal(tab, canvas)
-        report = tab.session.report
-        if plane is not None and report is not None and report.body is not None:
-            job = _OutlineJob(report.body.shape, plane)
+        body = body_seen(tab, feature)
+        if plane is not None and body is not None:
+            job = _OutlineJob(body.shape, plane)
             job.signals.done.connect(self._outline_ready)
             self._jobs.append(job)
             start_job(QThreadPool.globalInstance(), job)
-            self._start_curves(report.body.shape, plane, self.cut_away_on(feature))  # TR6
+            self._start_curves(body.shape, plane, self.cut_away_on(feature))  # TR6
         if plane is not None:
             self._start_model(tab, feature, plane, canvas)
             sources = curve_sources(tab, feature)
@@ -752,15 +762,14 @@ class SketchMode:
     ) -> None:
         """Project the part for model snaps once per opened sketch (T1.2.2, D250).
 
-        The part is the one the sketch sees: before the sketch for an existing
-        sketch, the finished part for a new one. Stale copies come from the rebuild.
+        Stale copies come from the rebuild.
         """
         from fdcad.core.sketch.links import updates_from_data
         from fdcad.ui.sketch_tools.link_bar import LinkBar
 
         report = tab.session.report
         result = report.results.get(feature.id) if report is not None else None
-        body = result.body if result is not None else (report.body if report else None)
+        body = body_seen(tab, feature)
         bar = LinkBar(canvas)
         bar.update_requested.connect(self._update_links)
         self.link_bar = bar

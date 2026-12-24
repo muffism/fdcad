@@ -12,6 +12,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Enter in an open sketch no longer closes the sketch and starts the feature command used before it. It repeats sketch tools only.
 - The Measure window leaves room between the names and the values in its table, and shows one more row of it.
 - A line click too close to its start no longer does nothing without a word. The status bar says why, and to zoom in or type the length.
+- Editing a sketch shows the outline of the part as it was before that sketch. The cut or boss the sketch makes itself no longer shows as part edges to snap or dimension to.
 
 ## [1.0.0] - 2026-12-23
 

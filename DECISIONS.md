@@ -4610,3 +4610,7 @@ Reason: The first tutorial ends with a change of the plate's width, and the warn
 D3071: Enter in an open sketch repeats sketch tools only (2026-12-23, new user test). In an open sketch with no tool active, Enter or Z runs the last command again only when that was a sketch command. Before, Enter with an Extruded Cut made earlier as the last command closed the sketch and began another cut from it.
 Status: Default
 Reason: a stray Enter must not leave the sketch or start a feature. Repeat Last Command works as before in the part view.
+
+D3072: Every outline of an open sketch shows the part before that sketch (2026-12-24, tutorial test). The section outline, the turned outline, Intersection Curves and Silhouette now use the same part as the snaps of D250: the part before an existing sketch, the finished part for a new one. They used the finished part, so an edited groove sketch drew its own groove as a part edge, and Smart Dimension or Intersection Curves could copy an edge that the sketch itself makes.
+Status: Default
+Reason: a sketch must not measure to its own result. Nothing in saved parts changes.
