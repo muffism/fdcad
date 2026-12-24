@@ -648,6 +648,37 @@ def test_appearance_from_a_face_a_tree_feature_and_the_part(
     assert panel is not None and panel.targets[0][1][0].kind == "part"
 
 
+def test_the_toolbar_steps_aside_while_ctrl_is_held(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It covered the next item to add, and that click ran Vertical on the first one."""
+    from fdcad.ui.main_window import context_bar as module
+
+    held = [False]
+    monkeypatch.setattr(module, "adding", lambda: held[0])
+    monkeypatch.setattr(module.ContextBar, "_near", lambda _self: True)
+    bar = window.context_bar
+    bar.offer([("edit", "Edit", lambda: None)])
+    assert bar.isVisible()
+    held[0] = True
+    qtbot.waitUntil(lambda: not bar.isVisible(), timeout=5000)
+    # The next pick fills it again, and it still waits.
+    bar.offer([("delete", "Delete", lambda: None)])
+    assert not bar.isVisible()
+    held[0] = False
+    qtbot.waitUntil(bar.isVisible, timeout=5000)
+    assert list(bar.buttons) == ["delete"]
+    # Hidden for good while it waits: letting Ctrl go does not bring it back.
+    held[0] = True
+    qtbot.waitUntil(lambda: not bar.isVisible(), timeout=5000)
+    bar.hide()
+    held[0] = False
+    bar._fade()
+    assert not bar.isVisible()
+
+
 def test_context_toolbar_for_any_feature(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
     """Audit D11 item 6 (D719): only extrude and revolve got the toolbar."""
     from fdcad.core.document.model import Feature

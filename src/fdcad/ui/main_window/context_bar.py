@@ -5,7 +5,8 @@ a flat face Sketch and Normal To (hiding bodies is Phase 3, D116 item 4); a
 feature Edit Feature, Edit Sketch, Hide or Show of its sketch and Delete; a
 finished sketch Edit Sketch, Extrude, Revolve and Hide or Show; sketch items in
 an open sketch the fitting relations, Construction Geometry and Smart Dimension.
-The bar never takes focus and hides when the cursor moves away. A right click
+The bar never takes focus and hides when the cursor moves away. It steps aside while
+Ctrl is held, so it never covers the next item to add to the selection. A right click
 while it shows opens the full menu just below it (T8.3).
 """
 
@@ -16,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QPoint, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QCursor, QPainter, QPen
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QToolButton
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QToolButton
 
 from fdcad.ui import strings
 from fdcad.ui import strings_extra as text
@@ -48,6 +49,11 @@ ICONS = {
 Offer = tuple[str, str, Callable[[], object]]
 
 
+def adding() -> bool:
+    """True while Ctrl is held to add items to the selection."""
+    return bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.ControlModifier)
+
+
 class ContextBar(QFrame):
     """Floating buttons for the current selection."""
 
@@ -69,6 +75,8 @@ class ContextBar(QFrame):
         self._timer = QTimer(self)
         self._timer.setInterval(150)
         self._timer.timeout.connect(self._fade)
+        #: Ctrl is held: the bar comes back when it is let go.
+        self._waiting = False
 
     # What to offer -------------------------------------------------------------------
 
@@ -209,7 +217,8 @@ class ContextBar(QFrame):
             return
         self.adjustSize()
         self.move(QCursor.pos() + QPoint(16, 16))
-        if self.window_.isVisible():
+        self._waiting = adding()
+        if self.window_.isVisible() and not self._waiting:
             self.show()
         self._timer.start()
 
@@ -228,14 +237,35 @@ class ContextBar(QFrame):
     def _feature(self, ftype: str = "extrude") -> None:
         self._run(lambda: self.window_.insert_feature(ftype, "boss"))
 
+    def hide(self) -> None:
+        """Hide the bar for good, also when it only waits for Ctrl."""
+        self._waiting = False
+        super().hide()
+
     def _fade(self) -> None:
+        if self._waiting:
+            if not adding():
+                self._waiting = False
+                if self.window_.isVisible() and self._near():
+                    self.show()
+                    self._timer.start()
+                else:
+                    self._timer.stop()
+            return
         if not self.isVisible():
             self._timer.stop()
             return
-        cursor = QCursor.pos()
-        rect = self.frameGeometry().adjusted(-FADE_PX, -FADE_PX, FADE_PX, FADE_PX)
-        if not rect.contains(cursor):
+        if adding():
+            # A click meant for the item below the bar ran the button above it.
+            self._waiting = True
+            super().hide()
+            self._timer.start()
+        elif not self._near():
             self.hide()
+
+    def _near(self) -> bool:
+        rect = self.frameGeometry().adjusted(-FADE_PX, -FADE_PX, FADE_PX, FADE_PX)
+        return rect.contains(QCursor.pos())
 
     def paintEvent(self, _event: Any) -> None:  # noqa: N802
         """A rounded plate in the theme colours (the window itself is see through)."""
