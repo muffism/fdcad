@@ -187,6 +187,8 @@ class FeatureTree(QTreeWidget):
         self.itemEntered.connect(self._hover_arrows)
         #: Names of the section planes shown in the Section Planes folder (TR213).
         self.section_planes: list[str] = []
+        #: The box of the marked feature clicked last.
+        self.problem_box: problems.ProblemBox | None = None
 
     # Parent and child arrows (TR96 item 1) --------------------------------------------
 
@@ -521,6 +523,7 @@ class FeatureTree(QTreeWidget):
     def refresh(self, *_args: object) -> None:
         """Rebuild the rows from the document and the last rebuild report."""
         self._filling = True
+        self._close_old_box()
         selected = getattr(self, "_wanted", None) or self.selected_id()
         current = self.currentItem()
         on_bar = current is not None and current.data(0, FID_ROLE) == ROLLBACK_MARK
@@ -1381,6 +1384,16 @@ class FeatureTree(QTreeWidget):
         if self.isVisible():
             box.open_at(self.viewport().mapToGlobal(rect.topRight() + QPoint(8, 0)))
         return box
+
+    def _close_old_box(self) -> None:
+        """The box goes with its problem: Delete left it there, for a feature that was gone."""
+        box, session = self.problem_box, self.session
+        if box is None or not box.isVisible():
+            return
+        report = session.report if session is not None else None
+        found = problems.all_problems(session.document, report) if session and report else []
+        if not self._exists(box.fid) or not any(p.fid == box.fid for p in found):
+            box.close()
 
     def show_problem_list(self) -> problems.ProblemList | None:
         """Every error and warning of the part, from the part name row (T14.5.3)."""
