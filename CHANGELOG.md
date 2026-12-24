@@ -9,6 +9,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - The Variables tab: Tab goes from a name to its expression and typing is not lost when the rebuild ends, Add Variable starts on the new name, the Kind box shows its whole word, a value typed with a unit sets the kind, and an edit no longer drops the group, type, allowed values and CSV file of the variables.
 - Changing the width of a plate no longer warns that its holes are out of date when they are placed right: an edge that only got longer or shorter does not matter to a dimension from that edge (D3070).
 - Deleting a feature that has a problem also closes its problem box and its row of buttons, which stayed on the screen.
+- Enter in an open sketch no longer closes the sketch and starts the feature command used before it. It repeats sketch tools only.
 
 ## [1.0.0] - 2026-12-23
 

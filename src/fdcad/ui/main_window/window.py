@@ -3085,6 +3085,8 @@ class MainWindow(QMainWindow):
             self.confirm_ok()
         elif self.reference_tool.panel is not None:  # it began the command again, empty
             self.reference_tool.panel.enter()
+        elif self.editing == "sketch" and not (self.commands.last or "").startswith("sketch."):
+            return  # repeating a cut from before closed the sketch and began another cut
         else:
             self.commands.repeat()
 

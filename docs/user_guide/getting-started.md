@@ -199,7 +199,7 @@ Every change to the part can be undone, including sketch edits, renames and fix 
 
 1. **Undo** (Ctrl+Z) takes back the last change.
 2. **Redo** (Ctrl+Y; on a Mac Command+Shift+Z or Command+Y) makes it again.
-3. **Repeat Last Command** (Enter or Z) runs the last command again while the 3D view has focus.
+3. **Repeat Last Command** (Enter or Z) runs the last command again while the 3D view has focus. In an open sketch it only repeats a sketch tool.
 4. **Delete** (Delete) deletes the selected feature while the feature tree has focus. If its sketch is used by nothing else, FDCAD asks whether to delete the sketch too.
 5. **Escape** cancels a command while the 3D view or the sketch has focus; with the keyboard in the property panel, click Cancel instead.
 

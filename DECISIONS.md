@@ -4606,3 +4606,7 @@ Reason: A reader must be able to see what changed after the version they have.
 D3070: A copied part edge that only got longer or shorter is not out of date (2026-12-23, adds to D250 and D2945). A hole dimensioned from the edges of a plate keeps a fixed copy of each edge. When the plate got wider, the copy of its bottom edge no longer had the length of the edge, and the bar said that the part was built with the old places, although each hole sat right. `links.check_links` now leaves such a copy out when it is a construction line that still lies along its edge, and nothing in the sketch uses its ends or its length: no dimension or relation on an end point, no length dimension, no midpoint, equal or symmetric relation, no text along it and no block. Update Copies would change nothing in the part then. Every other copy is checked as before, and no copy moves by itself.
 Status: Default
 Reason: The first tutorial ends with a change of the plate's width, and the warning told a new user that a correct part was wrong.
+
+D3071: Enter in an open sketch repeats sketch tools only (2026-12-23, new user test). In an open sketch with no tool active, Enter or Z runs the last command again only when that was a sketch command. Before, Enter with an Extruded Cut made earlier as the last command closed the sketch and began another cut from it.
+Status: Default
+Reason: a stray Enter must not leave the sketch or start a feature. Repeat Last Command works as before in the part view.
