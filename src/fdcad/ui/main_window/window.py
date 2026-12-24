@@ -1330,6 +1330,8 @@ class MainWindow(QMainWindow):
             self.left.refresh_icons()
         if self.panel is not None:
             self.panel.refresh_icons()  # Help and Pin in the header (D2701)
+        if self._filter_bar is not None:
+            self._filter_bar.refresh_icons()
         self.sketch_status.restyle()
         from fdcad.ui.icons import icon
 

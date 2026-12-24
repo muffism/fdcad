@@ -6,6 +6,10 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Heal Edges, Parting Line, Push Pull, Remove Fillets, Replace Face and Split Line have icons of their own in every theme: in the tree, at the top of their panel and in the menu of a face. They showed a plain block or nothing (D3060).
+- Fifteen icons that were hard to tell from another one are redrawn, among them Zoom to Selection, Mirror Part, Close, Revert to Saved, Part Notes, Hide, Shaded and Suggest Orientation (D3061).
+- The selection filter bar takes the icons of a newly chosen theme at once, not after a restart.
+
 ## [1.0.0] - 2026-12-23
 
 ### Added

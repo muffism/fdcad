@@ -7,7 +7,9 @@ through the pure rules in ``ui/input/selection_rules.py``.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, Qt
+import pytest
+from PySide6.QtCore import QPoint, QSize, Qt
+from PySide6.QtGui import QImage
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.sketch.model import Line, Point
@@ -122,6 +124,26 @@ def test_filter_keys_and_bar(qtbot: QtBot, window: MainWindow) -> None:  # noqa:
     }
     assert window.commands.trigger("select.filter_bar")
     assert not bar.isVisible()
+
+
+def test_the_filter_bar_follows_the_theme(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The bar kept the icons of the theme it was first shown in."""
+    from fdcad.ui import icons
+    from fdcad.ui.preferences.settings import Theme
+
+    def picture() -> QImage:
+        return window.filter_bar.buttons["edge"].icon().pixmap(QSize(20, 20)).toImage()
+
+    monkeypatch.setattr(icons, "current", lambda: Theme.COLOUR_LIGHT)
+    window.command_tabs.icons_changed.emit()
+    before = picture()
+    monkeypatch.setattr(icons, "current", lambda: Theme.COLOUR_CLASSIC_LIGHT)
+    window.command_tabs.icons_changed.emit()
+    assert picture() != before
 
 
 def _open_rectangle(qtbot: QtBot, win: MainWindow) -> SketchCanvas:

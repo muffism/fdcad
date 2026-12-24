@@ -49,6 +49,11 @@ KEYS: dict[str, str] = {
     "reverse": "ui.reverse_direction",
     "fix": "relation.fixed",
     "cut_away": "sketch.cut_away",
+    # Direct tools that only the menu of a face offers (D3060).
+    "replace_face": "feature.replace_face",
+    "push_pull": "feature.push_pull",
+    "split_line": "feature.split_line",
+    "parting_line": "feature.parting_line",
 }
 
 #: Label of an entry to the icon of its command, where the words differ from the

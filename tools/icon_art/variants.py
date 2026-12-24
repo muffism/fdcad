@@ -122,12 +122,6 @@ def render(icons: dict[str, Base]) -> None:
             _h, light, m, d, _k, _ln = C[c]
             i.path(rp(q, 0.8), i.grad([light, m, d], q[0], q[2]))
 
-    @own("file.mirror_part")
-    def file_mirror_part(i: Icon) -> None:
-        solid(i, "blue", 6.4, 6.4, -9, 8, 10.8, 25)
-        solid(i, "gold", 6.4, 6.4, -9, 8, 37.2, 25)
-        poly(i, [(21.2, 9), (26.8, 3), (26.8, 39), (21.2, 45)], "purple", 0.8, sh=(0.4, 0.6))
-
     def page(i: Icon, c: str = "blue") -> None:
         commands.mark("page", 24, 24, 1, c)
 

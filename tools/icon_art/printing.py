@@ -28,8 +28,7 @@ def draw(pen: Commands, name: str) -> None:
             if name == "clear_orientation":
                 pen.mark("x", 35, 12, 0.53, VIOLET)
             else:
-                pen.line(MINT, "M12 6Q34 0 38 21", 5)
-                pen.shape(MINT, 28, 17, 46, 14, 40, 29)
+                pen.mark("star", 35, 14, 0.52)
     elif name == "coating":
         pen.cube(VIOLET)
         pen.cube(BLUE, 24, 23, 0.78)
