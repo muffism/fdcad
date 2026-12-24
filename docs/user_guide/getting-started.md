@@ -79,7 +79,7 @@ The feature tree lists everything in the part in build order: the origin, the Fr
 1. Click a feature to select it. Its dimensions show on the model. Double click a dimension to change it.
 2. Right click a feature for Edit Feature, Edit Sketch, Rename, Suppress, Unsuppress, Delete, Roll Back to Here, Move Up, Move Down and Parents and Children. Move Up and Move Down move the feature one place, as dragging it would, without a drag. Parents and Children lists what the feature uses and what uses it; double click a row to walk to that feature and see its own parents and children.
 3. Right click the part row and tick **Parent and Child Arrows** to draw arrows in the tree from the feature under the mouse (or the picked one) to its parents (blue) and children (orange). An item inside a closed folder or feature points at that row. The arrows are off when FDCAD starts.
-4. Drag a feature up or down to reorder it. FDCAD blocks a move that would put a feature above something it uses.
+4. Drag a feature up or down to reorder it. The sketch inside its row goes with it. FDCAD blocks a move that would put a feature above something it uses.
 
 **Folders and comments**
 

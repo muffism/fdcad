@@ -7,6 +7,7 @@ edges or vertices it made (FDEF_SPEC 7 and 8).
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from typing import Any
 
 from fdcad.core.document.model import Document, Feature
@@ -56,10 +57,11 @@ def graphs_using(doc: Document, fid: str) -> list[str]:
     return out
 
 
-def move_problem(doc: Document, fid: str, index: int) -> str | None:
+def move_problem(doc: Document, fid: str, index: int, carried: Sequence[str] = ()) -> str | None:
     """Why ``fid`` cannot move to position ``index`` of the new order, or None when it can.
 
-    ``index`` is the feature's position after the move.
+    ``index`` is the feature's position after the move. ``carried`` are its own sketches
+    that go with it: they take ``index`` and the feature comes right after them (D3051).
     """
     ids = [f.id for f in doc.features]
     if fid not in ids:
@@ -69,19 +71,22 @@ def move_problem(doc: Document, fid: str, index: int) -> str | None:
         return "The origin and default planes cannot move. Drag a feature instead."
     if index < BUILT_IN_COUNT:
         return "Features cannot move above the default planes. Drop it below them."
-    order = [i for i in ids if i != fid]
-    order.insert(min(index, len(order)), fid)
+    moved = [*carried, fid]
+    order = [i for i in ids if i not in moved]
+    order[min(index, len(order)) : 0] = moved
     position = {f: i for i, f in enumerate(order)}
-    name = doc.feature(fid).name
-    for parent in parents_of(doc, fid):
-        if position[parent.id] > position[fid]:
-            return (
-                f"{name} uses {parent.name}, so it must stay below it. Drop it lower in the tree."
-            )
-    for child in children_of(doc, fid):
-        if position[child.id] < position[fid]:
-            return (
-                f"{child.name} uses {name}, so {name} must stay above it. "
-                "Drop it higher in the tree."
-            )
+    for one in moved:
+        name = doc.feature(one).name
+        for parent in parents_of(doc, one):
+            if position[parent.id] > position[one]:
+                return (
+                    f"{name} uses {parent.name}, so it must stay below it. "
+                    "Drop it lower in the tree."
+                )
+        for child in children_of(doc, one):
+            if position[child.id] < position[one]:
+                return (
+                    f"{child.name} uses {name}, so {name} must stay above it. "
+                    "Drop it higher in the tree."
+                )
     return None

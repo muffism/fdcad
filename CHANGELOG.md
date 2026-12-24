@@ -17,6 +17,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - OK in a feature panel with nothing changed adds no undo step and does not mark the part as changed (D3048).
 - Delete Face with a size in Holes up to no longer freezes FDCAD on a part with hundreds of holes. The panel says that it takes minutes, OK builds outside the window, and Cancel works. Cancel no longer builds the long feature that it just stopped (D3049).
 - Deleting or suppressing the first feature keeps the view where it was, so Undo brings the part back in place. The status bar no longer says that a body is hidden after Undo has shown it (D3050).
+- A feature made from a sketch can be dragged up in the tree, or moved with Move Up: its sketch goes with it. This was always refused (D3051).
 
 ## [1.0.0] - 2026-12-23
 
