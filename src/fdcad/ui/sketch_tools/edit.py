@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import copy
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from fdcad.core.document.model import Feature, Param
 from fdcad.core.sketch.explain import item_names
@@ -155,8 +155,7 @@ class SketchEdit:
         self.mirror_axis: str | None = None
         #: A status note left by a change (read once with :meth:`take_note`).
         self.note = ""
-        self.refresh(mark=False)  # opens on the solution the rebuild has
-        mark_sides(self.sketch)
+        self.refresh()
 
     def take_note(self) -> str:
         """The status note left by the last change, once."""
@@ -230,11 +229,13 @@ class SketchEdit:
 
     def refresh(self, full: bool = True, mark: bool = True) -> None:
         """Solve and update status. ``full`` also works out which entities are defined.
-        With ``mark`` each distance to a line keeps the side it is on now (D3076)."""
+        With ``mark`` each distance to a line keeps the side it is on now (D3076). A
+        sketch that is only opened is left as it was stored."""
         from fdcad.core.sketch.problems import solve_around
         from fdcad.core.sketch.sides import broken_locks, signature
 
         before = signature(self.sketch)
+        mark = mark and self.changed
         if mark:
             mark_sides(self.sketch)
         try:
@@ -474,6 +475,7 @@ class SketchEdit:
         if not any(not u.lost and u.entity in self.sketch.entities for u in updates):
             return 0
         self.checkpoint()
+        mark_sides(self.sketch)
         moved = apply_links(self.sketch, updates)
         self.refresh(mark=False)  # the sketch keeps its side of the edges that moved
         return moved
@@ -994,10 +996,21 @@ def same_sketch(a: Sketch, b: Sketch, tol: float = 1e-9) -> bool:
             return False
     return (
         a.relations == b.relations
-        and a.dimensions == b.dimensions
+        and _same_dimensions(a, b)
         and a.pictures == b.pictures
         and a.texts == b.texts
         and a.keep_sides == b.keep_sides
+    )
+
+
+def _same_dimensions(a: Sketch, b: Sketch) -> bool:
+    """Equal dimensions. A side that only one of the two has stored is no change."""
+    if len(a.dimensions) != len(b.dimensions):
+        return False
+    return all(
+        da == db
+        or (None in (da.side, db.side) and replace(da, side=None) == replace(db, side=None))
+        for da, db in zip(a.dimensions, b.dimensions, strict=True)
     )
 
 

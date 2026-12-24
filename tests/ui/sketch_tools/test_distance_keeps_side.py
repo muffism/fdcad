@@ -27,6 +27,7 @@ def _edit() -> tuple[SketchEdit, str, str, str]:
     sk.relate("horizontal", level)
     line = sk.entities[level]
     assert isinstance(line, Line)
+    edit.checkpoint()
     edit.add_dimension("distance", [line.p1, edge], Param("1.6", 1.6))
     edit.refresh()
     return edit, edge, level, line.p1
@@ -41,8 +42,23 @@ def test_a_new_width_leaves_the_wall_inside() -> None:
     assert edit.sketch.xy(start)[0] == pytest.approx(1.6)
     # The saved sketch keeps it too, when only a value changes and the part rebuilds.
     again = SketchEdit(edit.to_feature())
+    again.checkpoint()
     again.set_dimension(width.id, Param("20", 20.0))
     assert again.sketch.xy(start)[0] == pytest.approx(1.6)
+
+
+def test_opening_or_a_drag_that_moves_nothing_changes_nothing() -> None:
+    """A sketch saved before the side was stored is left alone until it is changed."""
+    feature = _edit()[0].to_feature()
+    for dim in feature.data["dimensions"]:
+        dim.pop("side")
+    edit = SketchEdit(feature)
+    edit.refresh()
+    assert edit.to_feature().data["dimensions"] == feature.data["dimensions"]
+    edit.checkpoint()  # a press and a move of a point that cannot follow
+    edit.refresh()
+    assert edit.sketch.dimensions[0].side in (1, -1)
+    assert edit.drop_if_unchanged() and not edit.changed
 
 
 def test_a_drag_across_the_edge_changes_the_side() -> None:

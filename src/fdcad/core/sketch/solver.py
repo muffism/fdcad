@@ -1306,7 +1306,7 @@ def mark_sides(sketch: Sketch) -> None:
             dim.side = side
 
 
-def _crossed(sketch: Sketch) -> dict[str, int]:
+def crossed_sides(sketch: Sketch) -> dict[str, int]:
     """Distances to a line that are on the other side of it than the one they keep."""
     out: dict[str, int] = {}
     for dim in sketch.dimensions:
@@ -1363,7 +1363,7 @@ def _keep_sides(sketch: Sketch, before: dict[str, tuple[float, ...]]) -> bool:
     _put_back(sketch, found)
 
     def wrong() -> bool:
-        return bool(_crossed(sketch)) or _collapsed(sketch, lengths)
+        return bool(crossed_sides(sketch)) or _collapsed(sketch, lengths)
 
     if not wrong():
         return False
