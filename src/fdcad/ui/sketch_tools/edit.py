@@ -66,6 +66,20 @@ LOCK_NOTE = (
 #: Automatic relations removed because a later one conflicted (TR362, D1310).
 WEAK_NOTE = "Replaced the automatic relation ({items}) with yours. Use Undo to get it back."
 
+
+def loop_note(lengths: list[str]) -> str:
+    """Says which typed lengths a closed outline already gives (D3020)."""
+    if len(lengths) == 1:
+        return (
+            f"The closed outline already gives the length {lengths[0]}, so it is a reference "
+            "dimension now, shown in brackets."
+        )
+    return (
+        f"The closed outline already gives the lengths {', '.join(lengths)}, so they are "
+        "reference dimensions now, shown in brackets."
+    )
+
+
 #: Sketch data keys that ``sketch_to_data`` writes.
 _SKETCH_KEYS = (
     "next_entity",
@@ -154,6 +168,9 @@ class SketchEdit:
         self.mirror_axis: str | None = None
         #: A status note left by a change (read once with :meth:`take_note`).
         self.note = ""
+        #: The sketch as it was opened, or as an undo or redo brought it back, until a
+        #: change is made. It is solved as a rebuild solves it (D3025).
+        self._loaded: dict[str, object] | None = copy.deepcopy(sketch_to_data(self.sketch))
         self.refresh()
 
     def take_note(self) -> str:
@@ -169,10 +186,15 @@ class SketchEdit:
         self._redo.clear()
         self.jump_sides = {}
 
+    def _load(self, data: dict[str, object]) -> None:
+        """Go back or on to a sketch that was kept."""
+        self.sketch = sketch_from_data(data)
+        self._loaded = copy.deepcopy(sketch_to_data(self.sketch))
+
     def discard_checkpoint(self) -> None:
         """Forget the last checkpoint (the change was abandoned)."""
         if self._undo:
-            self.sketch = sketch_from_data(self._undo.pop())
+            self._load(self._undo.pop())
 
     def drop_if_unchanged(self) -> bool:
         """Forget the last checkpoint when nothing changed since (a drag that could not
@@ -207,7 +229,7 @@ class SketchEdit:
         """Undo the last change inside the sketch."""
         if self._undo:
             self._redo.append(sketch_to_data(self.sketch))
-            self.sketch = sketch_from_data(self._undo.pop())
+            self._load(self._undo.pop())
             self.refresh()
             self.jump_sides = {}
 
@@ -215,7 +237,7 @@ class SketchEdit:
         """Redo the last undone change."""
         if self._redo:
             self._undo.append(sketch_to_data(self.sketch))
-            self.sketch = sketch_from_data(self._redo.pop())
+            self._load(self._redo.pop())
             self.refresh()
             self.jump_sides = {}
 
@@ -229,9 +251,14 @@ class SketchEdit:
     def refresh(self, full: bool = True) -> None:
         """Solve and update status. ``full`` also works out which entities are defined."""
         from fdcad.core.sketch.problems import solve_around
+        from fdcad.core.sketch.settle import settle
         from fdcad.core.sketch.sides import broken_locks, signature
 
         before = signature(self.sketch)
+        if self._loaded is not None and sketch_to_data(self.sketch) != self._loaded:
+            self._loaded = None
+        if self._loaded is None:
+            settle(self.sketch)  # a changed dimension leaves the free arcs as drawn (D3024)
         try:
             # Dangling items are left out so the rest still solves (TR38, D1301).
             self.result, self.dangling = solve_around(self.sketch)
@@ -247,6 +274,8 @@ class SketchEdit:
             self.broken_locks = broken_locks(self.sketch, after)
         else:
             self.broken_locks = []
+        if self._loaded is not None:
+            self._loaded = copy.deepcopy(sketch_to_data(self.sketch))
         if full:
             over = self.result is not None and self.result.status is SketchStatus.OVER
             self.defined = set() if over or self.result is None else defined_entities(self.sketch)
@@ -518,15 +547,23 @@ class SketchEdit:
                 rel.weak = True  # TR362 (D1310)
                 self._new_directions.append(rel)
 
-    def drop_spare_directions(self) -> None:
-        """Take back the automatic direction of the line just drawn when the rest already
-        gives it (D2952), such as Vertical on the line that closes a dimensioned loop:
-        it would over define the sketch. The sketch must be solved."""
+    def drop_spare_directions(self) -> list[str]:
+        """Clear up when the rest already gives the automatic direction of the line just
+        drawn: it would over define the sketch. The sketch must be solved.
+
+        The line that closes an outline keeps its direction and the last length typed
+        for a side becomes a reference (D3020): without the direction the side leaned as
+        soon as another length changed. Otherwise the direction is taken back (D2952).
+        Returns the lengths that became references, as typed."""
         fresh, self._new_directions = self._new_directions, []
         joined, self._joined = self._joined, []
         result = self.result
         if result is None or result.conflicting or not result.redundant:
-            return
+            return []
+        for line in [*(new[0] for _group, new in joined), *(r.entities[0] for r in fresh)]:
+            given = self._free_a_length(line)
+            if given:
+                return [given]
         relations = self.sketch.relations
         for group, new in reversed(joined):
             # The line joined a group the user has: only the line leaves it again.
@@ -535,7 +572,7 @@ class SketchEdit:
             members = group.entities
             group.entities = [e for e in members if e not in new]
             if not self._over():
-                return
+                return []
             group.entities = members
             self.refresh(full=False)
         for rel in reversed(fresh):
@@ -544,14 +581,42 @@ class SketchEdit:
                 continue
             relations.pop(at)
             if not self._over():
-                return
+                return []
             relations.insert(at, rel)
             self.refresh(full=False)
+        return []
+
+    def _free_a_length(self, line: str) -> str:
+        """Make the newest side length of the outline that ``line`` closes a reference,
+        when that ends the over defined state (D3020). Returns it as typed, or "". A
+        formula, a named, linked or limit length is never given up."""
+        from fdcad.core.sketch.open_ends import closed_loop
+
+        loop = set(closed_loop(self.sketch, line))
+        for dim in reversed(self.sketch.dimensions):
+            if not (
+                dim.type == "distance"
+                and len(dim.entities) == 1
+                and dim.entities[0] in loop
+                and dim.driving
+                and not (dim.off or dim.name or dim.link or dim.limit)
+                and not dim.param.expr.startswith("=")
+            ):
+                continue
+            typed = dim.param.expr
+            dim.driving = False
+            if not self._over():
+                return typed
+            dim.driving = True
+        self.refresh(full=False)
+        return ""
 
     def replace_weak(self) -> str:
         """Remove automatic (weak) relations that conflict with the others and solve
         again (TR362, D1310). Returns a note naming what was removed, or ""."""
-        self.drop_spare_directions()
+        given = self.drop_spare_directions()
+        if given:
+            self.note = loop_note(given)
         result = self.result
         if result is None or not result.conflicting:
             return ""
@@ -827,8 +892,11 @@ class SketchEdit:
         """
         sk = self.sketch
         number = sk.next_dimension
+        from fdcad.core.sketch.settle import settle
+
         dim = sk.dimension(dtype, ids, Param(f"{value:.6g}", value))
         try:
+            settle(sk)
             result = solve(sk)
         except SketchSolveError:
             result = None

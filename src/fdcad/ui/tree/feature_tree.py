@@ -8,7 +8,7 @@ from __future__ import annotations
 import sys
 from typing import Any
 
-from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QBrush, QColor, QDragMoveEvent, QDropEvent, QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -1378,6 +1378,7 @@ class FeatureTree(QTreeWidget):
         box.edit_sketch.connect(self.edit_requested.emit)
         rect = self.visualItemRect(item)
         self.problem_box = box
+        box.row = QRect(self.viewport().mapToGlobal(rect.topLeft()), rect.size())
         if self.isVisible():
             box.open_at(self.viewport().mapToGlobal(rect.topRight() + QPoint(8, 0)))
         return box

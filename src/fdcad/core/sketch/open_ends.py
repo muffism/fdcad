@@ -14,6 +14,38 @@ from fdcad.core.sketch.model import Sketch, curve_ends
 from fdcad.core.sketch.topology import _Nodes
 
 
+def closed_loop(sketch: Sketch, eid: str) -> list[str]:
+    """The curves of the outline that curve ``eid`` closes, itself first. Empty when it
+    closes none, or when another curve meets the outline at one of its corners (then the
+    curve only joins points of an outline that is there already). Construction curves do
+    not count."""
+    nodes = _Nodes(sketch)
+    ends: dict[str, tuple[str, str]] = {}
+    users: dict[str, list[str]] = defaultdict(list)
+    for curve in sketch.curves():
+        pair = None if getattr(curve, "construction", False) else curve_ends(curve)
+        if pair is None:
+            continue
+        ends[curve.id] = (nodes.find(pair[0]), nodes.find(pair[1]))
+        for node in ends[curve.id]:
+            users[node].append(curve.id)
+    if eid not in ends:
+        return []
+    start, node = ends[eid]
+    loop = [eid]
+    while node != start:
+        if len(users[node]) != 2:
+            return []
+        first, second = users[node]
+        following = second if first == loop[-1] else first
+        if following in loop:
+            return []
+        loop.append(following)
+        a, b = ends[following]
+        node = b if a == node else a
+    return loop if len(loop) > 1 and len(users[start]) == 2 else []
+
+
 def open_end_points(sketch: Sketch) -> list[str]:
     """One point id per open end, in curve order."""
     nodes = _Nodes(sketch)

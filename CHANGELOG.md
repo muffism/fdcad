@@ -22,6 +22,18 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - A new Extruded Cut from a sketch on a plane starts into the part when the whole part lies behind that plane. It went the other way and removed nothing.
 - The values of a hole are shown at the hole, not in the middle of its face. A head clearance of 0 has no label.
 - The sizes on a selected feature: a Through All extrude no longer shows its old depth, the second depth is on the right side of a reversed extrude, and a diameter has its sign instead of an empty box.
+- The side that closes an outline of typed lengths stays horizontal or vertical when a length changes later. It leaned before. The last length typed becomes a reference dimension when the other sides already give it, and the status bar says so (D3020).
+- Relation tags no longer cover small shapes in the sketch, so the shapes can be seen and picked. A tag moves to a free place beside its item, clear of lines, dimension texts and other tags. With no room it waits until you zoom in (D3021).
+- Explode Text turns a text with a `{name}` field into the curves of the value it shows. It drew the name and the braces before.
+- A sketch text whose font is not installed, or that FDCAD cannot use, gives a warning that names that font and the one drawn in its place. It became Arial without a word before. The shape of saved parts does not change (D3022).
+- The Text window starts in the Text field, so you can type at once. OK keeps the font of every text in the sketch: a text with the default font could take the font of another one (D3022).
+- A double click on a feature with a warning or an error edits it. The box with the message opened on the first click and took the second one.
+- The sketch editor no longer starts a temporary guide on the point you just clicked. Its message hid what the click had to say.
+- A small hole or slot end can be selected and dimensioned by a click on its rim. Its centre took every click before, unless you zoomed in (D3023). Smart Dimension on one point now says that it needs a second item.
+- A dimension or relation no longer changes the size of arcs and slots that it is not about. Moving a slot changed its width, could shrink it to nothing, or was refused as over defined (D3024).
+- The small bar of buttons beside a selection steps aside while Ctrl is held. It could cover the next item to add, and that click added a relation such as Vertical instead.
+- Opening a sketch shows the shape the part has, also when a variable or a configuration changed one of its dimensions since it was drawn. Undo back to the start brings that shape back (D3025).
+- A dimension changed on the part, a variable or an equation no longer changes the size of arcs and slots that it is not about, and no longer fails where the sketch editor finds an answer. Parts that are only opened, rebuilt or switched to another configuration keep their shape (D3026).
 
 ## [1.0.0] - 2026-12-23
 

@@ -16,15 +16,22 @@ from fdcad.core.document.model import Document, Feature, ParamValue, Variable
 from fdcad.core.units import UnitSystem
 
 if TYPE_CHECKING:
+    from fdcad.core.rebuild.settled import Places
     from fdcad.ui.session import DocumentSession
 
 
 class DocumentCommand(QUndoCommand):
     """Base class: subclasses implement ``apply`` and ``revert``."""
 
+    #: True for a change of values by the user: sketches whose dimensions get other
+    #: values with it take their new places in the same step (D3026).
+    settles = False
+
     def __init__(self, session: DocumentSession, text: str) -> None:
         super().__init__(text)
         self.session = session
+        #: The old and the new places of those sketches, once they are worked out.
+        self._places: tuple[dict[str, Places], dict[str, Places]] | None = None
 
     def apply(self) -> None:
         """Make the change."""
@@ -36,13 +43,42 @@ class DocumentCommand(QUndoCommand):
 
     def redo(self) -> None:
         """Called by the undo stack, also when the command is first pushed."""
-        self.apply()
+        if self.settles and self._places is None:
+            self._places = self._apply_and_settle()
+        else:
+            self.apply()
+        if self._places is not None:
+            self._put_places(self._places[1])
         self.session.request_rebuild()
 
     def undo(self) -> None:
         """Called by the undo stack."""
         self.revert()
+        if self._places is not None:
+            self._put_places(self._places[0])
         self.session.request_rebuild()
+
+    def _apply_and_settle(self) -> tuple[dict[str, Places], dict[str, Places]]:
+        """Make the change, and find the places that fit it."""
+        from fdcad.core.rebuild.settled import can_settle, places_of, settled_places
+
+        doc = self.session.document
+        if not can_settle(doc):
+            self.apply()
+            return {}, {}
+        before = copy.deepcopy(doc)
+        self.apply()
+        try:
+            new = settled_places(before, copy.deepcopy(doc))
+        except Exception:  # the change itself is made: the rebuild reports what is wrong
+            return {}, {}
+        return {fid: places_of(before.feature(fid)) for fid in new}, new
+
+    def _put_places(self, places: dict[str, Places]) -> None:
+        from fdcad.core.rebuild.settled import put_places
+
+        for fid, at in places.items():
+            put_places(self.session.document.feature(fid), at)
 
 
 class AddFeature(DocumentCommand):
@@ -269,6 +305,8 @@ class MoveFeature(DocumentCommand):
 class SetParam(DocumentCommand):
     """Change one parameter of one feature."""
 
+    settles = True
+
     def __init__(self, session: DocumentSession, fid: str, name: str, value: ParamValue) -> None:
         feature = session.document.feature(fid)
         self.fid, self.name = fid, name
@@ -431,6 +469,8 @@ class SetRollback(DocumentCommand):
 
 class SetVariables(DocumentCommand):
     """Replace the global variable list (variables tab edits)."""
+
+    settles = True
 
     def __init__(self, session: DocumentSession, variables: list[Variable]) -> None:
         self.before = copy.deepcopy(session.document.variables)

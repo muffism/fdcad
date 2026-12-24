@@ -13,8 +13,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import QPoint, QSize, Qt, Signal
+from PySide6.QtCore import QElapsedTimer, QPoint, QRect, QSize, Qt, Signal
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -93,6 +95,9 @@ class ProblemBox(QFrame):
         self.setObjectName("problem_box")
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self.fid = fid
+        #: The feature's row on the screen, and the time since the box opened.
+        self.row = QRect()
+        self._open_for = QElapsedTimer()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
         self.labels: list[QLabel] = []
@@ -130,6 +135,21 @@ class ProblemBox(QFrame):
         self.adjustSize()
         self.move(pos)
         self.show()
+        self._open_for.start()
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        """The second click of a double click on the row edits the feature. The box takes
+        it, as every popup does, so a marked feature did not open on a double click."""
+        if (
+            event.button() == Qt.MouseButton.LeftButton
+            and self.row.contains(event.globalPosition().toPoint())
+            and self._open_for.isValid()
+            and self._open_for.elapsed() < QApplication.doubleClickInterval()
+        ):
+            event.accept()
+            self._done(self.edit_feature, self.fid)
+            return
+        super().mousePressEvent(event)
 
 
 class ProblemList(QFrame):

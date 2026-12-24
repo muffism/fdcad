@@ -1047,6 +1047,11 @@ DIMENSION_VALUE_TIP = (
     "Type a value or an expression starting with =. Press Enter to apply. "
     "Reference dimensions only measure, so their value cannot be typed."
 )
+#: A double click on a reference dimension (T1.4.4, D3020).
+DIMENSION_ONLY_MEASURES = (
+    "This is a reference dimension: it only measures, so its value cannot be typed. "
+    "Change another dimension, or choose Driving in the panel."
+)
 DIMENSION_DRIVING = "Driving"
 DIMENSION_REFERENCE = "Reference"
 DIMENSION_DRIVING_TIP = "A driving dimension sets the size of the geometry."
@@ -1069,6 +1074,10 @@ DIMENSION_TYPES = {
 DIMENSION_RESET_LABEL = "Place Text Automatically"
 DIMENSION_RESET_LABEL_TIP = "Put the dimension text back where FDCAD places it."
 DIMENSION_NOT_POSSIBLE = "These items cannot be dimensioned together. Pick other items."
+DIMENSION_NEEDS_SECOND = (
+    "This item has no size of its own. Pick it and a second item, then click where the "
+    "dimension goes."
+)
 DIMENSION_POSITIVE = "A size must be greater than zero. Type a positive value."
 DIMENSION_ANGLE_RANGE = (
     "An angle between two lines must be more than 0 and less than 180 degrees. "
@@ -2294,7 +2303,8 @@ GUIDE_MADE = "Guide added. Its ends, middle, thirds and quarters snap until the 
 #: TR121 item 1 (D1713): Explode Text.
 TEXT_EXPLODE = "Explode Text"
 TEXT_EXPLODING = "Turning the text into curves..."
-TEXT_EXPLODED = "Turned {count} text items into curves. Edit them like any sketch curves."
+TEXT_EXPLODED = "Turned the text into curves. Edit them like any sketch curves."
+TEXTS_EXPLODED = "Turned {count} text items into curves. Edit them like any sketch curves."
 TEXT_EXPLODE_FAILED = (
     "A text could not be turned into curves. Change its font or size, then try again."
 )

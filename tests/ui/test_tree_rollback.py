@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.document.model import Document
@@ -385,6 +385,33 @@ def test_error_and_warning_marks_box_and_list(qtbot: QtBot, window: MainWindow) 
     assert tree.selected_id() == "f6" and not tree.problem_list.isVisible()
     if window.sketch_mode is not None and window.sketch_mode.is_open:
         window.sketch_mode._close()
+
+
+def test_a_double_click_edits_a_marked_feature(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
+    """The box opens on the first click and took the second one, so nothing was edited."""
+    tab = _open(qtbot, window)
+    tree = window.tree
+    assert tree is not None and tab.session.report is not None
+    tab.session.report.results["f6"].issues.append(Issue(FeatureState.WARNING, "Thin wall."))
+    tree.refresh()
+    item = tree.item_for("f6")
+    assert item is not None
+    edits: list[str] = []
+    tree.edit_requested.disconnect()
+    tree.edit_requested.connect(edits.append)
+    at = tree.visualItemRect(item).center()
+    qtbot.mouseClick(tree.viewport(), Qt.MouseButton.LeftButton, pos=at)
+    box = tree.problem_box
+    assert box.isVisible()
+    second = box.mapFromGlobal(tree.viewport().mapToGlobal(at))
+    qtbot.mousePress(box, Qt.MouseButton.LeftButton, pos=second)
+    assert edits == ["f6"] and not box.isVisible()
+    # A later click on the row only closes the box.
+    tree._clicked(item, 0)
+    box = tree.problem_box
+    qtbot.wait(QApplication.doubleClickInterval() + 50)
+    qtbot.mousePress(box, Qt.MouseButton.LeftButton, pos=second)
+    assert edits == ["f6"]
 
 
 def test_selecting_the_part_name_is_not_a_feature(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811

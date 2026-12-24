@@ -139,3 +139,21 @@ def test_selected_characters_get_styles(qtbot: QtBot) -> None:
     dialog.style_clear.click()
     dialog.pick.setCurrentIndex(0)
     assert dialog.texts[0].styles == []
+
+
+def test_ok_keeps_the_font_of_every_text(qtbot: QtBot) -> None:
+    """D3022: a text with no font of its own took the font the box showed last."""
+    dialog = TextDialog(
+        Sketch(texts=[SketchText("t1", "ONE"), SketchText("t2", "TWO", font="No Such Font 123")])
+    )
+    qtbot.addWidget(dialog)
+    for tid in ("t2", "t1", "t2"):
+        dialog.pick.setCurrentIndex(dialog.pick.findData(tid))
+    dialog._ok()
+    assert [t.font for t in dialog.texts] == ["sans-serif", "No Such Font 123"]
+
+
+def test_the_words_have_the_focus_first(qtbot: QtBot) -> None:
+    dialog = TextDialog(Sketch())
+    qtbot.addWidget(dialog)
+    assert dialog.focusWidget() is dialog.content

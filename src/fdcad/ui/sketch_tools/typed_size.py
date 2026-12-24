@@ -314,14 +314,16 @@ def add_dimensions(tool: Any) -> list[str]:
     Returns the new dimension ids.
     """
     added: list[str] = []
-    failed = made_reference = 0
+    failed = 0
+    references: list[str] = []
     # A typed size takes the place of the one Add dimensions gave the slot (D2956).
     own: dict[str, str] = getattr(tool, "own_dimensions", {})
     spare = {did for size, did in own.items() if size in tool.locks}
     sketch = tool.edit.sketch
     sketch.dimensions = [d for d in sketch.dimensions if d.id not in spare]
     tool.edit.refresh(full=False)
-    tool.edit.drop_spare_directions()  # so a size gives way only to what is needed
+    # So a size gives way only to what is needed (D2952, D3020).
+    given: list[str] = tool.edit.drop_spare_directions()
     for dtype, ids, param in dimensions(tool):
         try:
             place = label_place(tool, dtype, ids)
@@ -332,13 +334,16 @@ def add_dimensions(tool: Any) -> list[str]:
             failed += 1
             continue
         if tool.edit.make_reference_if_over(dim.id):
-            made_reference += 1
+            references.append(param.expr)
         added.append(dim.id)
     # Both happened without a word (audit D2 item 13, D743).
+    from fdcad.ui.sketch_tools.edit import loop_note
     from fdcad.ui.sketch_tools.tool_text import TYPED_NOT_DIMENSIONED, TYPED_REFERENCE
 
     if failed:
         tool.edit.note = TYPED_NOT_DIMENSIONED.format(n=failed)
-    elif made_reference:
-        tool.edit.note = TYPED_REFERENCE.format(n=made_reference)
+    elif given:
+        tool.edit.note = loop_note(given + references)
+    elif references:
+        tool.edit.note = TYPED_REFERENCE.format(n=len(references))
     return added
