@@ -4634,3 +4634,7 @@ Reason: The grid samples lay up to a whole part apart on the long narrow triangl
 D3097: Export Section and Outline uses the part's own planes: Front Plane, Top Plane and Right Plane, in that order, each drawn as a sketch on it (2026-12-24, changes D1204). Before, Top meant the XY plane, which is the Front Plane everywhere else in FDCAD, and the drawing of Right was turned by 90 degrees. The first choice cuts at the same plane as before. The choice is not kept in the part, so no saved part changes.
 Status: Default
 Reason: Y is up in FDCAD (D67). Someone who chose Top got a cut at the Front Plane. Test: tests/core/io/test_section_export.py.
+
+D3098: Saved measurements do not read a spline as a circle
+Status: Default
+Reason: The Measure window reads a circle that a sweep or an import stores as a spline, and gives its diameter. The saved Measurement feature keeps the old values: formulas read them, and with two such ends distance would turn into 0, so a saved part could change shape. The owner can choose to change this with a new version of the feature.

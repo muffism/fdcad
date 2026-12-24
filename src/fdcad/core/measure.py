@@ -76,6 +76,9 @@ class Options:
     #: the wall thickness there (TR349, D876).
     at: Vec3 | None = None
     solid: TopoDS_Shape | None = field(default=None, compare=False)
+    #: Read a circle that is stored as a spline as a circle. Saved measurements leave it
+    #: off: formulas read their values, so they stay what they were (D3098).
+    spline_circles: bool = True
 
 
 @dataclass
@@ -122,14 +125,14 @@ def _area(shape: TopoDS_Shape) -> float:
     return float(props.Mass())
 
 
-def _circle(shape: TopoDS_Shape) -> tuple[Vec3, float, Vec3] | None:
+def _circle(shape: TopoDS_Shape, splines: bool = True) -> tuple[Vec3, float, Vec3] | None:
     if shape.ShapeType() != TopAbs_EDGE:
         return None
     edge = TopoDS.Edge(shape)
     curve = BRepAdaptor_Curve(edge)
     if curve.GetType() == GeomAbs_Circle:
         c = curve.Circle()
-    elif curve.GetType() in (GeomAbs_BSplineCurve, GeomAbs_BezierCurve):
+    elif splines and curve.GetType() in (GeomAbs_BSplineCurve, GeomAbs_BezierCurve):
         # A sweep and many imported files write a true circle as a spline.
         from OCP.gp import gp_Circ
         from OCP.ShapeAnalysis import ShapeAnalysis_CanonicalRecognition
@@ -164,7 +167,7 @@ def _single(shape: TopoDS_Shape, opts: Options) -> list[Value]:
         out.append(Value("point", "point", opts.frame.local(p)))
     elif kind == TopAbs_EDGE:
         out.append(Value("length", "length", _length(shape)))
-        circle = _circle(shape)
+        circle = _circle(shape, opts.spline_circles)
         if circle is not None:
             centre, r, _ = circle
             out += [
@@ -258,7 +261,7 @@ def _distance(a: TopoDS_Shape, b: TopoDS_Shape) -> tuple[float, Vec3, Vec3] | No
 
 def _pair(a: TopoDS_Shape, b: TopoDS_Shape, opts: Options) -> list[Value]:
     out: list[Value] = []
-    ca, cb = _circle(a), _circle(b)
+    ca, cb = (_circle(s, opts.spline_circles) for s in (a, b))
     if ca is not None and cb is not None:
         centre = _norm(_sub(ca[0], cb[0]))
         if opts.arc_mode == "maximum":
