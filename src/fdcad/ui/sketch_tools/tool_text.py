@@ -148,6 +148,8 @@ FLAT_RECTANGLE = (
     "A rectangle needs a width and a height. Click the second corner away from the first, "
     "not straight across or up from it."
 )
+#: A line click just outside a double click, but within the snap distance (D1314).
+LINE_TOO_SHORT = "No line was added: that is too close to its start. Zoom in, or type the length."
 #: A corner radius that does not fit in every corner (D1313).
 ROUND_TOO_LARGE = (
     "The corner radius is too large for this rectangle. Use a smaller radius or a larger rectangle."

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.sketch.freeform import default_handles
@@ -11,6 +13,7 @@ from fdcad.core.sketch.spline_edit import relax
 from fdcad.ui.main_window.context_menu import keys
 from fdcad.ui.main_window.window import MainWindow
 from fdcad.ui.sketch_tools.inference import Snap
+from fdcad.ui.sketch_tools.tool_text import LINE_TOO_SHORT
 from fdcad.ui.sketch_tools.tools import LineTool
 from tests.ui.sketch_tools.p2_helpers import canvas_of, edit_of
 from tests.ui.test_main_window import _folders, window
@@ -27,6 +30,27 @@ def test_a_second_click_on_top_of_the_first_makes_no_line() -> None:
     assert not [e for e in edit.sketch.entities.values() if isinstance(e, Line)]
     assert tool.click(Snap("free", 5.0, 0.0))
     assert len([e for e in edit.sketch.entities.values() if isinstance(e, Line)]) == 1
+
+
+def test_a_refused_short_line_says_why(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    said: list[str] = []
+    canvas.status_message.connect(said.append)
+    canvas.set_tool("line")
+
+    def click(x: float) -> None:
+        at = canvas.to_screen((x, 0.0)).toPoint()
+        QTest.mouseMove(canvas, at)
+        QTest.mouseClick(canvas, Qt.MouseButton.LeftButton, pos=at)
+
+    click(0.0)
+    said.clear()
+    click(canvas.tolerance * 0.2)  # a double click: no note
+    assert LINE_TOO_SHORT not in said
+    click(canvas.tolerance * 0.8)
+    assert said[-1] == LINE_TOO_SHORT
+    click(canvas.tolerance * 5)
+    assert said[-1] != LINE_TOO_SHORT and len(list(canvas.edit.sketch.curves())) == 1
 
 
 def _wiggly(sk) -> Spline:  # type: ignore[no-untyped-def]

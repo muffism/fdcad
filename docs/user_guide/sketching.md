@@ -77,7 +77,7 @@ Options: Orientation (As drawn, Horizontal, Vertical or Angle), For construction
 
 ## Rectangles
 
-When you click quickly with the Line tool, a second click within the pick distance of the first is ignored, so no tiny segment is made.
+When you click quickly with the Line tool, a second click within the pick distance of the first is ignored, so no tiny segment is made. The status bar says so when you meant a short line: zoom in, or type the length.
 
 **Corner Rectangle** (R) draws a rectangle from two opposite corners. **Center Rectangle** draws one from its centre and a corner, with construction diagonals.
 

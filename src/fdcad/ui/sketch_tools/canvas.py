@@ -89,6 +89,7 @@ from fdcad.ui.sketch_tools.inference import Snap, find_snap
 from fdcad.ui.sketch_tools.model_snap import ModelSnapIndex
 from fdcad.ui.sketch_tools.options import OverDefine, SketchOptions
 from fdcad.ui.sketch_tools.over_define import OverDefinePrompt
+from fdcad.ui.sketch_tools.tool_text import LINE_TOO_SHORT
 from fdcad.ui.sketch_tools.tools import Preview, Tool, make_tool
 from fdcad.ui.sketch_tools.typed_values import CanvasValues
 from fdcad.ui.sketch_tools.value_box import ValueBox
@@ -1014,14 +1015,19 @@ class SketchCanvas(QWidget):
         if self.tool is not None:
             self._set_tool_keys(event.modifiers())
             snap = self._snap_at(pos)
-            typed, before = bool(self.tool.locks), len(self.tool.clicks)
+            typed = bool(self.tool.locks) or getattr(self.tool, "refused", False)
+            before = len(self.tool.clicks)
             placed = self.tool.click(snap)
             if typed and (placed or len(self.tool.clicks) != before):
-                self._say_ready()  # the note about the typed size is done with
+                self._say_ready()  # the note about the typed size or refused click is done with
             if placed:
                 self.changed()
                 self.edit.skip_next = False  # Tab skips one click's relations (TR231)
             self._tool_note()
+            if getattr(self.tool, "refused", False) and self.tool.clicks:
+                off = self.to_sketch(pos)  # where the click was, before it snapped to the start
+                if dist(off, self.tool.clicks[0].xy) > self.tolerance / 2:  # no double click
+                    self.status_message.emit(LINE_TOO_SHORT)
             self.tool_values_changed.emit()  # the panel's prompt names the next click
             if self.tool.finished:
                 self._end_finished_tool()

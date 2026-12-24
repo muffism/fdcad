@@ -11,6 +11,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Deleting a feature that has a problem also closes its problem box and its row of buttons, which stayed on the screen.
 - Enter in an open sketch no longer closes the sketch and starts the feature command used before it. It repeats sketch tools only.
 - The Measure window leaves room between the names and the values in its table, and shows one more row of it.
+- A line click too close to its start no longer does nothing without a word. The status bar says why, and to zoom in or type the length.
 
 ## [1.0.0] - 2026-12-23
 

@@ -213,6 +213,8 @@ class LineTool(Tool):
         super().__init__(edit)
         self.construction = construction
         self.centerline = construction
+        #: The last click was too close to the start and added nothing.
+        self.refused = False
         if construction:
             self.name, self.label = "centerline", "Centerline"
         #: Relation the line gets from a direction snap: (type, other line ids) or None.
@@ -311,7 +313,9 @@ class LineTool(Tool):
         if len(self.clicks) == 1 and not self.locks:
             at = self.track(snap)
             if dist(at.xy, self.clicks[0].xy) <= self.tolerance:
+                self.refused = True
                 return False
+        self.refused = False
         before, stood = self.edit.undo_depth, self._stands()
         changed = super().click(snap)
         if changed:
