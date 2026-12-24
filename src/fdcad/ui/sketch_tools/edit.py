@@ -243,9 +243,11 @@ class SketchEdit:
     def refresh(self, full: bool = True) -> None:
         """Solve and update status. ``full`` also works out which entities are defined."""
         from fdcad.core.sketch.problems import solve_around
+        from fdcad.core.sketch.settle import settle
         from fdcad.core.sketch.sides import broken_locks, signature
 
         before = signature(self.sketch)
+        settle(self.sketch)  # a changed dimension leaves the free arcs as drawn (D3024)
         try:
             # Dangling items are left out so the rest still solves (TR38, D1301).
             self.result, self.dangling = solve_around(self.sketch)
@@ -877,8 +879,11 @@ class SketchEdit:
         """
         sk = self.sketch
         number = sk.next_dimension
+        from fdcad.core.sketch.settle import settle
+
         dim = sk.dimension(dtype, ids, Param(f"{value:.6g}", value))
         try:
+            settle(sk)
             result = solve(sk)
         except SketchSolveError:
             result = None

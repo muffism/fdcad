@@ -14,6 +14,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - A double click on a feature with a warning or an error edits it. The box with the message opened on the first click and took the second one.
 - The sketch editor no longer starts a temporary guide on the point you just clicked. Its message hid what the click had to say.
 - A small hole or slot end can be selected and dimensioned by a click on its rim. Its centre took every click before, unless you zoomed in (D3023). Smart Dimension on one point now says that it needs a second item.
+- A dimension or relation no longer changes the size of arcs and slots that it is not about. Moving a slot changed its width, could shrink it to nothing, or was refused as over defined (D3024).
 
 ## [1.0.0] - 2026-12-23
 
