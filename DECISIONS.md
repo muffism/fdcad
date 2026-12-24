@@ -4622,3 +4622,7 @@ Reason: wrong shapes without a word. Rebuilding saved polygons by themselves wou
 D3074: A thread's stored clearance shows as Print Fit (2026-12-24, nut and bolt tutorial). A modelled thread can hold `clearance`, which wins over `print_fit`, but the panel had no field for it: the nut and bolt sample had 0.1 mm of clearance, its panel said Print Fit None, and a fit chosen there changed nothing. The panel now shows such a value as Print Fit, Clearance with that Fit Tolerance, which is the same shape, and OK stores it that way. A thread that also has a Thread Class keeps the stored value, because the class would add to it. The sample was saved again with Print Fit; its golden result is the same.
 Status: Default
 Reason: a value that shapes the part must be visible and changeable in its panel.
+
+D3075: A distance to a part edge is never doubled (2026-12-24, storage bin tutorial). Smart Dimension gives a diameter when the text goes past a centerline (D123 item 5), and a symmetric angle in the same way (D2200). The fixed copy of a picked part edge is a construction line, so it counted as a centerline: a side dimensioned from the bin's edge as 1.6 mm with the text outside the part was placed 0.8 mm in, and diameter mode then stayed on for the next one. Only construction lines the user drew count now. Dimensions already in a sketch keep their type. A diameter to a part edge can still be made with a centerline drawn along it.
+Status: Default
+Reason: the text of an edge distance is usually placed outside the part, which is just the side that doubled it.

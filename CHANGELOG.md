@@ -22,6 +22,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - A long name in a pick list, such as Edge of Nut and Nut Hole, ends in dots and shows in full in its tooltip. A scroll bar covered half of the row.
 - The Thread panel shows a clearance stored in the thread as Print Fit, Clearance, and it can be changed there. In the nut and bolt sample the panel said Print Fit None, and a fit chosen there changed nothing. The nut and bolt and hex fasteners tutorials name the tools and fields as the app does.
 - The right click menu of a value in a feature's panel has Configurations again, so one configuration can get its own value. The menu with Name This Value showed in its place. In the Design Table, Esc and the close button ask before changes are lost, and a new row is scrolled into view.
+- A dimension from a sketch line or point to an edge of the part stays a distance when its text is placed outside the part. It became a diameter, so the line went to half the typed distance. Symmetric angles to a part edge are gone in the same way.
 
 ## [1.0.0] - 2026-12-23
 

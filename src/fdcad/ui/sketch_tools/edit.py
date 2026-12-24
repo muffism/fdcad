@@ -1382,6 +1382,12 @@ def _side(sketch: Sketch, axis: Line, p: Vec) -> float:
     return (x2 - x1) * (p[1] - y1) - (y2 - y1) * (p[0] - x1)
 
 
+def _is_axis(line: Line) -> bool:
+    """True for a centerline the user drew. The fixed copy of a part edge is a
+    construction line too, but a distance to an edge is never a diameter (D3075)."""
+    return line.construction and line.source is None
+
+
 def doubled_order(sketch: Sketch, ids: list[str], place: Vec | None) -> list[str] | None:
     """[line, centerline] when the text sits beyond the centerline from the line, else None.
 
@@ -1395,12 +1401,12 @@ def doubled_order(sketch: Sketch, ids: list[str], place: Vec | None) -> list[str
     lines = [e for e in ents if isinstance(e, Line)]
     points = [e for e in ents if isinstance(e, Point)]
     if len(lines) == 2:
-        axes = [e for e in lines if e.construction]
+        axes = [e for e in lines if _is_axis(e)]
         if len(axes) != 1 or not _parallel(sketch, lines[0], lines[1]):
             return None
         axis = axes[0]
         other: Line | Point = lines[1] if lines[0] is axis else lines[0]
-    elif len(lines) == 1 and len(points) == 1 and lines[0].construction:
+    elif len(lines) == 1 and len(points) == 1 and _is_axis(lines[0]):
         axis, other = lines[0], points[0]
     else:
         return None
@@ -1425,7 +1431,7 @@ def symmetric_order(sketch: Sketch, ids: list[str], place: Vec | None) -> list[s
     if not all(isinstance(e, Line) for e in ents):
         return None
     lines = [e for e in ents if isinstance(e, Line)]
-    axes = [e for e in lines if e.construction]
+    axes = [e for e in lines if _is_axis(e)]
     if len(axes) != 1 or _parallel(sketch, lines[0], lines[1]):
         return None
     axis = axes[0]
