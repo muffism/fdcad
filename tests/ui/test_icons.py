@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from PySide6.QtCore import QByteArray
@@ -61,6 +63,56 @@ def test_every_visible_command_has_an_icon() -> None:
     listed = set(icons.listed_names())
     missing = [c.id for c in COMMANDS if c.id not in listed and c.id not in NO_ICON]
     assert not missing
+
+
+def _ids(item: Any) -> Iterator[str]:
+    """Every command id in a tab layout, however deep its dropdowns nest."""
+    if isinstance(item, str):
+        yield item
+    else:
+        for part in item:
+            yield from _ids(part)
+
+
+def test_every_command_of_a_tab_has_an_icon_in_each_set() -> None:
+    """D3060: the line set and both drawn sets, so no theme shows a gap or a mix."""
+    from fdcad.ui.command_tabs import tabs
+    from fdcad.ui.node_editor.install import GRAPH_GROUPS
+    from fdcad.ui.sheet_metal.flow import SHEET_GROUPS
+
+    layouts = {name: getattr(tabs, name) for name in dir(tabs) if name.endswith("_GROUPS")}
+    layouts |= {"GRAPH_GROUPS": GRAPH_GROUPS, "SHEET_GROUPS": SHEET_GROUPS}
+    assert {"FEATURE_GROUPS", "SKETCH_GROUPS", "BODIES_GROUPS", "PRINT_GROUPS"} <= set(layouts)
+    missing = []
+    for name, groups in layouts.items():
+        for _title, large, columns in groups:
+            for cid in _ids([large, columns]):
+                for folder in ("", "modern", "classic"):
+                    if not (icons.ICON_DIR / folder / f"{cid}.svg").is_file():
+                        missing.append((name, cid, folder or "line"))
+    assert not missing
+
+
+def test_every_feature_type_has_its_own_picture() -> None:
+    """D3060: Push Pull and five more showed a plain body in the tree and nothing in
+    the title of their panel."""
+    from fdcad.core.document.model import Feature
+    from fdcad.core.features import REGISTRY
+    from fdcad.ui.property_panel.panel import feature_icon_name
+    from fdcad.ui.tree.row_icons import icon_name
+
+    listed = set(icons.listed_names())
+    for ftype in REGISTRY:
+        feature = Feature(id="f1", type=ftype, name="F", params={"operation": "boss"})
+        assert icon_name(feature) in listed - {"tree.body"}, ftype
+        assert feature_icon_name(feature) in listed, ftype
+
+
+@pytest.mark.parametrize("key", ["replace_face", "push_pull", "split_line", "parting_line"])
+def test_the_tools_of_the_face_menu_show_their_icon(key: str) -> None:
+    from fdcad.ui.menu_icons import icon_name
+
+    assert icon_name(key) == f"feature.{key}"
 
 
 def test_every_relation_has_an_icon() -> None:

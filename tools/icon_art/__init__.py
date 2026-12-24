@@ -22,6 +22,7 @@ from . import (
     variants,
 )
 from .commands import Commands
+from .direct import Direct
 from .features import Features
 from .placement import OFFSETS
 from .relation import Relation
@@ -59,6 +60,7 @@ def draw(style: str, names: set[str] | None = None) -> dict[str, str]:
         names = {p.stem for p in ROOT.glob("*.svg")}
     icons: dict[str, Icon] = {}
     Features(finish, icons).render()
+    Direct(finish, icons).render()
     for section in (Sketch, Relation, Tree, View):
         section(finish, icons).render()
     commands = Commands(finish, icons)

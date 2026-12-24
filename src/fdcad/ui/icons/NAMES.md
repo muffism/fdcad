@@ -131,6 +131,12 @@ Every icon in this folder, one per line in the lists below. The file for a name 
 - feature.dome
 - feature.corner_relief
 - feature.merge_faces
+- feature.heal_edges
+- feature.parting_line
+- feature.push_pull
+- feature.remove_fillets
+- feature.replace_face
+- feature.split_line
 - feature.fill_pattern
 - feature.wrap
 

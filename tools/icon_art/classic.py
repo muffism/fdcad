@@ -337,7 +337,7 @@ colours(
     "transition_spiral sketch3d mark deform_point sprue_tree cosmetic_thread "
     "knurl crush_ribs joint_helper hinge surface_push face_seats "
     "stone_setting twist_lock sensor inlay sketched_bend gusset insert_bends "
-    "gauge_table intersect contour cable_tie face_relation",
+    "gauge_table intersect contour cable_tie face_relation parting_line split_line",
     amber="orange",
 )
 colours("axis dimension point segment sketch", pre="filter.", mint="orange", indigo="purple")

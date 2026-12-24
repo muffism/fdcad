@@ -54,7 +54,7 @@ from fdcad.core.sketch.model import Line, sketch_from_data
 from fdcad.core.units import ExpressionError, Kind, UnitSystem, evaluate
 from fdcad.ui import strings
 from fdcad.ui.commands.document import AddFeature
-from fdcad.ui.icons import icon
+from fdcad.ui.icons import icon, icon_path
 from fdcad.ui.layout_items import take_widgets
 from fdcad.ui.property_panel.columns import with_label
 from fdcad.ui.property_panel.end_group import EndControls, ThinControls
@@ -168,7 +168,12 @@ def feature_icon_name(feature: Feature) -> str:
     special = {"sweep": "feature.swept_cut", "loft": "feature.lofted_cut"}
     if cut and feature.type in special:
         return special[feature.type]
-    return f"feature.{feature.type}d_cut" if cut else f"feature.{feature.type}"
+    name = f"feature.{feature.type}d_cut" if cut else f"feature.{feature.type}"
+    if icon_path(name).exists():
+        return name
+    from fdcad.ui.tree.row_icons import icon_name
+
+    return icon_name(feature)  # no drawing under its own name: the one of its tree row (D3060)
 
 
 def _form_type(ftype: str) -> bool:
