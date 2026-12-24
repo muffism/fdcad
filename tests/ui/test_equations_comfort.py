@@ -105,11 +105,14 @@ def test_two_variables_are_typed_one_after_the_other(
     typed("depth_b")
     qtbot.waitUntil(lambda: editor() is not None and editor().text() == "=")  # type: ignore[union-attr]
     typed("7")
-    qtbot.waitUntil(lambda: editor() is None)
+    qtbot.waitUntil(lambda: editor() is None and tree.currentItem().text(NAME) != '"depth_b"')
+    typed("gap_c = 0.4mm")  # the way the tutorials write one (D3093)
+    qtbot.waitUntil(lambda: editor() is None and tree.currentItem().text(NAME) != '"gap_c"')
     assert dialog.isVisible()
     qtbot.waitUntil(lambda: len(tree.selectedItems()) == 1)  # only the row in use
     rows = {r.name: r.expr for r in dialog.rows()}
     assert rows["depth_a"] == "=12" and rows["depth_b"] == "=7"
+    assert rows["gap_c"] == "=0.4mm"
     dialog.reject()
 
 

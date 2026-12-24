@@ -4614,3 +4614,7 @@ Reason: The field must show what the part has.
 D3092: The body and print tools that need a sketch start with one (2026-12-23, adds to D2963). The sketch selected in the tree comes first, else the last one that no feature uses. Fill Pattern and O-Ring Groove can work from a face instead, so they still start without a sketch. Pipe takes its path the same way, but only when one sketch is meant.
 Status: Default
 Reason: D2963 gave this to Extrude, Sweep and Loft only, so a tutorial reader who had just drawn the sketch saw (none) in the list.
+
+D3093: `Gap = 0.4mm` in the add row of Global Variables is a name and a value (2026-12-24). The tutorials write variables this way, and a variable name can never hold an equals sign, so nothing is lost. Feature Values and Equations rows are not split.
+Status: Default
+Reason: Typed as the pages show it, it gave a row with an invalid name and an empty value.

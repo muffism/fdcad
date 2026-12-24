@@ -417,12 +417,18 @@ class EquationsDialog(QDialog):
                 # A name in an Add row: quote it, make the row real and move to the value.
                 item.setData(0, _PLACEHOLDER_ROLE, False)
                 item.setForeground(0, QBrush())
-                item.setText(NAME, quote(typed))
-                item.setText(VALUE, "=")
+                # "Gap = 0.4mm" in one go is the name and the value (D3093).
+                name, _equals, value = (part.strip() for part in typed.partition("="))
+                whole = section == "variable" and bool(name and value)
+                item.setText(NAME, quote(unquote(name) if whole else typed))
+                item.setText(VALUE, f"={value}" if whole else "=")
                 item.setFirstColumnSpanned(False)
                 self._add_placeholder(section)
-                self._new_row = item
-                QTimer.singleShot(0, lambda: self._edit_value(item))
+                if whole:
+                    QTimer.singleShot(0, lambda: self._next_row(item, section))
+                else:
+                    self._new_row = item
+                    QTimer.singleShot(0, lambda: self._edit_value(item))
             elif column == NAME:
                 item.setText(NAME, quote(item.text(NAME)))
             elif column == VALUE and item is self._new_row:

@@ -42,7 +42,7 @@ Click one or more variables in the equations manager, click **Group...** and typ
 1. Choose Tools, **Equations**.
 2. Find the three sections: Global Variables, Feature Values and Equations.
 3. Click the add row of a section, type a name and press Enter. The name gets quotes and the cursor moves to the value cell with `=` filled in.
-4. Type the value or formula.
+4. Type the value or formula. For a variable you can also type both at once in the add row: `Gap = 0.4mm`.
 5. Check the mark beside it: a tick means the formula is valid, a cross means it is not.
 6. Read the Evaluates To column, and add a note in Comments if you like.
 7. Click OK. All the changes are applied as one undo step.
