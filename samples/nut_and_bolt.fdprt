@@ -85,7 +85,7 @@
           "feature": "f2"
         }
       },
-      "next_entity": 16,
+      "next_entity": 17,
       "entities": [
         {
           "id": "e1",
@@ -191,6 +191,13 @@
           "p1": "e9",
           "p2": "e4",
           "construction": false
+        },
+        {
+          "id": "e16",
+          "type": "circle",
+          "center": "e2",
+          "radius": 7.50555349947,
+          "construction": true
         }
       ],
       "relations": [
@@ -208,38 +215,45 @@
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e11",
-            "e3"
+            "e4",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e12",
-            "e3"
+            "e5",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e13",
-            "e3"
+            "e6",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e14",
-            "e3"
+            "e7",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e15",
-            "e3"
+            "e8",
+            "e16"
+          ]
+        },
+        {
+          "type": "coincident",
+          "entities": [
+            "e9",
+            "e16"
           ]
         },
         {
@@ -315,8 +329,8 @@
           "snapshot": {
             "surface": "plane",
             "point": [
-              -5.13719018302e-16,
-              5.17333296036e-16,
+              2.31200115698e-16,
+              9.23258898547e-17,
               5.5
             ],
             "area": 146.35829324,
@@ -413,7 +427,7 @@
           "feature": "f2"
         }
       },
-      "next_entity": 18,
+      "next_entity": 19,
       "entities": [
         {
           "id": "e1",
@@ -522,15 +536,22 @@
         },
         {
           "id": "e16",
+          "type": "circle",
+          "center": "e2",
+          "radius": 7.50555349947,
+          "construction": true
+        },
+        {
+          "id": "e17",
           "type": "point",
           "x": 25,
           "y": 0,
           "construction": false
         },
         {
-          "id": "e17",
+          "id": "e18",
           "type": "circle",
-          "center": "e16",
+          "center": "e17",
           "radius": 3.625,
           "construction": false
         }
@@ -550,38 +571,45 @@
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e11",
-            "e3"
+            "e4",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e12",
-            "e3"
+            "e5",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e13",
-            "e3"
+            "e6",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e14",
-            "e3"
+            "e7",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e15",
-            "e3"
+            "e8",
+            "e16"
+          ]
+        },
+        {
+          "type": "coincident",
+          "entities": [
+            "e9",
+            "e16"
           ]
         },
         {
@@ -611,7 +639,7 @@
         {
           "type": "horizontal",
           "entities": [
-            "e16",
+            "e17",
             "e1"
           ]
         }
@@ -646,7 +674,7 @@
           "id": "d3",
           "type": "diameter",
           "entities": [
-            "e17"
+            "e18"
           ],
           "driving": true,
           "param": {
@@ -659,7 +687,7 @@
           "type": "horizontal_distance",
           "entities": [
             "e1",
-            "e16"
+            "e17"
           ],
           "driving": true,
           "param": {
@@ -785,7 +813,7 @@
         "edge": [
           {
             "kind": "edge",
-            "name": "edge(f10/cap/end|f10/side/e17)",
+            "name": "edge(f10/cap/end|f10/side/e18)",
             "snapshot": {
               "curve": "circle",
               "midpoint": [

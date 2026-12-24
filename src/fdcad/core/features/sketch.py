@@ -33,6 +33,11 @@ from fdcad.core.sketch.solver import SketchSolveError, SketchStatus, solve
 if TYPE_CHECKING:
     from fdcad.core.sketch.regions import Region
 
+UNEVEN_POLYGON = (
+    "{name}: the {sides} sides around a circle are equal but their corners are not. For a "
+    "regular polygon, edit the sketch, right click a side, choose Edit Polygon and click OK."
+)
+
 
 def face_plane(face: TopoDS_Face) -> SketchPlane | None:
     """Sketch placement on a flat face, seen from outside the part (DECISIONS D74).
@@ -130,6 +135,19 @@ class SketchFeature(FeatureType):
         issues.extend(links)
         if solved.status is SketchStatus.OVER or not solved.solved:
             issues.append(Issue(FeatureState.ERROR, f"{feature.name}: {solved.message}"))
+        else:
+            from fdcad.core.sketch.polygon_edit import uneven_polygons
+
+            for info in uneven_polygons(sketch):
+                issues.append(
+                    Issue(
+                        FeatureState.WARNING,
+                        UNEVEN_POLYGON.format(name=feature.name, sides=info.sides),
+                        [],
+                        list(info.lines),
+                        "uneven_polygon",
+                    )
+                )
         profile, profile_error = None, None
         from fdcad.core.sketch.text_fields import expand, field_values, has_fields
 

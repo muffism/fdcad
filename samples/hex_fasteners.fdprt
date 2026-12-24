@@ -97,7 +97,7 @@
           "feature": "f2"
         }
       },
-      "next_entity": 16,
+      "next_entity": 17,
       "entities": [
         {
           "id": "e1",
@@ -203,6 +203,13 @@
           "p1": "e9",
           "p2": "e4",
           "construction": false
+        },
+        {
+          "id": "e16",
+          "type": "circle",
+          "center": "e2",
+          "radius": 5.7735026919,
+          "construction": true
         }
       ],
       "relations": [
@@ -220,38 +227,45 @@
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e11",
-            "e3"
+            "e4",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e12",
-            "e3"
+            "e5",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e13",
-            "e3"
+            "e6",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e14",
-            "e3"
+            "e7",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e15",
-            "e3"
+            "e8",
+            "e16"
+          ]
+        },
+        {
+          "type": "coincident",
+          "entities": [
+            "e9",
+            "e16"
           ]
         },
         {
@@ -327,11 +341,11 @@
           "snapshot": {
             "surface": "plane",
             "point": [
-              -1.49760748129e-16,
-              -2.15744076793e-16,
+              6.11020530861e-17,
+              8.52590238099e-16,
               4
             ],
-            "area": 86.6025403784,
+            "area": 86.6025403785,
             "normal": [
               0,
               0,
@@ -443,7 +457,7 @@
           "feature": "f9"
         }
       },
-      "next_entity": 16,
+      "next_entity": 17,
       "entities": [
         {
           "id": "e1",
@@ -549,6 +563,13 @@
           "p1": "e9",
           "p2": "e4",
           "construction": false
+        },
+        {
+          "id": "e16",
+          "type": "circle",
+          "center": "e2",
+          "radius": 5.7735026919,
+          "construction": true
         }
       ],
       "relations": [
@@ -566,38 +587,45 @@
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e11",
-            "e3"
+            "e4",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e12",
-            "e3"
+            "e5",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e13",
-            "e3"
+            "e6",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e14",
-            "e3"
+            "e7",
+            "e16"
           ]
         },
         {
-          "type": "tangent",
+          "type": "coincident",
           "entities": [
-            "e15",
-            "e3"
+            "e8",
+            "e16"
+          ]
+        },
+        {
+          "type": "coincident",
+          "entities": [
+            "e9",
+            "e16"
           ]
         },
         {

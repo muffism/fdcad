@@ -2,10 +2,12 @@
 
 A polygon is found again from what the Polygon tool made (``ops.shapes.polygon``):
 three or more lines that one Equal relation joins into a closed loop, and a
-construction circle that every corner lies on (corners on the circle) or every
-side touches (sides touch the circle). Editing rebuilds it about the same centre
-point, keeping the circle's id, so dimensions and relations on the centre and the
-circle stay; those on the old sides and corners go. No Qt.
+construction circle that every corner lies on (corners on the circle) or that the
+sides touch (sides touch the circle). A polygon whose sides touch has a second
+construction circle through its corners; one from before that (D3073) has Tangent on
+every side instead, and editing it makes the second circle. Editing rebuilds it about
+the same centre point, keeping the circle's id, so dimensions and relations on the
+centre and the circle stay; those on the old sides and corners go. No Qt.
 """
 
 from __future__ import annotations
@@ -30,6 +32,15 @@ class PolygonInfo:
     #: Direction from the centre to the first corner (corners on the circle) or to
     #: the middle of the first side (sides touch), in radians.
     angle: float
+    #: The construction circle through the corners when the sides touch ``circle``.
+    outer: str | None = None
+
+
+def _joined(sketch: Sketch, rtype: str, eid: str) -> set[str]:
+    """Everything a relation of type ``rtype`` ties to ``eid``."""
+    return {
+        e for r in sketch.relations if r.type == rtype and eid in r.entities for e in r.entities
+    } - {eid}
 
 
 def _loop(sketch: Sketch, lines: list[str]) -> list[str] | None:
@@ -72,25 +83,17 @@ def find_polygon(sketch: Sketch, line_id: str) -> PolygonInfo | None:
             ln = sketch.entities[lid]
             assert isinstance(ln, Line)
             corners |= {ln.p1, ln.p2}
-        for c in sketch.entities.values():
-            if not isinstance(c, Circle) or not c.construction:
-                continue
-            on = {
-                p
-                for r in sketch.relations
-                if r.type == "coincident" and c.id in r.entities
-                for p in r.entities
-                if p != c.id
-            }
-            touch = {
-                e
-                for r in sketch.relations
-                if r.type == "tangent" and c.id in r.entities
-                for e in r.entities
-                if e != c.id
-            }
-            inscribed = corners <= on
-            if not inscribed and not set(order) <= touch:
+        circles = [e for e in sketch.entities.values() if isinstance(e, Circle) and e.construction]
+        through = next((c for c in circles if corners <= _joined(sketch, "coincident", c.id)), None)
+        for c in circles:
+            touch = _joined(sketch, "tangent", c.id) & set(order)
+            paired = through is not None and c is not through and c.center == through.center
+            inscribed = c is through and not any(
+                o.center == c.center and _joined(sketch, "tangent", o.id) & set(order)
+                for o in circles
+                if o is not c
+            )
+            if not inscribed and not (touch == set(order) or (paired and touch)):
                 continue
             centre = sketch.xy(c.center)
             first = sketch.entities[order[0]]
@@ -98,7 +101,8 @@ def find_polygon(sketch: Sketch, line_id: str) -> PolygonInfo | None:
             p1, p2 = sketch.xy(first.p1), sketch.xy(first.p2)
             ref = p1 if inscribed else ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2)
             angle = math.atan2(ref[1] - centre[1], ref[0] - centre[0])
-            return PolygonInfo(tuple(order), c.id, inscribed, len(order), c.radius, angle)
+            outer = None if inscribed or through is None else through.id
+            return PolygonInfo(tuple(order), c.id, inscribed, len(order), c.radius, angle, outer)
     return None
 
 
@@ -123,9 +127,9 @@ def edit_polygon(
     polygon(scratch, centre, vertex, sides, inscribed)  # checks the values first
     # Drop the old sides, their corners and what names them.
     corners = {p for lid in info.lines for p in entity_points(sketch.entities[lid])}
-    gone = set(info.lines)
-    for lid in info.lines:
-        sketch.entities.pop(lid, None)
+    gone = {*info.lines, *([info.outer] if info.outer is not None else [])}
+    for eid in gone:
+        sketch.entities.pop(eid, None)
     users = {
         p for e in sketch.entities.values() if not isinstance(e, Point) for p in entity_points(e)
     }
@@ -140,10 +144,38 @@ def edit_polygon(
     assert isinstance(new_circle, Circle)
     sketch.entities.pop(new_circle.center, None)
     old_circle.radius = radius
+    for eid in made.construction[1:]:
+        extra = sketch.entities[eid]
+        assert isinstance(extra, Circle)
+        extra.center = centre_id
     for r in sketch.relations:
         r.entities = [info.circle if e == new_circle.id else e for e in r.entities]
     for d in sketch.dimensions:
         if d.entities == [info.circle] and d.type in ("diameter", "radius"):
             value = 2 * radius if d.type == "diameter" else radius
-            d.param = Param(f"{value:.6g}mm", value)
+            if abs(value - d.param.value) > 1e-6:  # a formula stays while the size does
+                d.param = Param(f"{value:.6g}mm", value)
     return made.curves
+
+
+def uneven_polygons(sketch: Sketch) -> list[PolygonInfo]:
+    """Polygons with wide and narrow corners in turn (D3073).
+
+    Before the second construction circle, an even number of equal sides that touch a
+    circle could go out of shape when the size changed, with nothing said about it.
+    """
+    out = []
+    for rel in sketch.relations:
+        if rel.type != "equal" or len(rel.entities) < 4 or len(rel.entities) % 2:
+            continue
+        info = find_polygon(sketch, rel.entities[0])
+        if info is None or info.inscribed or info.outer is not None:
+            continue
+        circle = sketch.entities[info.circle]
+        assert isinstance(circle, Circle)
+        centre = sketch.xy(circle.center)
+        corners = {p for lid in info.lines for p in entity_points(sketch.entities[lid])}
+        reach = [math.dist(centre, sketch.xy(p)) for p in corners]
+        if max(reach) - min(reach) > 1e-4 * max(reach):
+            out.append(info)
+    return out
