@@ -41,12 +41,12 @@ With several parts open, **Next Part** (Ctrl+Tab, Control+Tab on a Mac) brings t
 
 The command tabs hold the tools as buttons, in groups.
 
-1. Features: Sketch, Add Material, Remove Material, Modify, Reference and Curves, and Direct Editing. Tools most parts use (Hole Tool, Rib, Draft, Shell, Mirror) have their own button. Close variants of one tool share a button with a dropdown arrow: click the icon to run the tool shown, or the label and arrow to open the list.
+1. Features: Sketch, Add Material, Remove Material, Modify, Reference and Curves, and Direct Editing. Tools most parts use (Rib, Draft, Shell, Mirror) have their own button. Close variants of one tool share a button with a dropdown arrow: click the icon to run the tool shown, or the label and arrow to open the list.
 2. Sketch: Sketch, Draw, Modify, Tools and Text.
 3. Bodies: Bodies (combine, split, move, scale, delete), Deform and Import.
-4. 3D Print: Print Features (Split for Printing, Mounting Boss, Snap Hook with Snap Hook Groove, Lip and Groove, Vent), Print and Check.
+4. 3D Print: Print Features (Split for Printing, Mounting Boss, Snap Hook with Snap Hook Groove, Lip and Groove, Vent), Print, Print Analysis and Check.
 5. Sheet Metal: the sheet metal tools. See [Sheet metal](sheet-metal.md).
-6. Evaluate: Measure, Section View, Rebuild and the curvature graph. See [Evaluate](evaluate.md).
+6. Evaluate: Measure (with Mass Properties and Section View), Rebuild and Curves (the curvature graph). See [Evaluate](evaluate.md).
 7. Graph: the node editor. See [Node editor](node-editor.md).
 
 **Steps**
@@ -72,12 +72,12 @@ With no part open, the feature tree is replaced by a boxed line: "No part is ope
 
 ### Feature tree
 
-The feature tree lists everything in the part in build order: the origin, the Front, Top and Right planes, then each sketch and feature. New features get names like "Extrude 1", "Cut 1" or "Fillet 1". A sketch moves under the first feature that uses it. A Solid Bodies folder appears at the top when the part has more than one body.
+The feature tree lists everything in the part in build order: the Front, Top and Right planes, the origin, then each sketch and feature. New features get names like "Extrude 1", "Cut 1" or "Fillet 1". A sketch moves under the first feature that uses it. The rows above the planes hold the solid bodies, the appearances, the material and the equations of the part.
 
 **Steps**
 
 1. Click a feature to select it. Its dimensions show on the model. Double click a dimension to change it.
-2. Right click a feature for Edit Feature, Edit Sketch, Rename, Suppress, Unsuppress, Delete, Roll Back to Here, Move Up, Move Down and Parents and Children. Move Up and Move Down move the feature one place, as dragging it would, without a drag. Parents and Children lists what the feature uses and what uses it; double click a row to walk to that feature and see its own parents and children.
+2. Right click a feature for Edit Feature, Edit Sketch, Rename, Suppress (Unsuppress on a suppressed feature), Delete, Roll Back to Here, Move Up, Move Down and Parents and Children. Move Up and Move Down move the feature one place, as dragging it would, without a drag. Parents and Children lists what the feature uses and what uses it; double click a row to walk to that feature and see its own parents and children.
 3. Right click the part row and tick **Parent and Child Arrows** to draw arrows in the tree from the feature under the mouse (or the picked one) to its parents (blue) and children (orange). An item inside a closed folder or feature points at that row. The arrows are off when FDCAD starts.
 4. Drag a feature up or down to reorder it. FDCAD blocks a move that would put a feature above something it uses.
 
@@ -201,7 +201,7 @@ Every change to the part can be undone, including sketch edits, renames and fix 
 2. **Redo** (Ctrl+Y; on a Mac Command+Shift+Z or Command+Y) makes it again.
 3. **Repeat Last Command** (Enter or Z) runs the last command again while the 3D view has focus. In an open sketch it only repeats a sketch tool.
 4. **Delete** (Delete) deletes the selected feature while the feature tree has focus. If its sketch is used by nothing else, FDCAD asks whether to delete the sketch too.
-5. **Escape** cancels a command while the 3D view or the sketch has focus; with the keyboard in the property panel, click Cancel instead.
+5. **Escape** cancels a command while the 3D view, the sketch or the property panel has focus.
 
 **Working without dragging.** Click a handle arrow in the 3D view without dragging it: the arrow then follows the cursor until you click again. While it follows, the arrow keys nudge the value by the ruler step (Shift: a tenth of it), Enter keeps the value and Escape puts it back. In a sketch with no tool active, the arrow keys move the picked points and curves by 1 mm (Shift: 0.1 mm), keeping their relations, one undo step each; with a point picked, Tab picks the next sketch point. To step through the items under the cursor, Alt click or use Select Other.
 
@@ -240,19 +240,21 @@ A rebuild expected to take more than a few seconds runs in a separate helper pro
 1. **Rebuild** (Ctrl+B) rebuilds the features that changed.
 2. **Force Rebuild** (Ctrl+Q) rebuilds every feature from scratch, ignoring saved results.
 
-**Simplify threads while editing** (Preferences, General): modelled threads show as cosmetic threads while you edit, which rebuilds much faster on parts with many threads. Force Rebuild models them; exports say so in their note when a part still has simplified threads.
 3. **Rebuild Statistics** (Tools menu, or the Evaluate tab) lists how long each feature took, whether it was rebuilt or reused from the cache, and the memory in use. Use it to find slow features.
+
+**Simplify threads while editing** (Preferences, General): modelled threads show as cosmetic threads while you edit, which rebuilds much faster on parts with many threads. Force Rebuild models them; exports say so in their note when a part still has simplified threads.
 
 ## Preferences
 
 **Preferences** (Ctrl+,) opens the preferences dialog. Its tabs are:
 
 1. General: default units for new parts, colour theme, navigation (Mouse or Trackpad), Reduce motion (no view or interface animations) and the autosave interval.
-2. Sketch: snapping and sketch display options. See [Sketching](sketching.md).
-3. Shortcuts: change any key. Search for a command, click the shortcut field and press the new key. If the key is in use, FDCAD says which command loses it. Reset to Defaults puts back the original keys, or with All Input Settings also the search words, mouse gestures and shortcut bar. Theme, units, autosave and the other pages keep their settings.
-4. Gestures: choose the command for each right drag direction, with 4 or 8 directions.
-5. Shortcut Bar: choose the commands in the shortcut bar.
-6. Printing: printer profiles and material densities. See [Import, export and print](import-export-print.md).
+2. View: how edges show, and how the mouse buttons, the mouse wheel and the standard views behave.
+3. Sketch: snapping and sketch display options. See [Sketching](sketching.md).
+4. Shortcuts: change any key. Search for a command, click the shortcut field and press the new key. If the key is in use, FDCAD says which command loses it. Reset to Defaults puts back the original keys, or with All Input Settings also the search words, mouse gestures and shortcut bar. Theme, units, autosave and the other pages keep their settings.
+5. Gestures: choose the command for each right drag direction, with 4 or 8 directions.
+6. Shortcut Bar: choose the commands in the shortcut bar.
+7. Printing: printer profiles and material densities. See [Import, export and print](import-export-print.md).
 
 ### Themes
 
@@ -265,11 +267,11 @@ In the Professional themes, panels are grey and icons are small 3D drawings that
 The Help menu works without an internet connection.
 
 1. **Welcome** shows the short tour from the first start again. It covers starting a sketch, the command tabs, the left panel, Preferences and themes, and this guide. The tour shows by itself only once. Choose **Close Welcome** to dismiss it, **Open User Guide** to read this guide or **Start Lessons** to practise.
-1. **Lessons** opens a small window with a short lesson, such as Your First Part or Cuts, Holes and Patterns. Do each step in your own way: a step is ticked when the part shows it, for example when the sketch is fully defined or the part has a fillet. **Resume Later** closes the window and keeps your ticks; choose Lessons again to go on. **Start Over** clears the ticks of the lesson shown.
-2. **Open User Guide** opens this guide inside FDCAD. Use Back, Forward and Contents at the top to move between pages. FDCAD does not open web pages from the guide. **Help for This Tool** opens it at the section for the panel that is open, the sketch tool in use or the last command you ran. Press F1 (Cmd+? on a Mac). On a Mac keyboard, F1 needs the fn key unless function keys are set as standard keys in System Settings.
-3. **Keyboard Shortcuts** lists every command with its group and its keys, including the keys you changed. Type in the box at the top to filter by command name or key. Change Shortcuts opens Preferences. On Windows the default keys never pair Ctrl with Alt (that pair is AltGr on many keyboards and types letters), never use the Windows key, and never use Alt with a letter that opens a menu, so keep to the same rules when you choose your own.
-4. **What's New** lists the newest changes to FDCAD, at any time.
-5. **About FDCAD** shows the version and the license. FDCAD is free software under the GNU General Public License, version 3 or later. The Licenses tab shows the FDCAD license, the third party notices and the license texts of the parts FDCAD uses.
+2. **Lessons** opens a small window with a short lesson, such as Your First Part or Cuts, Holes and Patterns. Do each step in your own way: a step is ticked when the part shows it, for example when the sketch is fully defined or the part has a fillet. **Resume Later** closes the window and keeps your ticks; choose Lessons again to go on. **Start Over** clears the ticks of the lesson shown.
+3. **Open User Guide** opens this guide inside FDCAD. Use Back, Forward and Contents at the top to move between pages. FDCAD does not open web pages from the guide. **Help for This Tool** opens it at the section for the panel that is open, the sketch tool in use or the last command you ran. Press F1 (Cmd+? on a Mac). On a Mac keyboard, F1 needs the fn key unless function keys are set as standard keys in System Settings.
+4. **Keyboard Shortcuts** lists every command with its group and its keys, including the keys you changed. Type in the box at the top to filter by command name or key. Change Shortcuts opens Preferences. On Windows the default keys never pair Ctrl with Alt (that pair is AltGr on many keyboards and types letters), never use the Windows key, and never use Alt with a letter that opens a menu, so keep to the same rules when you choose your own.
+5. **What's New** lists the newest changes to FDCAD, at any time.
+6. **About FDCAD** shows the version and the license. FDCAD is free software under the GNU General Public License, version 3 or later. The Licenses tab shows the FDCAD license, the third party notices and the license texts of the parts FDCAD uses.
 
 Click the book icon (**Help**) in a feature panel's header to open this guide at that tool's page. The first time you use a tool, its panel shows a one line hint with a **Show Me** link to the same page; **Turn off hints** stops them.
 
@@ -295,7 +297,7 @@ In Preferences, **Older copies to keep** makes each save first keep the old file
 
 When no part is open, the start page fills the window. It has **New Part** and **Open...** buttons and your recent parts as pictures (with no recent parts, a boxed line in the middle of the page says what to do), pinned parts first. Double click a part to open it. Right click a part to **Pin** or **Unpin** it, **Remove from List**, or **Show in Folder**. Each save keeps a small picture of the 3D view in the part file, so the start page can show it. You can also drop a part file anywhere on the window to open it.
 
-The box above the feature tree filters it: type part of a name to see only the rows that hold it, with the rows above them. The list beside it shows only features with errors or warnings, suppressed features, or features with comments. Clear the box and choose All to see the whole tree.
+The box above the feature tree filters it: type part of a name to see only the rows that hold it, with the rows above them. The list under it shows only features with errors or warnings, suppressed features, or features with comments. Clear the box and choose All to see the whole tree.
 
 ## Undo To and deleting
 

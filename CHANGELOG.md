@@ -25,6 +25,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - A dimension from a sketch line or point to an edge of the part stays a distance when its text is placed outside the part. It became a diameter, so the line went to half the typed distance. Symmetric angles to a part edge are gone in the same way.
 - A distance to a line or an edge of the part keeps its side. A new width could put a wall on the outside of the edge it was dimensioned from, without a word. Changed variables and Update Copies keep the side too. Parts saved before keep the geometry they had, and get a warning when a changed value put something on the other side.
 - The fit test plate, storage bin and bin base grid tutorials name the face to sketch on, say what each position is measured from, and give a bin size that really fits a cell. A bin of the full grid size does not drop in, and a larger lip makes the fit tighter, not looser.
+- Getting started matches the app: the order and the rows of the feature tree, the View page of Preferences, the 3D Print and Evaluate groups, Esc in the property panel, and the numbering of the Help and Rebuild lists.
 
 ## [1.0.0] - 2026-12-23
 
