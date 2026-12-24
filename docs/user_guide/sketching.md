@@ -126,7 +126,7 @@ Offset, Mirror and the sketch patterns start with the curves that are selected. 
 
 ## Trim and Extend
 
-**Trim** removes pieces of curves up to where they cross. Choose a mode in the panel:
+**Trim** (T) removes pieces of curves up to where they cross. Choose a mode in the panel:
 
 1. Drag trim: hold and drag across curves. Each crossed curve loses the piece between its nearest crossings.
 2. Corner: pick two curves. Both are trimmed or extended to meet.
@@ -150,7 +150,7 @@ Select the split point and press Delete to join the pieces again. When the point
 
 ## Offset
 
-**Offset** copies curves at a distance to one side. The copies follow the originals when they change.
+**Offset** (O) copies curves at a distance to one side. The copies follow the originals when they change.
 
 **Steps**
 
@@ -168,7 +168,7 @@ Distance, Add dimension, Reverse, Select chain, Both directions, Make base const
 
 ## Mirror
 
-**Mirror** copies curves to the other side of a mirror line, with Symmetric relations.
+**Mirror** (W) copies curves to the other side of a mirror line, with Symmetric relations.
 
 **Steps**
 
@@ -207,7 +207,7 @@ When a spline is cut back for a fillet or a chamfer, its new end and its directi
 
 ## Convert Entities
 
-**Convert Entities** copies part edges into the sketch as fixed curves. Click an edge of the part outline. Straight and round part edges can be converted; other part edges cannot. Select chain copies every joined edge. For construction makes construction curves. Click inside a face of the part outline (not on an edge) to copy the face's outer loop and its inner loops (holes) at once; the face lights up as you move over it. Untick **Inner loops** to copy the outer loop only. Hold Ctrl and click an edge to copy just the loop it belongs to.
+**Convert Entities** (Ctrl+Shift+C) copies part edges into the sketch as fixed curves. Click an edge of the part outline. Straight and round part edges can be converted; other part edges cannot. Select chain copies every joined edge. For construction makes construction curves. Click inside a face of the part outline (not on an edge) to copy the face's outer loop and its inner loops (holes) at once; the face lights up as you move over it. Untick **Inner loops** to copy the outer loop only. Hold Ctrl and click an edge to copy just the loop it belongs to.
 
 Convert Entities also copies curve features, such as contour curves, projected curves and helices. While the tool is active, click the curve feature in the feature tree, or click its dotted outline in the sketch. Only curve features above the sketch in the tree are offered. Each edge is projected straight onto the sketch plane. Straight and round edges become lines, arcs and circles; other edges become splines. Edges that project to a point are skipped, and the status bar says how many. Contour loops that land on top of each other are copied once. The copies are fixed and do not follow later changes to the curve.
 
@@ -247,8 +247,8 @@ The silhouette is worked out only when you choose Silhouette (or Close Sketch to
 
 ## Sketch patterns
 
-1. **Linear Sketch Pattern** repeats curves in a row or grid. Options: instances, spacing and angle for Direction 1 and Direction 2, Reverse, Pick Direction 1, Add spacing dimension, Fix direction and Make Pattern. Pick Direction 1 takes a sketch line or a straight edge of the part; with Fix direction on, a fixed copy of the part edge holds the direction.
-2. **Circular Sketch Pattern** repeats curves around a centre. Options: Center X, Center Y, Pick Center Point, Radius, Angle from center, Instances, Total angle, Equal spacing, Reverse, Add radius and angle dimensions and Make Pattern. Radius and Angle from center say where the picked curves sit from the centre: type them to move the centre instead of typing its X and Y.
+1. **Linear Sketch Pattern** (Alt+L) repeats curves in a row or grid. Options: instances, spacing and angle for Direction 1 and Direction 2, Reverse, Pick Direction 1, Add spacing dimension, Fix direction and Make Pattern. Pick Direction 1 takes a sketch line or a straight edge of the part; with Fix direction on, a fixed copy of the part edge holds the direction.
+2. **Circular Sketch Pattern** (Alt+P) repeats curves around a centre. Options: Center X, Center Y, Pick Center Point, Radius, Angle from center, Instances, Total angle, Equal spacing, Reverse, Add radius and angle dimensions and Make Pattern. Radius and Angle from center say where the picked curves sit from the centre: type them to move the centre instead of typing its X and Y.
 
 Pick the curves first, set the options, then press Make Pattern.
 

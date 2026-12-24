@@ -229,7 +229,7 @@ COMMANDS: tuple[CommandDef, ...] = (
     _c("view.section", "Section View", group="View"),
     _c("edit.appearance", "Appearance", group="Edit"),
     _c("edit.copy_appearance", "Copy Appearance", group="Edit"),
-    _c("edit.paste_appearance", "Paste Appearance", group="Edit"),
+    _c("edit.paste_appearance", "Paste Appearance", "Ctrl+Shift+V", group="Edit"),
     _c("ui.confirm_corner", "Move Confirmation Corner to Cursor", "A", group="Interface"),
     #: T9.12: the right click menu of the selection from the keyboard.
     _c("ui.context_menu", "Context Menu", "Shift+F10", "Menu", group="Interface"),
@@ -253,16 +253,16 @@ COMMANDS: tuple[CommandDef, ...] = (
     #: T12.5: no default key, because A moves the confirmation corner.
     _c("sketch.line_arc", "Switch Line and Arc", group="Sketch"),
     _c("sketch.edit_plane", "Edit Sketch Plane", group="Sketch"),
-    # Phase 2 sketch tools (PHASE2_SPEC P2.8, P2.9): no default keys, so none clash.
-    _c("sketch.trim", "Trim", group="Sketch"),
+    # Phase 2 sketch tools (PHASE2_SPEC P2.8, P2.9): keys from SHORTCUTS.md 4 (D13, D3045).
+    _c("sketch.trim", "Trim", "T", group="Sketch"),
     _c("sketch.extend", "Extend", group="Sketch"),
-    _c("sketch.offset", "Offset", group="Sketch"),
-    _c("sketch.mirror", "Mirror", group="Sketch"),
+    _c("sketch.offset", "Offset", "O", group="Sketch"),
+    _c("sketch.mirror", "Mirror", "W", group="Sketch"),
     _c("sketch.fillet", "Sketch Fillet", group="Sketch"),
     _c("sketch.chamfer", "Sketch Chamfer", group="Sketch"),
-    _c("sketch.convert", "Convert Entities", group="Sketch"),
-    _c("sketch.linear_pattern", "Linear Sketch Pattern", group="Sketch"),
-    _c("sketch.circular_pattern", "Circular Sketch Pattern", group="Sketch"),
+    _c("sketch.convert", "Convert Entities", "Ctrl+Shift+C", group="Sketch"),
+    _c("sketch.linear_pattern", "Linear Sketch Pattern", "Alt+L", group="Sketch"),
+    _c("sketch.circular_pattern", "Circular Sketch Pattern", "Alt+P", group="Sketch"),
     _c("sketch.slot", "Slot", group="Sketch"),
     _c("sketch.polygon", "Polygon", group="Sketch"),
     _c("sketch.spline", "Spline", group="Sketch"),
@@ -323,8 +323,8 @@ COMMANDS: tuple[CommandDef, ...] = (
     _c("feature.chamfer", "Chamfer", "Ctrl+Shift+F", group="Features"),
     _c("feature.shell", "Shell", group="Features"),
     _c("feature.draft", "Draft", "Shift+D", group="Features"),
-    # Phase 3 (PHASE3_SPEC P3.1 to P3.4, P3.8): no default keys, users can bind them.
-    _c("feature.move_face", "Move Face", group="Features"),
+    # Phase 3 (PHASE3_SPEC P3.1 to P3.4, P3.8): only Move Face is in SHORTCUTS.md (D3045).
+    _c("feature.move_face", "Move Face", "Shift+M", group="Features"),
     _c("feature.face_relation", "Face Relation", group="Features"),  # TR266 (D2418)
     _c("feature.offset_face", "Offset Face", group="Features"),
     _c("feature.delete_face", "Delete Face", group="Features"),

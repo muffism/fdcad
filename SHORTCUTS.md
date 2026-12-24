@@ -7,10 +7,9 @@ Default input mapping for FDCAD, taken from the owner's existing CAD setup. Ever
 1. Ctrl becomes Cmd. Alt becomes Option. Shift stays Shift.
 2. These keep the Control key on Mac, because the Cmd version is a macOS system shortcut:
    1. Force rebuild: Control+Q (Cmd+Q quits the app).
-   2. Force rebuild all configurations: Control+Shift+Q.
-   3. Hide all reference geometry: Control+H (Cmd+H hides the app).
-   4. View selector: Control+Space (Cmd+Space opens Spotlight). Note: Control+Space also switches keyboard input source if more than one is enabled in macOS. If so, remap it in the shortcut editor.
-   5. Show all hidden bodies: Control+Shift+Tab (Cmd+Shift+Tab is the app switcher).
+   2. Hide all reference geometry: Control+H (Cmd+H hides the app).
+   3. View selector: Control+Space (Cmd+Space opens Spotlight). Note: Control+Space also switches keyboard input source if more than one is enabled in macOS. If so, remap it in the shortcut editor.
+   4. Show all hidden bodies: Control+Shift+Tab (Cmd+Shift+Tab is the app switcher).
 3. Standard Mac app shortcuts stay as macOS defines them: Cmd+Q quits FDCAD, Cmd+H hides it, Cmd+M minimizes it, Cmd+comma opens Preferences.
 4. Full screen: F11, and also Control+Cmd+F on Mac (F11 shows the desktop on most Mac keyboards).
 5. Function keys on Mac need the fn key unless "Use F1, F2, etc. keys as standard function keys" is enabled in macOS keyboard settings. Mention this in the user guide.
@@ -25,17 +24,16 @@ The list below shows the Windows key. Apply the rules above for Mac.
 2. Open: Ctrl+O
 3. Close: Ctrl+W
 4. Save: Ctrl+S
-5. Undo: Ctrl+Z
-6. Redo: Ctrl+Y (also Cmd+Y on Mac; see DECISIONS D19)
-7. Repeat last command: Enter, or Z
-8. Cut, copy, paste: Ctrl+X, Ctrl+C, Ctrl+V
-9. Delete: Delete
-10. Rebuild: Ctrl+B
-11. Rebuild all configurations: Ctrl+Shift+B
+5. Save as: Ctrl+Shift+S (DECISIONS D215)
+6. Undo: Ctrl+Z
+7. Redo: Ctrl+Y (Mac: Cmd+Shift+Z or Cmd+Y; see DECISIONS D767)
+8. Repeat last command: Enter, or Z
+9. Copy, paste: Ctrl+C, Ctrl+V
+10. Delete: Delete
+11. Rebuild: Ctrl+B
 12. Force rebuild: Ctrl+Q
-13. Force rebuild all configurations: Ctrl+Shift+Q
-14. Paste appearance: Ctrl+Shift+V
-15. Find in feature tree: Ctrl+F
+13. Paste appearance: Ctrl+Shift+V
+14. Find in feature tree: Ctrl+F
 
 ## 3. View
 
@@ -44,7 +42,7 @@ The list below shows the Windows key. Apply the rules above for Mac.
 3. View selector: Ctrl+Space
 4. Zoom to fit: F
 5. Zoom in: Shift+Z
-6. Previous view: Ctrl+Shift+Z
+6. Previous view: Ctrl+Shift+Z (Mac: Control+Shift+Z)
 7. Redraw: Ctrl+R
 8. Wireframe: Shift+W
 9. Hidden lines removed: Shift+Q
@@ -56,10 +54,12 @@ The list below shows the Windows key. Apply the rules above for Mac.
 14. Show all hidden bodies: Ctrl+Shift+Tab
 15. Hide all reference geometry: Ctrl+H
 16. Snap options toolbar: F3
-17. Toggle feature tree display column (visibility and colour per feature): F8
-18. Toggle left panel: F9
-19. Toggle toolbars and command tabs: F10
-20. Full screen: F11
+17. Toggle left panel: F9
+18. Toggle toolbars and command tabs: F10
+19. Full screen: F11
+20. Selection filter bar: F5
+21. Turn selection filters on or off: F6
+22. Filter edges, faces, vertices: E, X, V
 
 ### Viewport navigation (viewport focused)
 
@@ -92,20 +92,19 @@ The list below shows the Windows key. Apply the rules above for Mac.
 3. Swept boss: Shift+S (DECISIONS D14)
 4. Extruded cut: Shift+C
 5. Revolved cut: Ctrl+Shift+R
-6. Swept cut: Ctrl+Shift+S
-7. Lofted cut: Shift+L
-8. Fillet: Shift+F
-9. Chamfer: Ctrl+Shift+F
-10. Draft: Shift+D
-11. Move face: Shift+M (DECISIONS D28)
+6. Lofted cut: Shift+L
+7. Fillet: Shift+F
+8. Chamfer: Ctrl+Shift+F
+9. Draft: Shift+D
+10. Move face: Shift+M (DECISIONS D28)
 
-No default shortcut for lofted boss, shell or patterns; the owner can add them in the shortcut editor.
+No default shortcut for swept cut (Ctrl+Shift+S is Save as, DECISIONS D215), lofted boss, shell or patterns; the owner can add them in the shortcut editor.
 
 ## 6. Tools and interface
 
 1. Shortcut bar: Q
 2. Measure: M
-3. Accept suggested edge (chain and loop selection): Y
+3. Search tools: Ctrl+K
 4. Move the confirmation corner (OK and Cancel) to the cursor: A
 5. Flat tree view: Ctrl+T
 6. Scroll feature tree to top: Home
@@ -116,6 +115,8 @@ No default shortcut for lofted boss, shell or patterns; the owner can add them i
 11. Next open part: Ctrl+Tab (Mac: Control+Tab), while the 3D view or the tree has focus (TR22, D683)
 12. Previous open part: no default key; set one in the shortcut editor (D683)
 13. Help for This Tool: F1 (Mac: Cmd+?), opens the user guide at the open panel's, the sketch tool's or the last command's page (D1002, D2896)
+14. Right click menu of the selection: Shift+F10, or the Menu key
+15. Preferences: Ctrl+comma
 
 ### Node editor (Phase 7)
 
@@ -158,6 +159,14 @@ These existed in the owner's setup but have no FDCAD equivalent:
 9. Ctrl+F1: task pane
 10. Ctrl+F2: welcome screen
 11. Shift+F3: toggle notes upper case
+
+These keys are free too. FDCAD does not have the commands they had in the owner's setup (DECISIONS D3045):
+
+1. Ctrl+X: cut
+2. Ctrl+Shift+B: rebuild all configurations
+3. Ctrl+Shift+Q: force rebuild all configurations
+4. F8: feature tree display column. The colours and the display mode of a body are in its right click menu (DECISIONS D1606).
+5. Y: accept suggested edge
 
 ## 9. Conflicts to avoid when adding shortcuts
 

@@ -8,7 +8,7 @@ Where to find it: Features tab, Reference and Curves group, one dropdown button 
 
 All four tools share one panel layout.
 
-1. The panel has up to three reference boxes. Click a box, then click a face, edge, vertex, plane or point in the view. You can also choose an earlier plane, axis or point from the list.
+1. The panel has up to three reference boxes. Click a box, then click a face, edge, vertex, plane or point in the view. You can also choose an earlier plane, axis or point from the list. While the part has no body, the view shows its main planes and you can click them.
 2. FDCAD guesses the **Method** from what you pick. You can change it in the Method list.
 3. The message line says what is still missing, for example "Pick a plane or flat face for reference 1."
 4. The preview shows in the preview colour. When everything is set, the message says "Fully defined. Click OK to add it." OK only works then.

@@ -197,7 +197,7 @@ To keep a feature for use in other parts, right click a sketch, or a feature mad
 
 Every change to the part can be undone, including sketch edits, renames and fix buttons.
 
-1. **Undo** (Ctrl+Z) takes back the last change.
+1. **Undo** (Ctrl+Z) takes back the last change. While a feature panel is open, it takes back the last value, choice or pick in the panel. The part stays as it is until OK.
 2. **Redo** (Ctrl+Y; on a Mac Command+Shift+Z or Command+Y) makes it again.
 3. **Repeat Last Command** (Enter or Z) runs the last command again while the 3D view has focus.
 4. **Delete** (Delete) deletes the selected feature while the feature tree has focus. If its sketch is used by nothing else, FDCAD asks whether to delete the sketch too.

@@ -210,7 +210,7 @@ The View menu has a Hide or Show submenu with tick boxes:
 
 The most specific colour wins: a face colour over a feature colour, a feature colour over a body colour, a body colour over the part colour. Colours do not change the geometry, so no rebuild runs. Each change can be undone.
 
-**Copy Appearance** takes the shown colour of the first selected item. **Paste Appearance** puts it on the first selected item, or on the whole part when nothing is selected. Both are in the Edit menu and have no default keys.
+**Copy Appearance** takes the shown colour of the first selected item. **Paste Appearance** (Ctrl+Shift+V) puts it on the first selected item, or on the whole part when nothing is selected. Both are in the Edit menu. Copy Appearance has no default key.
 
 ## Selecting items
 

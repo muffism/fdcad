@@ -166,7 +166,7 @@ To change several drafts at once, right click a draft in the tree and choose **C
 
 ## Move Face
 
-**Move Face** moves, offsets or turns faces. The faces around them stretch to stay joined, so the body stays closed. It has no default key.
+**Move Face** (Shift+M) moves, offsets or turns faces. The faces around them stretch to stay joined, so the body stays closed.
 
 **Steps**
 
