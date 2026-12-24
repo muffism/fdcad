@@ -68,6 +68,7 @@ from fdcad.ui.sketch_tools.edit import (
     centres_for_distance,
     dimension_kind,
     distance_ends,
+    kinds_of,
     label_anchor,
     label_position,
     locked_type,
@@ -75,7 +76,6 @@ from fdcad.ui.sketch_tools.edit import (
     preview_dimension,
     shift_sides,
     smart_dimension,
-    kinds_of,
     sticky_diameter,
 )
 from fdcad.ui.sketch_tools.geometry import (
