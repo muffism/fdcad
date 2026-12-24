@@ -69,9 +69,12 @@ def test_positions_by_clicking_then_accept_and_undo(qtbot: QtBot, panel: Propert
     report = session.report
     assert report is not None and report.body is not None
     top = report.body.face(f"{ext}/cap/end")
-    assert not form.take_point(report.body, [top], (10.0, 10.0, 10.0))  # Type tab open
+    assert form.take_point(report.body, [top], (10.0, 10.0, 10.0))  # Type tab open (D2994)
+    assert form.tabs.currentIndex() == 1
+    form.tabs.setCurrentIndex(0)
+    assert not form.take_point(report.body, [top], (20.0, 10.0, 10.0))  # only the first one
+    assert form.tabs.currentIndex() == 0
     form.tabs.setCurrentIndex(1)
-    assert form.take_point(report.body, [top], (10.0, 10.0, 10.0))
     assert form.take_point(report.body, [top], (40.0, 25.0, 10.0))
     assert form.take_point(report.body, [top], (40.2, 25.0, 10.0))  # a double click: one hole
     assert form.table.rowCount() == 2 and form.count.text().startswith("2")
@@ -90,6 +93,19 @@ def test_positions_by_clicking_then_accept_and_undo(qtbot: QtBot, panel: Propert
     with qtbot.waitSignal(session.rebuilt, timeout=20000):
         session.undo.undo()
     assert len(doc.features) == count
+
+
+def test_a_face_that_up_to_face_waits_for_places_no_hole(
+    qtbot: QtBot, panel: PropertyPanel
+) -> None:
+    session, ext, form = _open(qtbot, panel)
+    report = session.report
+    assert report is not None and report.body is not None
+    box = form.choice_boxes["end_condition"]
+    box.setCurrentIndex(box.findData("up_to_face"))
+    top = report.body.face(f"{ext}/cap/end")
+    assert not form.take_point(report.body, [top], (10.0, 10.0, 10.0))
+    assert form.tabs.currentIndex() == 0 and not form.own_points
 
 
 def test_existing_sketch_point_kinds(qtbot: QtBot, panel: PropertyPanel) -> None:

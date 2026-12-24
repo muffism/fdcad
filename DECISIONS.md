@@ -4611,6 +4611,10 @@ D3061: No drawing stands for two names, and commands of one menu differ at 20 px
 Status: Default
 Reason: Shaded was the tree's body and Mirror Part was the Mirror feature. Others differed by a mark too small or too pale to see in a menu.
 
+D2994: The first click on a face places a hole from the Type tab too (2026-12-24, refines D312). The Hole Tool opens on Type, and most users click the part right away. The face was selected and nothing else happened; only a line in the panel said to go to the Positions tab. Now that click places the first hole and opens Positions. It does so only while no hole has a place, no existing sketch is chosen and Up to Face does not wait for its face. Later clicks on the Type tab place nothing, so looking at the part while choosing a size adds no holes.
+Status: Default
+Reason: A click on the part with the Hole Tool open means "a hole here".
+
 D3000: Threads fit the hole or shaft, or say that they do not (2026-12-23). (1) `thread_fit.fitting_size` picks the size for a round edge: a shaft its major diameter, a hole its tap drill, the nearest one within 0.15 mm. A hole that is no tap drill gets the size it is as wide as. D589 said the same, but the code tried the major diameter first, so a 12 mm hole got M12. The part's own sizes, metric or inch, come first (D589: always metric), so an inch part does not get M8 for 5/16. (2) `fit_note` gives a warning when less than a quarter of the thread's height is left to cut or add: for a Thread by its method and form, for a Cosmetic Thread as if it were cut. A sketch profile is not checked. The geometry does not change; a saved part with such a thread shows the warning. (3) A feature can warn in the panel before OK: `FeatureType.preview_warning` runs with the preview, and the box under OK and Cancel shows it in the warning colour. The title stays as it is and OK works.
 Status: Default
 Reason: A part that looks threaded but holds no screw is wrong without a word. The panel is where the user can still change it.
