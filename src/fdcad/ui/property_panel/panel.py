@@ -996,8 +996,14 @@ class PropertyPanel(QWidget):
             geometry = replace(geometry, error=None)
         error = getattr(geometry, "error", None)
         empty = getattr(geometry, "shape", None) is None and getattr(geometry, "has_preview", True)
-        self.set_incomplete(not waits and (bool(error) or empty))
-        if self.form is not None:
+        # What the rebuild said about an OK stands until a value changes, also when the
+        # preview cannot see the failure or the tool has no preview (D2876).
+        stands = self._not_applied and not error
+        self.set_incomplete(not waits and (bool(error) or empty or stands))
+        if stands:
+            if self.form is not None:
+                self.form.mark_lost_picks(geometry)
+        elif self.form is not None:
             self.form.preview_checked(geometry)
         else:
             self._show_failure(error, list(getattr(geometry, "fixes", None) or []))

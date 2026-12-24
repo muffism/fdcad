@@ -150,6 +150,7 @@ def seed_sketches(doc: Document, feature: Feature, selected: list[str]) -> None:
     else those no feature uses yet (D2963). A sweep takes the closed one as its profile and
     the open one as its path, a loft every closed one. Nothing is guessed when it is not
     clear which one is meant."""
+    from fdcad.ui.body_tools.forms import form_for
     from fdcad.ui.property_panel.forms.base import FORMS
 
     wanted = [f.id for f in doc.features if f.type == "sketch" and f.id in selected]
@@ -171,11 +172,10 @@ def seed_sketches(doc: Document, feature: Feature, selected: list[str]) -> None:
         return
     ids = wanted or free
     layout = getattr(FORMS.get(feature.type), "layout", ())
-    needs = any(
-        f.name == "sketch" and f.kind == "sketch" and not f.optional
-        for g in layout
-        for f in g.fields
-    )
+    body_tool = form_for(feature.type)
+    fields = [f for g in layout for f in g.fields]
+    fields += body_tool.fields() if body_tool is not None else []
+    needs = any(f.name == "sketch" and f.kind == "sketch" and not f.optional for f in fields)
     if needs and ids:
         feature.refs["sketch"] = {"feature": ids[-1]}
 

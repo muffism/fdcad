@@ -22,7 +22,7 @@ A 100 mm long grip that changes from a 24 by 16 mm rectangle at one end to a 20 
 9. Click the end face of the core at 100 mm and click **Sketch**.
 10. Draw a circle centred on the core's centre. Dimension it to a diameter of 20. The circle can be larger than the face it sits on.
 11. Exit the sketch and rename it to `Grip End`.
-12. Click **Lofted Boss**. Choose Grip Base in the sketch list and click Add Profile, then do the same for Grip End. Use Move Up and Move Down if the order is wrong.
+12. Click **Lofted Boss**. Grip Base and Grip End are the two sketches no feature uses yet, so both are in the list of profiles already. If one is missing, choose it in the sketch list and click Add Profile. Use Move Up and Move Down if the order is wrong.
 13. Check the preview, then click OK. Rename the feature to `Grip`.
 
 ## Check your result

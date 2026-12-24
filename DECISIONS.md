@@ -4610,3 +4610,7 @@ Reason: A key pressed out of habit must not leave the sketch.
 D3091: Undo in a node's settings field belongs to the part once the text is entered (2026-12-23). A line edit keeps its own undo history, also after Enter. Ctrl+Z then put the old text back while the node kept the new value, so the two disagreed until the field lost the focus. `ValueField` remembers the text the node holds; while the field shows that text, undo and redo pass to the window. Text that is typed but not entered still undoes in the field. When the settings are filled again for the same node, the field in use keeps the focus.
 Status: Default
 Reason: The field must show what the part has.
+
+D3092: The body and print tools that need a sketch start with one (2026-12-23, adds to D2963). The sketch selected in the tree comes first, else the last one that no feature uses. Fill Pattern and O-Ring Groove can work from a face instead, so they still start without a sketch.
+Status: Default
+Reason: D2963 gave this to Extrude, Sweep and Loft only, so a tutorial reader who had just drawn the sketch saw (none) in the list.

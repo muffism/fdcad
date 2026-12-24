@@ -176,7 +176,7 @@ def start(window: MainWindow, cid: str, face: Any = None, body_index: int | None
     elif body is None:
         window.status.setText(text.NEEDS_BODY.format(tool=label))
         return False
-    from fdcad.ui.main_window.new_feature import leave_sketch
+    from fdcad.ui.main_window.new_feature import leave_sketch, seed_sketches
 
     if not leave_sketch(window):  # an open sketch closes, as for Fillet or Shell (D2971)
         return False
@@ -200,6 +200,8 @@ def start(window: MainWindow, cid: str, face: Any = None, body_index: int | None
     if seeds:
         refs["features"] = seeds
     feature = new_feature(session.document, ftype, preset, refs)
+    if window.tree is not None:
+        seed_sketches(session.document, feature, window.tree.selected_features())  # D3092
     if session.document.units is UnitSystem.IN:
         inch_defaults(feature, preset)
     if ftype == "move_face":  # the fit preset's tolerance (D413), written once a fit is chosen

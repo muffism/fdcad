@@ -24,4 +24,6 @@ Start with [../getting-started.md](../getting-started.md) if you have not used F
 18. [bin-base-grid.md](bin-base-grid.md): the grid plate the storage bins sit on.
 19. [hex-fasteners.md](hex-fasteners.md): an M6 bolt, nut and washer sized from the screw tables.
 
+The feature tree puts a sketch inside the feature that uses it. Click the arrow in front of the feature to see it.
+
 Every tutorial ends with a "Try this" section. Make the change, watch the part rebuild, and use Undo (Ctrl+Z) to go back.

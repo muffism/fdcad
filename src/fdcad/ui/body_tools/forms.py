@@ -44,6 +44,7 @@ class Field:
     when: Callable[[Values], bool] | None = None
     disabled: tuple[str, ...] = ()  # choices shown greyed (not built yet)
     #: A typed value that may be left empty: the feature then works it out or skips it.
+    #: A sketch that another pick can stand in for, so none is chosen at the start (D3092).
     optional: bool = False
 
     @property
@@ -651,7 +652,7 @@ FILL_PATTERN = Form(
             text.GROUP_FILL,
             (
                 Field("face", "picks", accept=("face",)),
-                Field("sketch", "sketch"),  # a closed sketch region in place of the face
+                Field("sketch", "sketch", optional=True),  # a closed region in place of the face
                 Field(
                     "layout",
                     "choice",
@@ -1773,7 +1774,7 @@ ORING_GROOVE = Form(  # TR250 (D886)
             text.GROUP_ORING_GROOVE,
             (
                 Field("face", "picks", accept=("face",)),
-                Field("sketch", "sketch"),
+                Field("sketch", "sketch", optional=True),
                 _length("cross_section"),
                 Field("use", "choice", choices=("static", "moving", "face"), default="static"),
                 _length("position", when=_radial),
