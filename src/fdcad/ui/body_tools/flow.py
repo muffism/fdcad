@@ -214,7 +214,7 @@ def start(window: MainWindow, cid: str, face: Any = None, body_index: int | None
         _deform_defaults(feature, body, session.document)
     panel.begin(session, feature, is_new=True, preset=True)  # TR326
     window._left_tab(1)
-    _connect_form(window, tab)
+    connect_form(window, tab)
     if ftype in _PLACED and shapes and body_index is None:
         # A face or edge selected first is the axis, direction or mirror plane (D2963).
         form = getattr(panel, "body_form", None)
@@ -405,11 +405,11 @@ def edit(window: MainWindow, fid: str) -> bool:
         return False
     panel.begin(tab.session, feature, is_new=False)
     window._left_tab(1)
-    _connect_form(window, tab)
+    connect_form(window, tab)
     return True
 
 
-def _connect_form(window: MainWindow, tab: DocumentTab) -> None:
+def connect_form(window: MainWindow, tab: DocumentTab) -> None:
     """Show helper bars and highlights for the open form."""
     panel = window.panel
     form = getattr(panel, "body_form", None)

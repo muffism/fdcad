@@ -452,6 +452,13 @@ FEATURE_UNDONE = (
 OK_NOT_APPLIED = (
     "{name} was not applied because it failed. Change a value and press OK again, or press Cancel."
 )
+#: Undo inside an open feature panel (D3040).
+PANEL_CHANGE = "Change in {name}"
+PANEL_NO_UNDO = (
+    "Nothing left to undo in this panel. To undo an earlier step of the part, press OK or "
+    "Escape first."
+)
+PANEL_NO_REDO = "Nothing to redo in this panel."
 CHOOSE_SKETCH = "Choose a sketch."
 CHOOSE_AXIS = (
     "Pick the axis of revolution: a line or centerline in the sketch, "

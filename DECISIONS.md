@@ -4602,3 +4602,7 @@ Reason: The budget should catch slow code, not a busy test machine.
 D2993: Work after 1.0.0 is version 1.0.1.dev0 with its own changelog section (2026-12-23). 1.0.0 is published, so its changelog section and release notes page no longer change. `tools/release_notes.py` uses the page of 1.0 for 1.0.0 only; a later 1.0.x has its own page or its changelog section. Fixes of what exists go in 1.0.x. New commands wait for the owner (D48).
 Status: Default
 Reason: A reader must be able to see what changed after the version they have.
+
+D3040: Undo and Redo work inside an open feature panel (2026-12-24). The part's undo stack is off while a panel is open, because a step taken back there would change the part under the panel and its OK would fail. So Ctrl+Z did nothing and said nothing. The panel now has an undo stack of its own (`ui/property_panel/panel_undo.py`), in the window's undo group. Every change of a value, a choice or a pick is one step; what is typed in one visit to a field is one step, and so is one drag. Undo fills the panel again with the values before the step. The part is not touched: OK is still one step of the part, and the panel's steps go when it closes. The keys work in the panel's number fields too, where the field used to keep them for its own text. With no step left the status bar says to press OK or Escape first. A favourite is one step as well.
+Status: Default
+Reason: A wrong pick or value should be easy to take back without Cancel, which loses all the work in the panel.

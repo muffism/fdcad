@@ -815,6 +815,9 @@ class MainWindow(QMainWindow):
         self.panel.finished.connect(self.model_dims.refresh)
         self.panel.started.connect(self._undo_for_editing)
         self.panel.finished.connect(self._undo_for_editing)
+        self.panel.refilled.connect(self._feature_refilled)
+        self.undo_group.addStack(self.panel.history.stack)
+        self.panel.history.nothing_left.connect(self.show_prompt)
         from fdcad.ui.main_window.shown_picks import ShownPicks
 
         self.shown_picks = ShownPicks(self)  # D2943
@@ -962,6 +965,9 @@ class MainWindow(QMainWindow):
         edit = bar.addMenu(strings.MENU_EDIT)
         edit.addAction(a.adopt("edit.undo", self.undo_group.createUndoAction(self, strings.UNDO)))
         edit.addAction(a.adopt("edit.redo", self.undo_group.createRedoAction(self, strings.REDO)))
+        if self.panel is not None:  # the keys work in the panel's fields too (D3040)
+            self.panel.history.undo_action = a.actions["edit.undo"]
+            self.panel.history.redo_action = a.actions["edit.redo"]
         self.undo_menu = edit.addMenu(strings.UNDO_TO)  # TR208
         self.undo_menu.setObjectName("undo_to")
         self.undo_menu.aboutToShow.connect(self.fill_undo_menu)
@@ -2810,6 +2816,19 @@ class MainWindow(QMainWindow):
         if panel.feature.type in ("extrude", "revolve"):
             panel.sketch_box.currentIndexChanged.connect(lambda _i: self._other_sketch(tab))
 
+    def _feature_refilled(self) -> None:
+        """Undo in the panel made new rows: connect them as when it opened (D3040)."""
+        from fdcad.ui.body_tools import flow as phase3
+        from fdcad.ui.sheet_metal import flow as sheet_metal
+
+        tab, panel = self.current, self.panel
+        if tab is None or panel is None or panel.feature is None:
+            return
+        self._feature_started()
+        phase3.connect_form(self, tab)
+        if panel.feature.type == "flatten":
+            sheet_metal.show_flat_size(self, tab)
+
     def _offer_axes(self, tab: DocumentTab) -> None:
         """Offer the lines of the open revolve's sketch as its axis. A sketch closed by
         Revolved Boss itself has its lines only after the rebuild, so this runs again then
@@ -2997,10 +3016,13 @@ class MainWindow(QMainWindow):
         return ""
 
     def _undo_for_editing(self) -> None:
-        """Undo and Redo are off while a feature panel is open, as in a sketch: they
-        would change the part under the panel, and its OK would then fail."""
+        """While a feature panel is open, Undo and Redo work on the panel (D3040), and in a
+        sketch the sketch does it itself. A step of the part would change it under the
+        panel, and its OK would then fail."""
         tab = self.current
-        if self.editing:
+        if self.editing == "feature" and self.panel is not None:
+            self.undo_group.setActiveStack(self.panel.history.stack)
+        elif self.editing:
             self.undo_group.setActiveStack(None)  # type: ignore[arg-type]  # Qt allows no stack
         elif tab is not None:
             self.undo_group.setActiveStack(tab.session.undo)

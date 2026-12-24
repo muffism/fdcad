@@ -188,7 +188,7 @@ class FavouritesBox(QWidget):
         if form is not None:
             form.apply(feature)  # keep the picks and values made so far
         feature.params.update(prefs.params_from_json(stored))
-        panel.begin(panel.session, feature, panel.is_new)
+        panel.put_back(feature)  # one step for Undo (D3040)
         return True
 
     def apply_current(self) -> None:

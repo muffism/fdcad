@@ -28,6 +28,7 @@ from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QFocusEvent, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractButton,
+    QApplication,
     QCheckBox,
     QComboBox,
     QHBoxLayout,
@@ -343,6 +344,9 @@ class PropertyPanel(QWidget):
     #: The last preview could not be built: the title shows red (TR314).
     incomplete = False
     started = Signal()
+    #: Undo, Redo or a favourite put other values into the open panel, which has new
+    #: rows now (D3040).
+    refilled = Signal()
     #: The edited copy (a Feature) after any change, or None while a value is wrong.
     values_changed = Signal(object)
     #: The value the user works on ("depth", "depth2", "angle" or "angle2"), for the handles.
@@ -506,6 +510,10 @@ class PropertyPanel(QWidget):
         self._held_since = 0.0
         self._held_turns = 0
         self._settled_turns = 0
+        from fdcad.ui.property_panel.panel_undo import PanelHistory
+
+        #: Undo and Redo while the panel is open (D3040).
+        self.history = PanelHistory(self)
         self.setEnabled(False)
 
     @staticmethod
@@ -559,6 +567,61 @@ class PropertyPanel(QWidget):
             self.active_param = form_class.first_param
         elif _form_type(feature.type):
             self.active_param = "distance"
+        self._fill()
+        self._show_hint(feature.type)
+        self.setEnabled(True)
+        self.started.emit()
+        self._changed()
+        self.history.start()
+        self._focus_active_field()
+        # The window queues a width fit on started. Let it place the rows first.
+        self._opening.start(0)
+
+    def put_back(self, feature: Feature) -> None:
+        """Show other values of the open feature: a step of Undo or Redo, or a favourite
+        (D3040). The panel keeps its tab, its scroll position and its active value, and
+        the 3D view keeps the preview until the next one is ready."""
+        bar, scroll = self._tab_bar(), self.groups_scroll.verticalScrollBar().value()
+        page = bar.currentIndex() if bar is not None else -1
+        focused = QApplication.focusWidget()
+        inside = focused is not None and self.isAncestorOf(focused)
+        self.feature = copy.deepcopy(feature)
+        self.setUpdatesEnabled(False)
+        try:
+            self._fill()
+            bar = self._tab_bar()
+            if bar is not None and 0 <= page < bar.count():
+                bar.setCurrentIndex(page)
+        finally:
+            self.setUpdatesEnabled(True)
+        self.refilled.emit()
+        self._changed()
+        self.active_changed.emit(self.active_param)
+
+        def placed() -> None:  # the new rows are shown one turn later
+            if inside and self.feature is not None:
+                self._focus_active_field()
+            self.groups_scroll.verticalScrollBar().setValue(scroll)
+
+        QTimer.singleShot(0, self, placed)
+
+    def _tab_bar(self) -> QTabBar | None:
+        """The row of tabs above the groups, on panels that have one."""
+        item = self.tab_bar_layout.itemAt(self.tab_bar_layout.count() - 1)
+        bar = item.widget() if item is not None else None
+        return bar if isinstance(bar, QTabBar) else None
+
+    def filled_so_far(self, start: Feature) -> Feature:
+        """A copy of ``start`` with what a feature that is not complete has already."""
+        feature = copy.deepcopy(start)
+        if self.form is not None:
+            self.form.apply(feature)
+        elif self.body_form is not None:
+            self.body_form.apply(feature)
+        return feature
+
+    def _fill(self) -> None:
+        """Make the rows for the open feature."""
         self._loading = True
         try:
             self._build()
@@ -569,15 +632,12 @@ class PropertyPanel(QWidget):
             self.align_columns()
         finally:
             self._loading = False
-        self.setEnabled(True)
-        self.started.emit()
-        self._changed()
+
+    def _focus_active_field(self) -> None:
         first = self._active_field()
         if first is not None:
             first.edit.setFocus()
             first.edit.selectAll()
-        # The window queues a width fit on started. Let it place the rows first.
-        self._opening.start(0)
 
     def _active_field(self) -> ValueField | None:
         field = self.values.get(self.active_param)
@@ -775,7 +835,6 @@ class PropertyPanel(QWidget):
         doc = self.session.document
         feature = self.feature
         self.title.setText(feature.name)
-        self._show_hint(feature.type)
         size = self.style().pixelMetric(QStyle.PixelMetric.PM_LargeIconSize)
         self.icon.setFixedSize(QSize(size, size))
         found = icon(feature_icon_name(feature))
@@ -1392,6 +1451,7 @@ class PropertyPanel(QWidget):
             self._not_applied = False
             self.failure.add_lead("")
         feature = self.current_feature()
+        self.history.changed(feature)
         if feature is None:
             self.failure.show_result("", [])  # the message says what is missing or wrong
         if feature is not None and self.form is not None:
@@ -1908,6 +1968,7 @@ class PropertyPanel(QWidget):
         if self.regions is not None:
             self.regions.set_active(False)
         self.feature = None
+        self.history.stop()
         self._clear()
         self.title.clear()
         self.icon.clear()
