@@ -1003,6 +1003,9 @@ class PropertyPanel(QWidget):
             self._show_failure(error, list(getattr(geometry, "fixes", None) or []))
         if self.body_form is not None:
             self.body_form.preview_checked(geometry)
+        warning = getattr(geometry, "warning", "")
+        if warning and not error:
+            self.failure.show_result(warning, [], warning=True)
         if error and self._not_applied:
             self.failure.add_lead(self._not_applied_lead())
 

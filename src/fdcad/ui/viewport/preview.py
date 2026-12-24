@@ -300,6 +300,8 @@ def make_preview(
     geometry = build_preview(doc, feature, results, variables, cancelled)
     if geometry.error:
         geometry.error = plain_text(geometry.error, doc)  # D2941
+    if geometry.warning:
+        geometry.warning = plain_text(geometry.warning, doc)
     data = PreviewData(geometry)
     if geometry.shape is None or cancelled():
         return data

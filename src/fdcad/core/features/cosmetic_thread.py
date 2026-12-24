@@ -41,6 +41,7 @@ from fdcad.core.features.base import (
 )
 from fdcad.core.features.modify import edge_faces, require_body, resolve_edges
 from fdcad.core.features.solids import compound, extent_along
+from fdcad.core.features.thread_fit import fit_note
 from fdcad.core.units import Kind
 
 #: Most rings drawn for one thread; longer threads draw rings further apart.
@@ -189,6 +190,15 @@ class CosmeticThread(FeatureType):
             thread_label(size, diameter, pitch),
         )
 
+    def preview_warning(self, feature: Feature, ctx: BuildContext) -> str:
+        """The hole is as wide as the thread, or the shaft too thin for it (D3000)."""
+        mark = self.mark(feature, ctx)
+        size = str(feature.params.get("size", ""))
+        note = fit_note(
+            mark.surface, mark.diameter, mark.pitch, mark.internal, size=size, cosmetic=True
+        )
+        return f"{feature.name}: {note}" if note else ""
+
     def execute(self, feature: Feature, ctx: BuildContext) -> FeatureResult:
         """The part is unchanged; the result carries the thread mark.
 
@@ -212,6 +222,9 @@ class CosmeticThread(FeatureType):
                 ),
             ]
             mark = replace(mark, length=face_length)
+        note = self.preview_warning(feature, ctx)
+        if note:  # D3000
+            issues = [*issues, Issue(FeatureState.WARNING, note, code="thread_does_not_fit")]
         return FeatureResult(body=ctx.body, issues=issues, threads=[mark])
 
 

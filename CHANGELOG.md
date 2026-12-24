@@ -6,6 +6,8 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
+- Thread and Cosmetic Thread on a hole pick the size whose tap drill the hole is: M14 for a 12 mm hole. They picked M12, which cuts nothing there. A thread that the hole is too wide for, or the shaft too thin, now says so in the panel and in the tree, with the hole or shaft it needs (D3000).
+
 ## [1.0.0] - 2026-12-23
 
 ### Added

@@ -71,6 +71,7 @@ from fdcad.core.features.base import (
     BuildContext,
     FeatureError,
     FeatureResult,
+    FeatureState,
     FeatureType,
     Issue,
     ParamSpec,
@@ -87,6 +88,7 @@ from fdcad.core.features.solids import (
     solids,
     volume_of,
 )
+from fdcad.core.features.thread_fit import fit_note
 from fdcad.core.naming.names import NamedShape, restrict
 from fdcad.core.units import Kind
 
@@ -130,7 +132,7 @@ _ARC_STEPS = 8
 #: Buttress (ASME B1.9): a 7 degree load flank and a 45 degree back, depth 0.6P.
 #: Pipe (ISO 228 and ISO 7, the 55 degree Whitworth form): depth 0.640327P; the round
 #: crests and roots are flats at the same depth.
-_FLAT_FORMS: dict[str, tuple[float, float, float]] = {
+FLAT_FORMS: dict[str, tuple[float, float, float]] = {
     "trapezoidal": (15.0, 15.0, 0.5),
     "acme": (14.5, 14.5, 0.5),
     "square": (0.0, 0.0, 0.5),
@@ -145,7 +147,7 @@ def _flat_form(
     """The section of a flat sided form (TR254, D1510), as ``thread_profile``.
 
     The crest and root flats share what the flanks leave of the pitch equally."""
-    a1, a2, share = _FLAT_FORMS[form]
+    a1, a2, share = FLAT_FORMS[form]
     t1, t2 = math.tan(math.radians(a1)), math.tan(math.radians(a2))
     depth = share * pitch
     flat = (pitch - depth * (t1 + t2)) / 2.0  # crest = root
@@ -301,7 +303,7 @@ def thread_profile(
         return _with_clearance(face_radius, major, pitch, internal, method, form, clearance)
     if form == "round":
         return _round_profile(face_radius, major, pitch, internal, method)
-    if form in _FLAT_FORMS:  # TR254 (D1510)
+    if form in FLAT_FORMS:  # TR254 (D1510)
         return _flat_form(face_radius, major, pitch, internal, method, form)
     tan_half = 1.0 if form == "printable" else _TAN30
     h = pitch / (2.0 * tan_half)
@@ -849,7 +851,28 @@ class ModeledThread(FeatureType):
             named = NamedShape(groove, restrict([], groove, f"{feature.id}/relief"))
             result = combine(feature.id, feature.name, result, named, "cut")
         issues = issues + check_result(feature.id, feature.name, ctx.body, result, None)
+        note = self.preview_warning(feature, ctx)
+        if note:  # D3000
+            issues = [*issues, Issue(FeatureState.WARNING, note, code="thread_does_not_fit")]
         return FeatureResult(body=result, issues=issues)
+
+    def preview_warning(self, feature: Feature, ctx: BuildContext) -> str:
+        """The thread cuts or adds almost nothing on this hole or shaft (D3000)."""
+        body = require_body(feature, ctx)
+        picked, _issues = resolve_edges(feature, ctx, "edge")
+        found = cylinder_at(body.shape, picked[0][1])
+        if found is None:
+            return ""
+        note = fit_note(
+            2.0 * found[3],
+            self.number(feature, "diameter"),
+            self.number(feature, "pitch"),
+            found[4],
+            str(feature.params.get("method", "cut")),
+            str(feature.params.get("form", "iso")),
+            str(feature.params.get("size", "")),
+        )
+        return f"{feature.name}: {note}" if note else ""
 
     def _relief(self, feature: Feature, ctx: BuildContext) -> TopoDS_Shape:
         """The thread run out groove (undercut) at the thread's end (TR256, D1922),
