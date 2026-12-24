@@ -4614,3 +4614,7 @@ Reason: The first plane of a new part is most often an offset of a main plane, a
 D3042: A click in a pane of Split View picks exactly as in the main view (2026-12-24, completes D699 item 1). The panes had a small copy of the pick code. It knew Ctrl only, so in a pane Alt did not take the face behind, Shift replaced the selection, a plane offered for a sketch, an axis or a sketch region could not be clicked, and picking through see through bodies did not work. Both now call `ViewportWidget.pick_in`, and both mark what is under the cursor the same way.
 Status: Default
 Reason: One pick rule in one place cannot drift apart again.
+
+D3043: The context toolbar and the right click menu never overlap (2026-12-24, refines D170 item 1 and T8.3). The menu opens just below the bar. A long menu often has no room there, so Qt moved it up, under the bar, which then hid some of its rows. Now the menu goes beside the bar when there is no room below (right first, then left, then above), and the bar goes away when there is no room for both. The bar itself stays on the screen: at the right and bottom edges it opens on the other side of the cursor. A selection that arrives while a menu is open does not open the bar. The rule is in `ui/main_window/popup_place.py`.
+Status: Default
+Reason: The menu has every command of the bar, so the bar must never cost a menu row.

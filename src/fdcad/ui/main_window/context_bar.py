@@ -14,13 +14,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import QPoint, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QCursor, QPainter, QPen
+from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, QTimer
+from PySide6.QtGui import QColor, QCursor, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QToolButton
 
 from fdcad.ui import strings
 from fdcad.ui import strings_extra as text
 from fdcad.ui.layout_items import take_widgets
+from fdcad.ui.main_window.popup_place import beside_cursor
 from fdcad.ui.strings_phase3 import HIDE_BODY
 
 if TYPE_CHECKING:
@@ -204,14 +205,21 @@ class ContextBar(QFrame):
             button.clicked.connect(slot)
             self.row.addWidget(button)
             self.buttons[key] = button
-        if not items:
-            self.hide()
+        if not items or self.window_.context_menus.is_open():
+            self.hide()  # the menu has the same commands; the bar would cover its rows
             return
         self.adjustSize()
-        self.move(QCursor.pos() + QPoint(16, 16))
+        cursor = QCursor.pos()
+        self.move(beside_cursor(cursor, self.size(), self.screen_area(cursor)))
         if self.window_.isVisible():
             self.show()
         self._timer.start()
+
+    def screen_area(self, at: QPoint | None = None) -> QRect:
+        """The usable part of the screen the bar is on, or of the one at ``at``."""
+        at = self.frameGeometry().center() if at is None else at
+        screen = QGuiApplication.screenAt(at) or self.window_.screen()
+        return screen.availableGeometry()
 
     def _busy(self) -> bool:
         """True while editing or picking a sketch plane: no bar then."""
