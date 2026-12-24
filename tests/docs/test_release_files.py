@@ -63,10 +63,14 @@ def test_a_release_version_is_the_one_in_the_notices() -> None:
     assert own["version"] == __version__
 
 
-def test_the_release_text_of_this_version_fits_on_github() -> None:
+def test_a_release_version_has_a_text_that_fits() -> None:
+    if ".dev" not in __version__:
+        assert release_notes(__version__)
+
+
+def test_the_release_text_of_the_first_version_fits_on_github() -> None:
     """The 1.0.0 section of the change log is far over what GitHub takes (D2991)."""
-    version = __version__.split(".dev")[0]
-    text = release_notes(version)
+    text = release_notes("1.0.0")
     assert 500 < len(text) <= LIMIT
     assert not text.startswith("# ")
     assert "to be set" not in text
@@ -80,6 +84,13 @@ def test_release_text_falls_back_to_the_change_log(tmp_path: Path) -> None:
     )
     assert release_notes("1.1.0", tmp_path) == "- New.\n"
     assert release_notes("1.0.0", tmp_path) == "- Old.\n"
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "RELEASE_NOTES_1.1.md").write_text("# Title\n\nThe page.\n", encoding="utf-8")
+    assert release_notes("1.1.0", tmp_path) == "The page.\n"
+    with pytest.raises(ValueError, match="No release text"):
+        release_notes("1.1.1", tmp_path)
+    (docs / "RELEASE_NOTES_1.1.md").unlink()
     with pytest.raises(ValueError, match="No release text"):
         release_notes("2.0.0", tmp_path)
     log.write_text("## [1.1.0]\n" + "x" * (LIMIT + 1), encoding="utf-8")
@@ -174,7 +185,7 @@ def test_spec_uses_the_icons_and_a_numeric_mac_version() -> None:
     assert '"CFBundleShortVersionString": BUNDLE_VERSION' in spec
     assert "fdcad/ui/app_icon.svg" in spec
     match = re.match(r"\d+(\.\d+){0,2}", __version__)
-    assert match is not None and match.group(0) == "1.0.0"
+    assert match is not None and match.group(0) == __version__.split(".dev")[0]
 
 
 def test_windows_installer_has_the_release_items() -> None:

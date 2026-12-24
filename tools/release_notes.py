@@ -2,8 +2,9 @@
 
     uv run python tools/release_notes.py 1.0.0
 
-The text is ``docs/RELEASE_NOTES_X.Y.md`` when that file exists, otherwise the section
-of that version in ``CHANGELOG.md``. GitHub refuses a release text of more than 125,000
+The text is the page of that version, ``docs/RELEASE_NOTES_X.Y.Z.md`` or, for X.Y.0,
+``docs/RELEASE_NOTES_X.Y.md``. Without one it is the section of that version in
+``CHANGELOG.md``. GitHub refuses a release text of more than 125,000
 characters, so a longer one fails here, before anything is published. Uses only the
 standard library, so the publish job needs no project install.
 """
@@ -21,7 +22,8 @@ LIMIT = 125_000
 
 def release_notes(version: str, root: Path = ROOT) -> str:
     """The release text for ``version``; ValueError when there is none or it is too long."""
-    short = ".".join(version.split(".")[:2])
+    # The page of 1.0 is the text of 1.0.0 only, not of 1.0.1 (D2993).
+    short = version.removesuffix(".0") if version.count(".") == 2 else version
     page = root / "docs" / f"RELEASE_NOTES_{short}.md"
     if page.is_file():
         source = page.name

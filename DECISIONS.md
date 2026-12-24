@@ -4598,3 +4598,7 @@ Reason: The owner asked for the 1.0.0 release and for a file that runs without i
 D2992: The sample graph budget takes the best of up to three tries (2026-12-23). `lattice_block` took 1.58 s and 1.54 s in two of five GitHub Mac runs, against a limit of 1.5 s (1 s and the usual margin), and passed in the others with the same code. Nearly all of it is one kernel union of the struts, about 2 s of work shared between the processor cores: 0.4 s on the 12 thread development PC and 1.0 s there with three cores allowed. The limit is unchanged. A try over the limit is repeated, at most twice, from scratch; code that is too slow is over the limit in every try.
 Status: Default
 Reason: The budget should catch slow code, not a busy test machine.
+
+D2993: Work after 1.0.0 is version 1.0.1.dev0 with its own changelog section (2026-12-23). 1.0.0 is published, so its changelog section and release notes page no longer change. `tools/release_notes.py` uses the page of 1.0 for 1.0.0 only; a later 1.0.x has its own page or its changelog section. Fixes of what exists go in 1.0.x. New commands wait for the owner (D48).
+Status: Default
+Reason: A reader must be able to see what changed after the version they have.
