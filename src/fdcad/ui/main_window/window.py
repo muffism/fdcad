@@ -2940,10 +2940,15 @@ class MainWindow(QMainWindow):
     def hide_side_panel(self) -> None:
         """Return the Properties tab to the property panel."""
         if self.properties is not None and self.panel is not None:
+            focus = QApplication.focusWidget()
             while self.properties.count() > 1:
                 extra = self.properties.widget(1)
                 if extra is None:
                     break
+                if focus is not None and extra.isAncestorOf(focus) and self.current is not None:
+                    # Else the part tabs get it, and Esc and Enter do nothing for the
+                    # feature that was open under this panel.
+                    self.current.viewport.setFocus()
                 self.properties.removeWidget(extra)
             self.properties.setCurrentWidget(self.panel)
             # A feature that is open keeps its panel in front; else back to the tree.

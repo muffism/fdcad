@@ -62,6 +62,28 @@ def test_closing_a_side_panel_keeps_an_open_feature_in_front(window: MainWindow)
     assert window.left.currentIndex() == 0  # with nothing open, back to the tree
 
 
+def test_keys_still_reach_the_feature_after_a_plane_is_dropped(window: MainWindow) -> None:
+    """The part tabs got the focus, so Esc and Enter did nothing for the open feature."""
+    from PySide6.QtWidgets import QApplication, QPushButton
+
+    tab = open_part(window, PLATE)
+    window.commands.trigger("feature.shell")
+    pump(20)
+    assert idle(tab)
+    window.commands.trigger("feature.ref_plane")
+    pump(20)
+    plane = window.reference_tool.panel
+    assert plane is not None
+    window.activateWindow()
+    next(b for b in plane.findChildren(QPushButton) if b.isEnabled()).setFocus()
+    assert plane.isAncestorOf(QApplication.focusWidget())
+    window.reference_tool.cancel()
+    pump(20)
+    _in_front(window)
+    assert QApplication.focusWidget() is tab.viewport  # its Esc and Enter end the feature
+    settle(window, tab)
+
+
 def test_a_cancelled_features_note_does_not_show_in_the_next_panel(window: MainWindow) -> None:
     """D1042: the pre check box of each closed feature stayed in the panel, so its note
     ("Corner Relief 1: no edges are picked...") was listed in every panel opened after."""
