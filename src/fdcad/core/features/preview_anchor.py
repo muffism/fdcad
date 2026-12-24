@@ -3,8 +3,9 @@
 Features with drag handles put their value on the handle. The others put
 their values at the first item the user picked: the middle of the first edge,
 the centre of the first face. With nothing picked that the part can name
-(a sketch, a hole position), the labels go to the middle of the feature's own
-preview solid, and with no preview solid to the middle of the part.
+(a sketch), or with positions placed on a face (a hole), the labels go to
+the middle of the feature's own preview solid, and with no preview solid to the
+middle of the part.
 
 Kernel work: runs on the preview worker, never on the UI thread.
 """
@@ -95,6 +96,12 @@ def pick_anchor(
 ) -> Vec3 | None:
     """Where the value labels of ``feature`` go. Never raises; None when nothing fits."""
     try:
+        solid = tool is not None and not tool.IsNull()
+        # A hole keeps the face it is on: that face says nothing about where the hole is.
+        if solid and "positions" in feature.data:
+            found = box_centre(_first_solid(tool))
+            if found is not None:
+                return found
         if body is not None:
             for ref in _refs(feature):
                 name = ref["name"]

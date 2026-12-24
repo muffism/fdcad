@@ -101,6 +101,7 @@ MAY_HIDE = {
     *("low", "high", "rib_length", "barb_diameter"),  # empty until the user sets them
     *("scale_start", "scale_end", "show_section", "sections"),  # say nothing at 1, 1, 0 and 4
     *("offset", "start_angle", "taper_angle", "starts"),  # Thread: at 0, 0, 0 and 1
+    "head_clearance",  # Hole: at 0
 }
 
 
