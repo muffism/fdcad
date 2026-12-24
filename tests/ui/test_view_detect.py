@@ -509,3 +509,22 @@ def test_the_rims_of_a_hole_and_the_seam_of_a_ring_in_sight(view: Any) -> None:
     assert _sees(view, (25, 0, 0), (1.0, 0.0, 0.2))  # the outer seam
     assert not _sees(view, (25, 0, 0), (-1.0, 0.0, 0.2))
     assert not _sees(view, (15, 0, 0), (1.0, 0.0, 0.0))  # inside, behind the ring
+
+
+def test_a_part_that_an_edit_emptied_keeps_the_view(
+    view: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """D3050: deleting the first feature turned the camera to its sketch, and Undo brought
+    the part back half outside the view."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
+
+    line = BRepBuilderAPI_MakeEdge(gp_Pnt(0, 0, 0), gp_Pnt(9, 0, 0)).Edge()
+    fits: list[bool] = []
+    monkeypatch.setattr(view, "fit_all", lambda remember=True: fits.append(remember))
+    view.show_sketches([line])
+    assert fits == [False]  # nothing was built yet: frame the sketch
+    view.show_part(_box())
+    assert fits == [False, False]  # the first body
+    view.show_part(None)
+    view.show_sketches([line])
+    assert fits == [False, False]

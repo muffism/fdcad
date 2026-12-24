@@ -16,6 +16,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Escape, Enter and Delete work right after a panel closes, and Escape closes a Plane panel that was opened from the tree. The keyboard was left on a row of tabs (D3047).
 - OK in a feature panel with nothing changed adds no undo step and does not mark the part as changed (D3048).
 - Delete Face with a size in Holes up to no longer freezes FDCAD on a part with hundreds of holes. The panel says that it takes minutes, OK builds outside the window, and Cancel works. Cancel no longer builds the long feature that it just stopped (D3049).
+- Deleting or suppressing the first feature keeps the view where it was, so Undo brings the part back in place. The status bar no longer says that a body is hidden after Undo has shown it (D3050).
 
 ## [1.0.0] - 2026-12-23
 

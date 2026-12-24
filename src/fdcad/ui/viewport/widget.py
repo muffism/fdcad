@@ -1959,8 +1959,10 @@ class ViewportWidget(QWidget):
             self._context.Display(item, AIS_WireFrame, -1, False)
             self._context.Deactivate(item)
             self._sketches.append(item)
-        if self._part is None and shapes:
-            self.fit_all(remember=False)  # an empty part: frame the sketch
+        if self._part is None and shapes and not self._fitted:
+            # A part with no body yet: frame the sketch. One that an edit just emptied
+            # keeps the user's view, which Undo needs again (D3050).
+            self.fit_all(remember=False)
         self._context.UpdateCurrentViewer()
 
     def set_face_colors(self, colors: list[tuple[TopoDS_Shape, str]]) -> None:

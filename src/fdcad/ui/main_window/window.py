@@ -966,6 +966,8 @@ class MainWindow(QMainWindow):
         edit = bar.addMenu(strings.MENU_EDIT)
         edit.addAction(a.adopt("edit.undo", self.undo_group.createUndoAction(self, strings.UNDO)))
         edit.addAction(a.adopt("edit.redo", self.undo_group.createRedoAction(self, strings.REDO)))
+        for cid in ("edit.undo", "edit.redo"):
+            a.actions[cid].triggered.connect(lambda _c=False: self.feedback.drop_flash())
         if self.panel is not None:  # the keys work in the panel's fields too (D3040)
             self.panel.history.undo_action = a.actions["edit.undo"]
             self.panel.history.redo_action = a.actions["edit.redo"]
@@ -2044,6 +2046,7 @@ class MainWindow(QMainWindow):
         stack = self.undo_group.activeStack()
         if stack is not None and 0 <= index < stack.index():
             stack.setIndex(index)
+            self.feedback.drop_flash()
 
     def save_copy(self, open_it: bool = False) -> bool:
         """File, Save a Copy (TR97, D806): write the part to a new file and keep the open

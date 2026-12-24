@@ -124,6 +124,11 @@ class StatusFeedback:
         self._flashed = message
         self._flash_timer.start(FLASH_MS)
 
+    def drop_flash(self) -> None:
+        """Undo or Redo: what the confirmation says may no longer be so (D3050)."""
+        self._flash_timer.stop()
+        self._clear_flash()
+
     def _clear_flash(self) -> None:
         if self.window.status.text() == self._flashed:
             self.window.status.setText(strings.READY)
