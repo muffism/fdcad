@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import copy
+
 import pytest
 
 from fdcad.core.document.model import Param, new_document
@@ -121,6 +123,32 @@ def test_check_and_apply_links() -> None:
     assert updates_from_data(updates_to_data(updates)) == updates
     assert apply_links(s, updates) == 1
     assert s.xy("e1") == (25.0, 15.0) and s.xy("e3") == (50.0, 0.0)
+
+
+def test_an_edge_that_only_got_longer_is_not_out_of_date() -> None:
+    """A plate made wider warned about holes that already sat right (D3070)."""
+    key = ("edge", "edge(c|d)")
+    s = Sketch()
+    lid = s.add_line(0, 0, 50, 0, True)
+    line = s.entities[lid]
+    line.source = {"kind": "edge", "name": "edge(c|d)"}  # type: ignore[union-attr]
+    s.relate("fixed", lid)
+    centre = s.add_point(10, 10)
+    s.dimension("distance", [centre, lid], Param("10", 10.0))
+    longer = {key: ModelLine((0, 0), (90, 0), None)}
+    assert check_links(s, longer) == []
+    # The edge moved sideways: the hole no longer sits 10 from it.
+    assert check_links(s, {key: ModelLine((0, 5), (90, 5), None)})
+    # Something uses the end or the length: it matters again.
+    for use in (
+        lambda c: c.relate("coincident", c.add_point(50, 0), line.p2),  # type: ignore[union-attr]
+        lambda c: c.relate("midpoint", c.add_point(25, 0), lid),
+        lambda c: c.dimension("distance", [centre, line.p2], Param("40", 40.0)),  # type: ignore[union-attr]
+        lambda c: setattr(c.entities[lid], "construction", False),
+    ):
+        used = copy.deepcopy(s)
+        use(used)
+        assert check_links(used, longer) == [LinkUpdate(lid, (0.0, 0.0, 90.0, 0.0))]
 
 
 def test_line_update_keeps_its_ends_in_place() -> None:

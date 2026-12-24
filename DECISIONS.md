@@ -4602,3 +4602,7 @@ Reason: The budget should catch slow code, not a busy test machine.
 D2993: Work after 1.0.0 is version 1.0.1.dev0 with its own changelog section (2026-12-23). 1.0.0 is published, so its changelog section and release notes page no longer change. `tools/release_notes.py` uses the page of 1.0 for 1.0.0 only; a later 1.0.x has its own page or its changelog section. Fixes of what exists go in 1.0.x. New commands wait for the owner (D48).
 Status: Default
 Reason: A reader must be able to see what changed after the version they have.
+
+D3070: A copied part edge that only got longer or shorter is not out of date (2026-12-23, adds to D250 and D2945). A hole dimensioned from the edges of a plate keeps a fixed copy of each edge. When the plate got wider, the copy of its bottom edge no longer had the length of the edge, and the bar said that the part was built with the old places, although each hole sat right. `links.check_links` now leaves such a copy out when it is a construction line that still lies along its edge, and nothing in the sketch uses its ends or its length: no dimension or relation on an end point, no length dimension, no midpoint, equal or symmetric relation, no text along it and no block. Update Copies would change nothing in the part then. Every other copy is checked as before, and no copy moves by itself.
+Status: Default
+Reason: The first tutorial ends with a change of the plate's width, and the warning told a new user that a correct part was wrong.
