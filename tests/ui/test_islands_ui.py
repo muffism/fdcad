@@ -24,3 +24,11 @@ def test_check_runs_and_marks(
         lambda: islands_tool.LAYER in getattr(tab.viewport, "print_layers", {}), timeout=30000
     )
     assert "suction cups" in window.status.text().lower()
+
+
+def test_the_message_names_only_what_was_found() -> None:
+    """It said "0 suction cups (deepest 0.0 mm) and 1 floating islands"."""
+    assert islands_tool.summary(0, 0.0, 1).startswith("1 floating island as the part")
+    assert islands_tool.summary(1, 38.0, 0).startswith("1 suction cup (38.0 mm deep) as")
+    both = islands_tool.summary(2, 4.0, 3)
+    assert both.startswith("2 suction cups (deepest 4.0 mm) and 3 floating islands as")

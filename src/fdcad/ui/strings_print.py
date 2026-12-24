@@ -356,10 +356,13 @@ ARRANGE_UNDO = "Arrange on Bed"
 
 #: Suction Cups and Islands (TR409, D1213).
 CUPS_TITLE = "Suction Cups and Islands"
-CUPS_FOUND = (
-    "{cups} suction cups (deepest {deepest} mm) and {islands} floating islands as the part "
-    "lies on the bed, marked in the view. Add drain holes to cups, or turn the part."
-)
+CUPS_FOUND = "{what} as the part lies on the bed, marked in the view. {help}"
+CUPS_ONE = "1 suction cup ({deepest} mm deep)"
+CUPS_MANY = "{count} suction cups (deepest {deepest} mm)"
+ISLANDS_ONE = "1 floating island"
+ISLANDS_MANY = "{count} floating islands"
+CUPS_HELP = "Add drain holes to cups, or turn the part."
+ISLANDS_HELP = "An island needs support, or turn the part."
 CUPS_NONE = "No suction cups or floating islands as the part lies on the bed."
 CUPS_DRAIN = "Add Drain Holes"
 CUPS_ORIENT = "Suggest Orientation"

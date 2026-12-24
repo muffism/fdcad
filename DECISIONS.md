@@ -4626,3 +4626,7 @@ Reason: Stored names such as face, radius and position mean different things in 
 D3095: Tools with several values name each one (2026-12-24, extends D2890 and D2900). `strings.VALUE_NAMES` holds the names for Split for Printing, Helix and Spiral, Sweep, Pipe, Chamfer, Fillet and Array Along Curve, and the shared `field` of the forms uses them. A tool with one value, such as Shell, and the first radius of Fillet, whose meaning follows the method, keep the icon.
 Status: Default
 Reason: The tutorials say type 5 for the pin diameter and 10 for the pin length, and the panel showed two rows with one icon and no words. Test: `tests/ui/test_panel_value_names.py`.
+
+D3096: Floating islands are found on the triangles of the part, not on the grid seen from below (2026-12-24, changes D1213). An island is a group of joined points of one height with nothing lower beside it, material above it, more than 0.05 mm off the bed. It must hang down by 0.2 mm, one common layer, before the surface goes lower elsewhere: less is a ripple of the triangles. A spot with another body of the part right below it (0.02 mm) rests on that body and does not count. The grid stays for suction cups. A triangle is now sampled by its longest side and its width, not by its area alone. Suggest Orientation counts islands the same way, so its order can change for parts with round edges.
+Status: Default
+Reason: The grid samples lay up to a whole part apart on the long narrow triangles of round edges, so a plain box with round edges had 93 islands. Test: tests/core/test_islands.py.

@@ -25,6 +25,8 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - STL and 3MF export: the quality you chose is still named on the next export. Standard came back as Custom, because the angle box rounds the angle.
 - The small toolbar beside the cursor closes when another part comes to the front.
 - The edges of imported STEP bodies, and of faces with a colour of their own, show in the edge colour. They took the colour of the face, so they could hardly be seen.
+- Suction Cups and Islands and Suggest Orientation: parts with round edges no longer show islands and cups that are not there. A plain open box with round edges had 93 floating islands, and lying on its side 14 suction cups. A body that rests on another body is no island any more, and an island above another place of the part is now found.
+- Layer Fit Check measures from the true bottom of the part. A 2 mm floor of a part with round edges was listed as 2.042 mm.
 
 ## [1.0.0] - 2026-12-23
 
