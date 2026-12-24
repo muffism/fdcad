@@ -10,6 +10,7 @@ theme's ``Palette``; this module only decides widths, light strengths and direct
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from OCP.Aspect import Aspect_POM_Fill, Aspect_TOL_DASH, Aspect_TOL_SOLID
 from OCP.Graphic3d import (
@@ -308,6 +309,36 @@ def bare_line_colour(palette: Palette) -> str:
     return palette.silhouette
 
 
+def _part_lines(palette: Palette, scale: float) -> list[tuple[str, Prs3d_LineAspect]]:
+    """The colour and width of every kind of edge, by the drawer method that sets it."""
+    width = edge_width(scale)
+    on_faces = Prs3d_LineAspect(colour(palette.edge), Aspect_TOL_SOLID, width)
+    bare = colour(bare_line_colour(palette))
+    return [
+        ("SetFaceBoundaryAspect", on_faces),
+        *(
+            (setter, Prs3d_LineAspect(bare, Aspect_TOL_SOLID, width))
+            for setter in (
+                "SetWireAspect",
+                "SetLineAspect",
+                "SetFreeBoundaryAspect",
+                "SetUnFreeBoundaryAspect",
+                "SetSeenLineAspect",
+            )
+        ),
+    ]
+
+
+def style_coloured(part: Any, palette: Palette, scale: float = 1.0) -> None:
+    """The same edges on faces and bodies with a colour of their own. The kernel draws
+    the edges of such a face in the colour of the face, so they could not be seen."""
+    lines = _part_lines(palette, scale)
+    for drawer in part.CustomAspectsMap():
+        if drawer.HasOwnFaceBoundaryAspect():
+            for setter, aspect in lines:
+                getattr(drawer, setter)(aspect)
+
+
 def style_part(drawer: Prs3d_Drawer, palette: Palette, scale: float = 1.0) -> None:
     """Edges in the theme's edge colour, and the outline around the part (U6.4).
 
@@ -315,24 +346,15 @@ def style_part(drawer: Prs3d_Drawer, palette: Palette, scale: float = 1.0) -> No
     view. The kernel gives them the part's own colour, a pale grey that could not be
     seen on the light themes (D2761).
     """
-    width = edge_width(scale)
-    drawer.SetFaceBoundaryAspect(Prs3d_LineAspect(colour(palette.edge), Aspect_TOL_SOLID, width))
-    bare = colour(bare_line_colour(palette))
-    for setter in (
-        "SetWireAspect",
-        "SetLineAspect",
-        "SetFreeBoundaryAspect",
-        "SetUnFreeBoundaryAspect",
-        "SetSeenLineAspect",
-    ):
-        getattr(drawer, setter)(Prs3d_LineAspect(bare, Aspect_TOL_SOLID, width))
+    for setter, aspect in _part_lines(palette, scale):
+        getattr(drawer, setter)(aspect)
     drop_face_curves(drawer)  # Wireframe draws real edges only (D2823)
     if not drawer.HasOwnShadingAspect():
         drawer.SetupOwnShadingAspect()
-    aspect = drawer.ShadingAspect().Aspect()
-    aspect.SetDrawSilhouette(True)
-    aspect.SetEdgeColor(colour(palette.silhouette))
-    aspect.SetEdgeWidth(SILHOUETTE_WIDTH * line_scale(scale))
+    shading = drawer.ShadingAspect().Aspect()
+    shading.SetDrawSilhouette(True)
+    shading.SetEdgeColor(colour(palette.silhouette))
+    shading.SetEdgeWidth(SILHOUETTE_WIDTH * line_scale(scale))
 
 
 #: How far hidden edges move from the outline colour toward the background (TR13, D686).

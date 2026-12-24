@@ -594,6 +594,7 @@ class ViewportWidget(QWidget):
             self._large_part = is_large(shape)  # draw simpler while turning (TR214)
             presentation = AIS_ColoredShape(shape)  # can hide one face (Select Other)
             presentation.SetColor(_hex(color))
+            look.style_part(presentation.Attributes(), self._palette, self._dpr)
             for face, face_color in faces or []:
                 presentation.SetCustomColor(face, _hex(face_color))  # P2.11
             for solid in self._see_through:
@@ -605,7 +606,7 @@ class ViewportWidget(QWidget):
             self._apply_body_modes(presentation)  # TR216
             for solid in self._locked:
                 presentation.SetCustomColor(solid, _hex(self._palette.sketch_reference))
-            look.style_part(presentation.Attributes(), self._palette, self._dpr)
+            look.style_coloured(presentation, self._palette, self._dpr)
             self._part = presentation
             self._apply_style(update=False)
             self._context.Display(presentation, False)
@@ -1161,6 +1162,7 @@ class ViewportWidget(QWidget):
         self.pick_marks.restyle()
         if self._part is not None:
             look.style_part(self._part.Attributes(), palette, self._dpr)
+            look.style_coloured(self._part, palette, self._dpr)
             self._context.Redisplay(self._part, False)
         if self._origin is not None:  # the origin follows the theme too (D2766)
             look.style_origin(self._origin, palette, self._dpr)
@@ -1973,6 +1975,7 @@ class ViewportWidget(QWidget):
         if isinstance(self._part, AIS_ColoredShape):
             for face, color in colors:
                 self._part.SetCustomColor(face, _hex(color))
+            look.style_coloured(self._part, self._palette, self._dpr)
             self._context.Redisplay(self._part, False)
             self._context.UpdateCurrentViewer()
 

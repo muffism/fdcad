@@ -24,6 +24,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Feature tree: a feature marked with a warning or an error opens with a double click. The box with its message opened on the first click and took the second one. It now waits for the double click time to pass.
 - STL and 3MF export: the quality you chose is still named on the next export. Standard came back as Custom, because the angle box rounds the angle.
 - The small toolbar beside the cursor closes when another part comes to the front.
+- The edges of imported STEP bodies, and of faces with a colour of their own, show in the edge colour. They took the colour of the face, so they could hardly be seen.
 
 ## [1.0.0] - 2026-12-23
 
