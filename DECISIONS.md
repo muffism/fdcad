@@ -4610,3 +4610,7 @@ Reason: A wrong pick or value should be easy to take back without Cancel, which 
 D3041: In a part with no body, the reference geometry commands draw the main planes to click (2026-12-24). Plane, Axis, Point and Coordinate System took planes from the tree and from the menu of a pick box only. In an empty part that left nothing to click in the view. They now draw the planes the sketch command draws there (D1092), a click fills the active box, and the picked planes have the selection colour. In a part with a body nothing changes: a shown plane never takes the click from the face behind it (D114, D170).
 Status: Default
 Reason: The first plane of a new part is most often an offset of a main plane, and the panel says to pick in the view.
+
+D3042: A click in a pane of Split View picks exactly as in the main view (2026-12-24, completes D699 item 1). The panes had a small copy of the pick code. It knew Ctrl only, so in a pane Alt did not take the face behind, Shift replaced the selection, a plane offered for a sketch, an axis or a sketch region could not be clicked, and picking through see through bodies did not work. Both now call `ViewportWidget.pick_in`, and both mark what is under the cursor the same way.
+Status: Default
+Reason: One pick rule in one place cannot drift apart again.

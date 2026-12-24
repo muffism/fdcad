@@ -2755,7 +2755,6 @@ class ViewportWidget(QWidget):
             event.accept()
             return
         mods = event.modifiers()
-        add = bool(mods & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier))
         pos = event.position()
         if drag == "triad":
             self.click_triad(self._triad_pick, bool(mods & Qt.KeyboardModifier.ShiftModifier))
@@ -2793,50 +2792,7 @@ class ViewportWidget(QWidget):
                 self._context.Remove(self._ruler, True)
                 self._ruler = None
         elif drag == "pick":
-            x, y = self._px(pos)
-            bordered = self.detect(x, y, self._view)
-            plane = self._picked_in(self._planes)
-            if plane is not None:
-                self.plane_picked.emit(plane)
-                event.accept()
-                return
-            axis = self._picked_in(self._axes)
-            if axis is not None:
-                self.axis_picked.emit(axis)
-                event.accept()
-                return
-            temp = self._picked_in(self._temp_axes)
-            if temp is not None:
-                # A temporary axis picks its round face, which axis picks accept (TR17).
-                self.select_shapes([self._temp_faces[temp]], add=add)
-                self._view.Redraw()
-                self.selection_changed.emit(self.selected())
-                event.accept()
-                return
-            region = self._regions.under_cursor()
-            if region is not None:
-                self.region_clicked.emit(region)
-                event.accept()
-                return
-            behind = self._edge_through()  # TR64: Select Through Faces
-            if behind is None:
-                behind = self._through_pick(mods)  # TR224: pick through see through bodies
-            if behind is not None:
-                self.select_shapes([behind], add=add)
-                self._view.Redraw()
-                self.selection_changed.emit(self.selected())
-                event.accept()
-                return
-            if mods & Qt.KeyboardModifier.AltModifier and bordered:
-                self._context.MoveTo(x, y, self._view, False)  # Alt: the face behind the edge
-            elif mods & Qt.KeyboardModifier.AltModifier and self._context.HasNextDetected():
-                self._context.HilightNextDetected(self._view, False)
-            scheme = AIS_SelectionScheme_XOR if add else AIS_SelectionScheme_Replace
-            self._context.SelectDetected(scheme)
-            self._view.Redraw()
-            self.selection_changed.emit(self.selected())
-            plain = Qt.KeyboardModifier.AltModifier | Qt.KeyboardModifier.MetaModifier
-            if not add and not mods & plain:
+            if self.pick_in(self._view, *self._px(pos), mods):
                 self.left_clicked.emit(pos)
         elif drag == "paint":  # TR329 (D2208)
             self.paint_at(pos)
@@ -2863,6 +2819,50 @@ class ViewportWidget(QWidget):
             elif event.button() == Qt.MouseButton.RightButton:
                 self.context_menu.emit(pos)
         event.accept()
+
+    def pick_in(self, view: Any, x: int, y: int, mods: Qt.KeyboardModifier) -> bool:
+        """A left click at the pixel (``x``, ``y``) of ``view``, which is this view or a
+        pane of Split View (D3042). True for a click with no key that selected as usual."""
+        add = bool(mods & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier))
+        bordered = self.detect(x, y, view)
+        plane = self._picked_in(self._planes)
+        if plane is not None:
+            self.plane_picked.emit(plane)
+            return False
+        axis = self._picked_in(self._axes)
+        if axis is not None:
+            self.axis_picked.emit(axis)
+            return False
+        temp = self._picked_in(self._temp_axes)
+        if temp is not None:
+            # A temporary axis picks its round face, which axis picks accept (TR17).
+            self._pick_shape(self._temp_faces[temp], add)
+            return False
+        region = self._regions.under_cursor()
+        if region is not None:
+            self.region_clicked.emit(region)
+            return False
+        behind = self._edge_through()  # TR64: Select Through Faces
+        if behind is None:
+            behind = self._through_pick(mods)  # TR224: pick through see through bodies
+        if behind is not None:
+            self._pick_shape(behind, add)
+            return False
+        alt = bool(mods & Qt.KeyboardModifier.AltModifier)
+        if alt and bordered:
+            self._context.MoveTo(x, y, view, False)  # Alt: the face behind the edge
+        elif alt and self._context.HasNextDetected():
+            self._context.HilightNextDetected(view, False)
+        scheme = AIS_SelectionScheme_XOR if add else AIS_SelectionScheme_Replace
+        self._context.SelectDetected(scheme)
+        self._context.UpdateCurrentViewer()
+        self.selection_changed.emit(self.selected())
+        return not add and not alt and not mods & Qt.KeyboardModifier.MetaModifier
+
+    def _pick_shape(self, shape: TopoDS_Shape, add: bool) -> None:
+        self.select_shapes([shape], add=add)
+        self._context.UpdateCurrentViewer()
+        self.selection_changed.emit(self.selected())
 
     def _box_select(self, press: QPointF, pos: QPointF, mods: Qt.KeyboardModifier) -> None:
         """Box selection (T14.3.3): left to right takes what lies inside, right to left
@@ -3113,14 +3113,7 @@ class ViewportWidget(QWidget):
             x, y = self._px(self._hover_pos)
             self.detect(x, y, self._view)
             self._view.RedrawImmediate()
-            self.sync_hover_rim()
-            hover = self._picked_in(self._planes)
-            if hover != self._plane_hover:
-                self._plane_hover = hover
-                self._restyle_planes()
-                self._context.UpdateCurrentViewer()
-            if self._regions.set_hover(self._regions.under_cursor()):
-                self._context.UpdateCurrentViewer()
+            self.sync_hover()
             self.cursor_point.emit(self._point_under_cursor())
 
     def detect(self, x: int, y: int, view: Any) -> bool:
@@ -3133,6 +3126,18 @@ class ViewportWidget(QWidget):
 
         aim()
         return prefer(self._context, self._part, view, aim)
+
+    def sync_hover(self) -> None:
+        """Mark the plane or region under the cursor, or give the face or edge there its
+        rim, after a hover in any view."""
+        self.sync_hover_rim()
+        hover = self._picked_in(self._planes)
+        if hover != self._plane_hover:
+            self._plane_hover = hover
+            self._restyle_planes()
+            self._context.UpdateCurrentViewer()
+        if self._regions.set_hover(self._regions.under_cursor()):
+            self._context.UpdateCurrentViewer()
 
     def sync_hover_rim(self) -> None:
         """Give the face or edge under the cursor its rim, after a hover (D2821)."""
