@@ -97,6 +97,7 @@ def _rows(window: MainWindow) -> dict[str, str]:
     box = window.measure_tool.box
     assert box is not None
     out = {}
+    assert box.message.isHidden() == (not box.message.text())  # an empty line takes no room
     for i in range(box.results.rowCount()):
         label = box.results.cellWidget(i, 0)
         value = box.results.cellWidget(i, 1)

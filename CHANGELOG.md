@@ -10,7 +10,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Changing the width of a plate no longer warns that its holes are out of date when they are placed right: an edge that only got longer or shorter does not matter to a dimension from that edge (D3070).
 - Deleting a feature that has a problem also closes its problem box and its row of buttons, which stayed on the screen.
 - Enter in an open sketch no longer closes the sketch and starts the feature command used before it. It repeats sketch tools only.
-- The Measure window leaves room between the names and the values in its table.
+- The Measure window leaves room between the names and the values in its table, and shows one more row of it.
 
 ## [1.0.0] - 2026-12-23
 

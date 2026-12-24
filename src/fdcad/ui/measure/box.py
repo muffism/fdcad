@@ -245,6 +245,7 @@ class MeasureBox(QWidget):
             self.message.setText(strings.MEASURE_HINT)
         else:
             self.message.setText("")
+        self.message.setVisible(bool(self.message.text()))  # an empty line cost a result row
         return texts
 
     def _reshow(self) -> None:
