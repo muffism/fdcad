@@ -456,13 +456,18 @@ def chains_of(body: NamedShape, items: list[Item]) -> list[int]:
 
 
 def check_edges(
-    fid: str, body: NamedShape, items: list[Item], law_of: Callable[[Item], RadiusLaw]
+    fid: str,
+    body: NamedShape,
+    items: list[Item],
+    law_of: Callable[[Item], RadiusLaw],
+    just_failed: bool = False,
 ) -> list[EdgeCheck]:
     """Try each smooth chain on its own; for a failing one find the largest radius.
 
     A chain is tried once, through its first edge, and the answer is given to every
     edge of it (D1043): trying each edge again was the same work again. Only the
-    first few failing chains are searched for their largest radius.
+    first few failing chains are searched for their largest radius. With
+    ``just_failed`` all of ``items`` failed in one call: a lone edge is not tried again.
     """
     out: list[EdgeCheck] = []
     done: dict[int, EdgeCheck] = {}
@@ -472,7 +477,8 @@ def check_edges(
         if first is not None:
             out.append(EdgeCheck(item.name, first.ok, first.largest, first.no_size))
             continue
-        if round_edges(fid, body, [item], law_of) is not None:
+        tried = just_failed and len(items) == 1
+        if not tried and round_edges(fid, body, [item], law_of) is not None:
             check = EdgeCheck(item.name, True)
         else:
             largest = None
@@ -643,7 +649,8 @@ def pinpoint(
     # A smooth edge has no corner at any radius: no search for its largest (D2901).
     corners = Corners(body.shape)
     smooth = {id(i) for i in items if corners.smooth(i.edge)}
-    rest = iter(check_edges(fid, body, [i for i in items if id(i) not in smooth], law_of))
+    sharp = [i for i in items if id(i) not in smooth]
+    rest = iter(check_edges(fid, body, sharp, law_of, just_failed=not smooth))
     checks = [EdgeCheck(i.name, False) if id(i) in smooth else next(rest) for i in items]
     place = {id(i): n for n, i in enumerate(items, 1)}
     failed = [(i, c) for i, c in zip(items, checks, strict=True) if not c.ok]
@@ -1008,6 +1015,8 @@ class Fillet(FeatureType):
         by_name = {item.name: item for item in items}
 
         def kernel_round(names: list[str]) -> NamedShape | None:
+            if len(set(names)) == len(items):
+                return None  # all of them: that is what just failed
             return round_edges(feature.id, body, [by_name[n] for n in names], law_of)
 
         return overflow_round(feature.id, feature.name, body, edges, kernel_round)

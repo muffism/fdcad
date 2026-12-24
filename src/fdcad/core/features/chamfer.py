@@ -292,7 +292,7 @@ def pinpoint_chamfer(
     for item in items:
         if item[0] in smooth:
             failed.append((item[0], None))  # no corner at any size: no search
-        elif attempt([item]) is not None:
+        elif len(items) > 1 and attempt([item]) is not None:  # a lone edge just failed
             good.append(item)
         else:
             failed.append((item[0], _largest(fid, body, item, size)))
