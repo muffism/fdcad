@@ -258,6 +258,8 @@ class SketchCanvas(QWidget):
         #: Temporary guide lines while a drawing tool is active (TR232, D1714).
         self.guides = Guides()
         self._rest: tuple[str, int] | None = None
+        #: Where the last click of a drawing tool was, until the cursor leaves it.
+        self._clicked_at: QPointF | None = None
         #: A dimension type locked by a right click while placing (TR111, D1707).
         self.dim_lock: str | None = None
         #: Where Shift clicked circles and arcs were picked (T4.3.3, D516).
@@ -1016,6 +1018,8 @@ class SketchCanvas(QWidget):
             self._set_tool_keys(event.modifiers())
             snap = self._snap_at(pos)
             typed, before = bool(self.tool.locks), len(self.tool.clicks)
+            self._watch_rest(None)  # a click is not a rest
+            self._clicked_at = pos
             placed = self.tool.click(snap)
             if typed and (placed or len(self.tool.clicks) != before):
                 self._say_ready()  # the note about the typed size is done with
@@ -3039,6 +3043,13 @@ class SketchCanvas(QWidget):
     def _watch_rest(self, snap: Snap | None) -> None:
         """Start the rest timer when the cursor comes onto a sketch point (TR232)."""
         target = snap.target if snap is not None and snap.kind == "point" else None
+        if self._clicked_at is not None and self.mouse is not None:
+            # The hand stays a moment on the point it clicked. That is no wish for a
+            # guide, and its message hid what the click had to say.
+            if (self.mouse - self._clicked_at).manhattanLength() < PICK_PX * STICKY:
+                target = None
+            else:
+                self._clicked_at = None
         if target is None:
             self._rest = None
             timer = getattr(self, "_rest_timer", None)
