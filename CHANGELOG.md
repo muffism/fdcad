@@ -13,6 +13,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - Letters of a Cyrillic, Greek or other non Latin keyboard can be typed in text boxes again. They ran the command on that key instead: the S key started a sketch while a name was typed.
 - Panels open about a third faster, most of all the big ones such as Hole Tool and Fillet.
 - The Hole Tool answers the click at once: its panel shows its name first, then its rows.
+- A new thread no longer shows its plain values (0.00 deg, 0.00 mm, 1) as labels over the part.
 
 ## [1.0.0] - 2026-12-23
 

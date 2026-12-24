@@ -361,3 +361,18 @@ def test_plain_scales_of_a_sweep_have_no_label(qtbot: QtBot, window: MainWindow)
     window.commands.actions["feature.loft"].trigger()  # a bare 4 beside every loft
     assert feature_labels(window.panel, geometry) == []
     window.panel.reject()
+
+
+def test_plain_values_of_a_thread_have_no_label(qtbot: QtBot, window: MainWindow) -> None:
+    """A new thread showed 0.00 deg twice, 0.00 mm and 1 over the shaft."""
+    _open(qtbot, window)
+    assert window.panel is not None
+    window.commands.actions["feature.modeled_thread"].trigger()
+    form: Any = window.panel.form
+    geometry = PreviewGeometry(None, anchor=(0.0, 0.0, 0.0))
+    shown = {label.param for label in feature_labels(window.panel, geometry)}
+    assert shown == {"length", "diameter", "pitch"}
+    form.fields["starts"].edit.setText("2")
+    shown = {label.param for label in feature_labels(window.panel, geometry)}
+    assert shown == {"length", "diameter", "pitch", "starts"}
+    window.panel.reject()
