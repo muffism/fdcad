@@ -2764,8 +2764,8 @@ RELATION_NAMES.update(
 )
 # Result line after each command (TR290, D878)
 CHANGE_LINE = "{name} {what}."
-CHANGE_ADDED = "added {v:.3g} {unit}"
-CHANGE_REMOVED = "removed {v:.3g} {unit}"
+CHANGE_ADDED = "added {v} {unit}"
+CHANGE_REMOVED = "removed {v} {unit}"
 CHANGE_FACES_MORE = "{n} more {faces}"
 CHANGE_FACES_LESS = "{n} fewer {faces}"
 #: When only the faces or bodies changed: "Split 1 changed the part: 9 more faces, ...".

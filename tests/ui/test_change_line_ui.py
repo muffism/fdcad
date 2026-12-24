@@ -23,6 +23,19 @@ def test_line_in_part_units() -> None:
     assert change_text(SimpleNamespace(change=None), _tab(UnitSystem.MM)) == ""  # type: ignore[arg-type]
 
 
+def test_large_and_small_amounts_have_no_power_of_ten() -> None:
+    """A 300 by 120 by 30 mm block "added 1.08e+03 cm3"."""
+    for added, shown in (
+        (1080000.0, "1080"),
+        (10799665.0, "10800"),
+        (99500.0, "99.5"),
+        (0.05, "0.00005"),
+    ):
+        report = SimpleNamespace(change=Change("Block", added, 0.0, 6))
+        line = change_text(report, _tab(UnitSystem.MM))  # type: ignore[arg-type]
+        assert line == f"Block added {shown} cm3, 6 more faces."
+
+
 def test_a_failed_feature_is_not_called_built() -> None:
     """D1041: the owner's Fillet 2 failed and the line read "built; the solid did not change"."""
     report = SimpleNamespace(change=Change("Fillet 2", 0.0, 0.0, 0, failed=True))
