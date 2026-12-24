@@ -21,6 +21,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - After a reference plane is dropped or finished while a feature is open, Esc and Enter work for that feature again. The keys went to the part tabs. Very small numbers in a sketch curve's Parameters, such as 5.68e-26mm, show as 0mm.
 - A long name in a pick list, such as Edge of Nut and Nut Hole, ends in dots and shows in full in its tooltip. A scroll bar covered half of the row.
 - The Thread panel shows a clearance stored in the thread as Print Fit, Clearance, and it can be changed there. In the nut and bolt sample the panel said Print Fit None, and a fit chosen there changed nothing. The nut and bolt and hex fasteners tutorials name the tools and fields as the app does.
+- The right click menu of a value in a feature's panel has Configurations again, so one configuration can get its own value. The menu with Name This Value showed in its place. In the Design Table, Esc and the close button ask before changes are lost, and a new row is scrolled into view.
 
 ## [1.0.0] - 2026-12-23
 

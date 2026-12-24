@@ -32,8 +32,9 @@ class EquationsTool:
         tab = self.window.current
         if tab is None:
             return None
-        if self.dialog is not None:
-            self.dialog.close()  # _closed frees it
+        if self.dialog is not None and not self.dialog.close():  # _closed frees it
+            self.dialog.raise_()  # its changes are kept
+            return self.dialog
         dialog = EquationsDialog(tab.session, self.window)
         dialog.finished.connect(lambda _r: self._closed(dialog))
         self.dialog = dialog
@@ -136,7 +137,9 @@ def open_design_table(window: MainWindow) -> Any:
         return None
     old = getattr(window, "design_table_dialog", None)
     if old is not None:
-        old.close()
+        if not old.close():  # its changes are kept
+            old.raise_()
+            return old
         old.deleteLater()  # one table at a time; old ones stayed (D637)
     dialog = DesignTableDialog(tab.session, window)
     window.design_table_dialog = dialog  # type: ignore[attr-defined]

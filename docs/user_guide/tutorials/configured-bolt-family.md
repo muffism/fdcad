@@ -39,7 +39,7 @@ A simple socket head bolt, head and shank, in three sizes: M6 x 20, M8 x 30 and 
     ```
 
 11. Choose Tools, **Design Table**. Click Import CSV... and pick `bolts.csv`. The grid shows three rows and five columns: the configuration name and four values.
-12. Click OK. FDCAD makes the three configurations. The Default configuration has no row in the file, so it is deleted.
+12. Click OK. The Default configuration has no row in the file, so FDCAD asks whether to delete it: click Yes. The three configurations are made and M6 x 20 is active.
 13. Open the Configurations tab in the left panel. Double click M8 x 30 to show it.
 
 ## Check your result

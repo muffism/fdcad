@@ -1425,11 +1425,7 @@ class PropertyPanel(QWidget):
         if event.type() == QEvent.Type.ContextMenu and isinstance(watched, QLineEdit):
             name = watched.property("param_name")
             if isinstance(name, str) and self.feature is not None:
-                menu = watched.createStandardContextMenu()
-                menu.addSeparator()
-                menu.addAction(strings.NAME_VALUE).triggered.connect(
-                    lambda _c=False, n=name: self.ask_value_name(n)
-                )
+                menu = self.value_menu(watched, name)
                 menu.exec(event.globalPos())  # type: ignore[attr-defined]
                 menu.deleteLater()
                 return True
@@ -1446,6 +1442,23 @@ class PropertyPanel(QWidget):
                 ):
                     self._reveal_active_field()
         return super().eventFilter(watched, event)
+
+    def value_menu(self, edit: QLineEdit, name: str) -> Any:
+        """The right click menu of a value field: the usual edit items, the configurations
+        a change applies to (P4.10 item 2) and Name This Value (TR32)."""
+        from fdcad.ui.equations.scope import add_scope_menu
+
+        menu = edit.createStandardContextMenu()
+        menu.addSeparator()
+        field = edit.parentWidget()
+        while field is not None and not isinstance(field, ValueField):
+            field = field.parentWidget()
+        if field is not None:  # this menu shows in place of the field's own
+            add_scope_menu(menu, field)
+        menu.addAction(strings.NAME_VALUE).triggered.connect(
+            lambda _c=False: self.ask_value_name(name)
+        )
+        return menu
 
     def ask_value_name(self, target: str, name: str | None = None) -> str:
         """Name value ``target`` of the open feature (asks when ``name`` is None). The

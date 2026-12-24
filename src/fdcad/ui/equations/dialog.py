@@ -18,16 +18,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QBrush, QCloseEvent, QColor, QKeyEvent
+from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QApplication,
-    QDialog,
     QDialogButtonBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QMessageBox,
     QPushButton,
     QTreeWidget,
     QTreeWidgetItem,
@@ -50,6 +48,7 @@ from fdcad.core.equations.edit import (
 from fdcad.core.units import Kind
 from fdcad.core.units.expressions import FUNCTION_NAMES
 from fdcad.ui import strings_config as text
+from fdcad.ui.equations.ask_close import AskBeforeClosing
 from fdcad.ui.equations.commands import SetEquations
 from fdcad.ui.strings import clause
 from fdcad.ui.themes.theme import chrome, palette
@@ -77,7 +76,7 @@ def _format(result: RowResult, section: str, session: DocumentSession) -> str:
     return format_value(result.value, result.kind, session.document.units)
 
 
-class EquationsDialog(QDialog):
+class EquationsDialog(AskBeforeClosing):
     """Edits the part's equations. Opened from Tools, Equations or the tree folder."""
 
     def __init__(self, session: DocumentSession, parent: QWidget | None = None) -> None:
@@ -187,35 +186,12 @@ class EquationsDialog(QDialog):
         self._opened_with = self.rows()
         self._show_link()
 
-    # Closing ----------------------------------------------------------------------
+    discard_title = text.EQ_DISCARD_TITLE
+    discard_question = text.EQ_DISCARD
 
-    def _may_close(self) -> bool:
-        """Ask before typed rows are lost. Esc also ends a cell, so one press too many
-        closed the window and dropped every new row. Cancel itself never asks."""
-        if self.rows() == self._opened_with:
-            return True
-        answer = QMessageBox.question(
-            self,
-            text.EQ_DISCARD_TITLE,
-            text.EQ_DISCARD,
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        return answer == QMessageBox.StandardButton.Yes
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
-        """Esc closes the window, asking first when rows were changed."""
-        if event.key() == Qt.Key.Key_Escape and not self._may_close():
-            event.accept()
-            return
-        super().keyPressEvent(event)
-
-    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
-        """The window's own close button asks as Esc does."""
-        if not self._may_close():
-            event.ignore()
-            return
-        super().closeEvent(event)
+    def has_changes(self) -> bool:
+        """True when the rows are not as the window opened."""
+        return self.rows() != self._opened_with
 
     # Rows -------------------------------------------------------------------------
 

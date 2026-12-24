@@ -20,7 +20,7 @@ An ISO M6 hexagon head bolt with a hexagon nut and a plain washer below it, as t
 6. Sketch on `Nut Plane` again: a circle 5 mm across (the M6 tap drill) at the origin. Make it an **Extruded Cut**, Blind `=NutHeight` into the nut (the arrow in the preview points into it). Rename it to `Nut Hole`.
 7. Add another plane from Front Plane with Distance -25 and name it `Washer Plane`. Sketch on it a circle `=WasherOD` across and a circle 6.4 mm across, both at the origin. Extrude it `=WasherThickness` with **Merge result** off. Rename it to `Washer`.
 8. Click the arrow under **Hole Tool** and choose **Cosmetic Thread**. Pick the round edge at the free end of the shank: Size M6 (diameter 6, pitch 1), Blind, 16 mm long. Rename it to `Bolt Thread`.
-9. Add a second cosmetic thread on the front edge of the nut's hole, 5.2 mm long. Set Size to M6, because the 5 mm hole alone reads as M5. Rename it to `Nut Thread`.
+9. Add a second cosmetic thread on the front edge of the nut's hole, 5.2 mm long. Check that Size says M6. Rename it to `Nut Thread`.
 
 ## Check your result
 
