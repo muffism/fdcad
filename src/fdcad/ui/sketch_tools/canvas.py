@@ -824,7 +824,26 @@ class SketchCanvas(QWidget):
                 d -= tol  # a point in reach wins over the curve through it (D434)
             if d <= tol and (best is None or d < best[0]):
                 best = (d, e.id)
-        return best[1] if best else None
+        return self._rim_or_centre(best[1], p, skip) if best else None
+
+    def _rim_or_centre(self, hit: str, p: Vec, skip: set[str] | None = None) -> str:
+        """The circle or arc around the point ``hit`` when ``p`` is nearer to its rim than
+        to the point, else ``hit``. The centre of a small hole is always in reach, so it
+        won everywhere and the hole could not be picked (D3023)."""
+        sk = self.edit.sketch
+        if not isinstance(sk.entities.get(hit), Point):
+            return hit
+        at = sk.xy(hit)
+        reach = min(dist(at, p), self.tolerance)
+        near = [
+            (distance_to(sk, e.id, p), e.id)
+            for e in sk.entities.values()
+            if isinstance(e, Circle | Arc)
+            and dist(sk.xy(e.center), at) < 1e-6
+            and not self.hidden_construction(e)
+            and not (skip and e.id in skip)
+        ]
+        return min([n for n in near if n[0] < reach], default=(0.0, hit))[1]
 
     # Mouse ----------------------------------------------------------------------------
 
@@ -1134,6 +1153,11 @@ class SketchCanvas(QWidget):
         if self.dimension_mode:
             self.snap = self._snap_at(pos)
             self.hover = self.pick(pos)
+            at_centre = self.snap.kind in ("point", "center") and self.snap.target is not None
+            if at_centre and isinstance(
+                self.edit.sketch.entities.get(self.hover or ""), Circle | Arc
+            ):
+                self.snap = None  # the click takes the rim, so show no centre (D3023)
             self._update_preview(pos)
             self.update()
             return
@@ -1481,7 +1505,9 @@ class SketchCanvas(QWidget):
                 snap.kind == "center" and self.options.dimension_centres
             )  # TR418: the Sketch preferences can turn either off
             if allowed and snap.target in self.edit.sketch.entities:
-                hit = snap.target  # the highlighted point wins over a curve (D434)
+                # The highlighted point wins over a curve (D434), but not a small hole's
+                # centre over its rim (D3023).
+                hit = self._rim_or_centre(snap.target, self.to_sketch(pos))
         if hit is not None and hit in self.edit.sketch.entities:
             if hit not in self.dim_picks and len(self.dim_picks) < 3:
                 self.dim_picks.append(hit)
@@ -1528,7 +1554,10 @@ class SketchCanvas(QWidget):
         dtype = locked_type(dtype, self.dim_lock)  # TR111 item 1 (D1707)
         self.dim_lock = None
         if dtype is None:
-            self.status_message.emit(strings.DIMENSION_NOT_POSSIBLE)
+            alone = len(self.dim_picks) == 1
+            self.status_message.emit(
+                strings.DIMENSION_NEEDS_SECOND if alone else strings.DIMENSION_NOT_POSSIBLE
+            )
             self._drop_copies()
             self.dim_picks = []
             self.update()

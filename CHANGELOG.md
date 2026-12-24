@@ -13,6 +13,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - The Text window starts in the Text field, so you can type at once. OK keeps the font of every text in the sketch: a text with the default font could take the font of another one (D3022).
 - A double click on a feature with a warning or an error edits it. The box with the message opened on the first click and took the second one.
 - The sketch editor no longer starts a temporary guide on the point you just clicked. Its message hid what the click had to say.
+- A small hole or slot end can be selected and dimensioned by a click on its rim. Its centre took every click before, unless you zoomed in (D3023). Smart Dimension on one point now says that it needs a second item.
 
 ## [1.0.0] - 2026-12-23
 
