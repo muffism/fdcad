@@ -7,6 +7,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 ### Fixed
 
 - Diameters shown on the model after clicking a feature or sketch have their sign again. It was drawn as an empty box, for example in front of 8.00.
+- Enter or Z in an open sketch repeats the last sketch tool, never a feature command. Before, one Enter too many could close the sketch and open, for example, an empty Lofted Boss (D3090).
 
 ## [1.0.0] - 2026-12-23
 

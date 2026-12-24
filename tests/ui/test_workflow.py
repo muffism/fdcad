@@ -636,6 +636,24 @@ def test_enter_escape_axis_pick_and_sketch_under_the_preview(
     assert tab.visible_sketch_ids() == []
 
 
+def test_enter_in_a_sketch_never_starts_the_last_feature(qtbot: QtBot, window: MainWindow) -> None:
+    """Enter with no tool in an open sketch repeats a sketch tool, or does nothing. It
+    closed the sketch and opened the last feature command (D3090)."""
+    tab = new_part(qtbot, window)
+    mode, panel, tree = window.sketch_mode, window.panel, window.tree
+    assert mode is not None and panel is not None and tree is not None
+    tree.select(plane_id(tab, "Front Plane"))
+    window.commands.trigger("feature.extrude")
+    ready_canvas(qtbot, window, (15.0, 15.0))
+    window.commands.trigger("sketch.select")
+    window.commands.trigger("edit.repeat")
+    assert mode.is_open and window.editing == "sketch"
+    window.commands.trigger("sketch.circle")
+    window.commands.trigger("sketch.select")
+    window.commands.trigger("edit.repeat")
+    assert mode.is_open and window.commands.actions["sketch.circle"].isChecked()
+
+
 class _FakeView:
     def __init__(self) -> None:
         self.nav_count = 0

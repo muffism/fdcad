@@ -153,9 +153,14 @@ class CommandActions:
                 return True
         return False
 
-    def repeat(self) -> bool:
-        """Run the last repeatable command again (Enter or Z)."""
-        return self.last is not None and self.trigger(self.last)
+    def repeat(self, *, in_sketch: bool = False) -> bool:
+        """Run the last repeatable command again (Enter or Z). In an open sketch only a
+        sketch tool counts: a feature command would close the sketch (D3090)."""
+        last = self.last
+        if in_sketch:
+            tools = [c for c in self.recent if c.startswith("sketch.") and c != "sketch.sketch"]
+            last = tools[0] if tools else None
+        return last is not None and self.trigger(last)
 
     def gesture(self, context: str, dx: float, dy: float) -> str | None:
         """Run the command for a mouse gesture. Returns its id, or None."""

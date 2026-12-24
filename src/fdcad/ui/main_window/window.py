@@ -3086,7 +3086,7 @@ class MainWindow(QMainWindow):
         elif self.reference_tool.panel is not None:  # it began the command again, empty
             self.reference_tool.panel.enter()
         else:
-            self.commands.repeat()
+            self.commands.repeat(in_sketch=self.editing == "sketch")
 
     def _escape(self) -> None:
         """Escape in the 3D view stops a running rebuild or slow preview after a confirm

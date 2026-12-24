@@ -4602,3 +4602,7 @@ Reason: The budget should catch slow code, not a busy test machine.
 D2993: Work after 1.0.0 is version 1.0.1.dev0 with its own changelog section (2026-12-23). 1.0.0 is published, so its changelog section and release notes page no longer change. `tools/release_notes.py` uses the page of 1.0 for 1.0.0 only; a later 1.0.x has its own page or its changelog section. Fixes of what exists go in 1.0.x. New commands wait for the owner (D48).
 Status: Default
 Reason: A reader must be able to see what changed after the version they have.
+
+D3090: In an open sketch, Repeat Last Command repeats only a sketch tool (2026-12-23). Enter with no value box open and no tool running repeated whatever ran last. After a loft, opening one of its sketches and pressing Enter once closed the sketch and opened a new empty Lofted Boss panel. `Commands.repeat` takes `in_sketch` and then looks at the recent commands for the newest sketch tool; when there is none, Enter does nothing. Outside a sketch nothing changes. This narrows T10 and the note of D2950.
+Status: Default
+Reason: A key pressed out of habit must not leave the sketch.
