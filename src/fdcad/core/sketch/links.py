@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fdcad.core.sketch.model import Circle, Entity, Line, Point, Sketch, entity_points
+from fdcad.core.sketch.solver import line_distance
 
 Vec = tuple[float, float]
 #: ``(kind, name)``: ``("vertex", "vertex(...)")``, ``("edge", "edge(...)")`` or
@@ -256,7 +257,10 @@ def apply_links(sketch: Sketch, updates: list[LinkUpdate]) -> int:
             crossed = math.dist((p1.x, p1.y), b) + math.dist((p2.x, p2.y), a)
             if crossed < straight:
                 a, b = b, a
+            was = (p2.x - p1.x, p2.y - p1.y)
             (p1.x, p1.y), (p2.x, p2.y) = a, b
+            if was[0] * (b[0] - a[0]) + was[1] * (b[1] - a[1]) < 0:
+                _turn_sides(sketch, e.id)
         elif isinstance(e, Circle) and len(g) == 3:
             c = sketch.point(e.center)
             c.x, c.y, e.radius = g[0], g[1], g[2]
@@ -264,6 +268,14 @@ def apply_links(sketch: Sketch, updates: list[LinkUpdate]) -> int:
             continue
         moved += 1
     return moved
+
+
+def _turn_sides(sketch: Sketch, lid: str) -> None:
+    """Line ``lid`` now runs the other way: its left is its right (D3076)."""
+    for dim in sketch.dimensions:
+        ends = line_distance(sketch, dim)
+        if dim.side is not None and ends is not None and ends[1] == lid:
+            dim.side = -dim.side
 
 
 def updates_to_data(updates: list[LinkUpdate]) -> list[dict[str, Any]]:

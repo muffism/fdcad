@@ -23,6 +23,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 - The Thread panel shows a clearance stored in the thread as Print Fit, Clearance, and it can be changed there. In the nut and bolt sample the panel said Print Fit None, and a fit chosen there changed nothing. The nut and bolt and hex fasteners tutorials name the tools and fields as the app does.
 - The right click menu of a value in a feature's panel has Configurations again, so one configuration can get its own value. The menu with Name This Value showed in its place. In the Design Table, Esc and the close button ask before changes are lost, and a new row is scrolled into view.
 - A dimension from a sketch line or point to an edge of the part stays a distance when its text is placed outside the part. It became a diameter, so the line went to half the typed distance. Symmetric angles to a part edge are gone in the same way.
+- A distance to a line or an edge of the part keeps its side. A new width could put a wall on the outside of the edge it was dimensioned from, without a word. Changed variables and Update Copies keep the side too. Parts saved before keep the geometry they had, and get a warning when a changed value put something on the other side.
 
 ## [1.0.0] - 2026-12-23
 

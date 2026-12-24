@@ -8,13 +8,14 @@ the user's own relations and dimensions named as the cause of any conflict.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
 import planegcs
 
+from fdcad.core.document.model import Param
 from fdcad.core.sketch.freeform import LENGTH_DEPTH, Vec, arc_params, axes, spline_length
 from fdcad.core.sketch.model import (
     RELATION_TYPES,
@@ -81,8 +82,11 @@ class _Builder:
         sketch: Sketch,
         start: dict[str, tuple[float, float]] | None = None,
         active: set[str] | frozenset[str] = frozenset(),
+        signed: Mapping[str, int] | None = None,
     ) -> None:
         self.sk = sketch
+        #: Distances to a line built with the side they must land on (D3076).
+        self.signed = signed or {}
         self.start = start or {}
         #: Limits and segment ends the solver holds this time (TR342, D1311).
         self.active = active
@@ -846,7 +850,7 @@ class _Builder:
             tag = self._curve_distance(dim, value)
         elif dim.type == "doubled_distance":
             point, axis = _doubled_parts(self.sk, ents)
-            tag = s.set_p2l_distance(self.points[point], self.lines[axis], value / 2)
+            tag = self._to_line(dim, point, axis, value / 2)
         elif dim.type == "distance":
             if kinds == ["line"]:
                 line = self.line(ents[0])
@@ -855,10 +859,10 @@ class _Builder:
                 tag = s.set_p2p_distance(self.points[ents[0]], self.points[ents[1]], value)
             elif sorted(kinds) == ["line", "point"]:
                 pt, ln = (ents[0], ents[1]) if kinds[0] == "point" else (ents[1], ents[0])
-                tag = s.set_p2l_distance(self.points[pt], self.lines[ln], value)
+                tag = self._to_line(dim, pt, ln, value)
             elif kinds == ["line", "line"]:
                 other = self.line(ents[1])
-                tag = s.set_p2l_distance(self.points[other.p1], self.lines[ents[0]], value)
+                tag = self._to_line(dim, other.p1, ents[0], value)
             else:
                 raise SketchSolveError(
                     "Distance needs points or lines. "
@@ -903,6 +907,22 @@ class _Builder:
                 f"Unknown dimension type '{dim.type}'. Delete it and add it again."
             )
         self.record(ref, tag)
+
+    def _to_line(self, dim: Dimension, pid: str, lid: str, value: float) -> Any:
+        """Point ``pid`` lies ``value`` from line ``lid``: on either side, or on the side
+        in ``signed`` for a level or upright line (D3076)."""
+        s = self.s
+        side = self.signed.get(dim.id)
+        if side is not None:
+            line = self.line(lid)
+            (x1, y1), (x2, y2) = self.sk.xy(line.p1), self.sk.xy(line.p2)
+            ux, uy = _unit(x2 - x1, y2 - y1)
+            for axis, off in ((0, -uy * side), (1, ux * side)):  # toward the point
+                if abs(abs(off) - 1.0) < 1e-9:
+                    a = s.get_point_param_ids(self.points[line.p1])[axis]
+                    b = s.get_point_param_ids(self.points[pid])[axis]
+                    return s.difference(a, b, s.add_fixed_param(math.copysign(value, off)))
+        return s.set_p2l_distance(self.points[pid], self.lines[lid], value)
 
     def _path_length(self, ents: list[str], value: float) -> list[Any]:
         """The lengths of the lines and arcs ``ents`` add up to ``value`` (TR45): a
@@ -1244,6 +1264,156 @@ def _point_line_distance(sketch: Sketch, pid: str, lid: str) -> float:
     return abs((px - x1) * uy - (py - y1) * ux)
 
 
+def line_distance(sketch: Sketch, dim: Dimension) -> tuple[str, str] | None:
+    """The (point, line) ids a distance to a line is measured between, else None. For
+    two lines the point is an end of the second one, as the solver measures it."""
+    ents = dim.entities
+    if dim.type not in ("distance", "doubled_distance") or len(ents) != 2:
+        return None
+    first, second = (sketch.entities.get(e) for e in ents)
+    if dim.type == "doubled_distance":
+        first, second = second, first
+    if isinstance(first, Line) and isinstance(second, Line):
+        return second.p1, first.id
+    if isinstance(first, Point) and isinstance(second, Line):
+        return first.id, second.id
+    if isinstance(first, Line) and isinstance(second, Point):
+        return second.id, first.id
+    return None
+
+
+def line_side(sketch: Sketch, dim: Dimension) -> int:
+    """+1 when the point of a distance to a line lies left of the line, -1 when right,
+    0 on the line or for any other dimension (D3076)."""
+    ends = line_distance(sketch, dim)
+    if ends is None:
+        return 0
+    line = sketch.entities[ends[1]]
+    if not isinstance(line, Line):
+        return 0
+    (x1, y1), (x2, y2) = sketch.xy(line.p1), sketch.xy(line.p2)
+    px, py = sketch.xy(ends[0])
+    ux, uy = _unit(x2 - x1, y2 - y1)
+    off = ux * (py - y1) - uy * (px - x1)
+    return 0 if abs(off) < 1e-6 else (1 if off > 0 else -1)
+
+
+def mark_sides(sketch: Sketch) -> None:
+    """Store the side each distance to a line lies on now, for ``solve`` to keep it."""
+    for dim in sketch.dimensions:
+        side = line_side(sketch, dim)
+        if side:
+            dim.side = side
+
+
+def _crossed(sketch: Sketch) -> dict[str, int]:
+    """Distances to a line that are on the other side of it than the one they keep."""
+    out: dict[str, int] = {}
+    for dim in sketch.dimensions:
+        if dim.side is None or not dim.driving or dim.off:
+            continue
+        if line_side(sketch, dim) == -dim.side:
+            out[dim.id] = dim.side
+    return out
+
+
+#: Solves spent on small steps before the plain solution is taken (D3076).
+_MAX_STEPS = 60
+
+
+def _places(sketch: Sketch) -> dict[str, tuple[float, ...]]:
+    return {
+        e.id: (e.x, e.y) if isinstance(e, Point) else (e.radius,)
+        for e in sketch.entities.values()
+        if isinstance(e, Point | Circle)
+    }
+
+
+def _put_back(sketch: Sketch, places: dict[str, tuple[float, ...]]) -> None:
+    for eid, at in places.items():
+        e = sketch.entities[eid]
+        if isinstance(e, Point):
+            e.x, e.y = at
+        elif isinstance(e, Circle):
+            e.radius = at[0]
+
+
+def _collapsed(sketch: Sketch, lengths: dict[str, float]) -> bool:
+    """True when a line that had a length has none now."""
+    return any(length > 1e-3 and _line_length(sketch, e) < 1e-6 for e, length in lengths.items())
+
+
+def _line_length(sketch: Sketch, lid: str) -> float:
+    line = sketch.entities[lid]
+    assert isinstance(line, Line)
+    return math.dist(sketch.xy(line.p1), sketch.xy(line.p2))
+
+
+def _keep_sides(sketch: Sketch, before: dict[str, tuple[float, ...]]) -> bool:
+    """Look for the solution with every distance to a line on the side it keeps, from
+    the places ``before`` the solve (D3076). The sketch is unchanged when none is found.
+
+    A distance to a line has two solutions, and a large change could land on the far
+    one: a wall inside an edge came out outside it."""
+    found = _places(sketch)
+    _put_back(sketch, before)
+    lengths = {
+        e.id: _line_length(sketch, e.id) for e in sketch.entities.values() if isinstance(e, Line)
+    }
+    _put_back(sketch, found)
+
+    def wrong() -> bool:
+        return bool(_crossed(sketch)) or _collapsed(sketch, lengths)
+
+    if not wrong():
+        return False
+    _put_back(sketch, before)
+    b = _build(sketch, signed={d.id: d.side for d in sketch.dimensions if d.side is not None})
+    if _solved(b.s.solve()):
+        b.write_back()
+        if not wrong():
+            return True
+        _put_back(sketch, before)
+    if _solve_in_steps(sketch, wrong):
+        return True
+    _put_back(sketch, found)
+    return False
+
+
+def _solve_in_steps(sketch: Sketch, wrong: Callable[[], bool]) -> bool:
+    """Take the lengths to their values in small steps, so the solver stays with the
+    solution it is on. A step that leaves it is halved."""
+    changed = []
+    for dim in sketch.dimensions:
+        if dim.driving and not dim.off and not dim.limit and dim.type != "angle":
+            now = measure(sketch, dim)
+            if abs(now - dim.param.value) > 1e-9:
+                changed.append((dim, dim.param, now))
+    done, step = 0.0, 0.5
+    try:
+        for _solve in range(_MAX_STEPS):
+            at = min(1.0, done + step)
+            for dim, param, start in changed:
+                dim.param = Param(param.expr, start + (param.value - start) * at)
+            places = _places(sketch)
+            b = _build(sketch)
+            good = _solved(b.s.solve())
+            if good:
+                b.write_back()
+                good = not wrong()
+            if not good:
+                _put_back(sketch, places)
+                step /= 2
+            elif at >= 1.0:
+                return True
+            else:
+                done, step = at, step * 1.5
+        return False
+    finally:
+        for dim, param, _start in changed:
+            dim.param = param
+
+
 def _doubled_parts(sketch: Sketch, ents: list[str]) -> tuple[str, str]:
     """The measured point and the axis line of a doubled distance (T4.1, revolve profiles)."""
     if len(ents) != 2:
@@ -1299,8 +1469,9 @@ def _build(
     sketch: Sketch,
     start: dict[str, tuple[float, float]] | None = None,
     active: set[str] | frozenset[str] = frozenset(),
+    signed: Mapping[str, int] | None = None,
 ) -> _Builder:
-    b = _Builder(sketch, start, active)
+    b = _Builder(sketch, start, active, signed)
     b.add_geometry()
     for index, rel in enumerate(sketch.relations):
         if not rel.off:  # switched off: kept, but no effect (TR109); indexes stay
@@ -1519,7 +1690,8 @@ def solve(sketch: Sketch) -> SolveResult:
     SketchSolveError when a relation or dimension names unsuitable entities.
     """
     active: set[str] = set()
-    for _round in range(8):
+    before = _places(sketch) if any(d.side is not None for d in sketch.dimensions) else None
+    for _round in range(9):
         b = _build(sketch, active=active)
         diagnosis = b.s.diagnose()
         conflicting = b.refs(list(diagnosis.conflicting))
@@ -1527,6 +1699,10 @@ def solve(sketch: Sketch) -> SolveResult:
         solved = _solved(b.s.solve())
         if solved:
             b.write_back()
+            if before is not None:
+                places, before = before, None  # once
+                if _keep_sides(sketch, places):
+                    continue  # solved again from there, for the status of the sketch
         # TR342 (D1311): limits and segment ends the result passes are held, then the
         # sketch is solved again from there.
         passed = limit_violations(sketch) - active if solved else set()

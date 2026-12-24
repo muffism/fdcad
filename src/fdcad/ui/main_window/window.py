@@ -3357,7 +3357,7 @@ class MainWindow(QMainWindow):
 
         from fdcad.core.sketch.links import apply_links, updates_from_data
         from fdcad.core.sketch.model import sketch_from_data, sketch_to_data
-        from fdcad.core.sketch.solver import SketchSolveError, solve
+        from fdcad.core.sketch.solver import SketchSolveError, mark_sides, solve
         from fdcad.ui.commands.document import ReplaceFeature
 
         try:
@@ -3365,6 +3365,9 @@ class MainWindow(QMainWindow):
         except KeyError:
             return False
         sketch = sketch_from_data(feature.data)
+        with contextlib.suppress(SketchSolveError):
+            solve(sketch)  # as it is built now, so each side is the one on screen
+        mark_sides(sketch)
         if not apply_links(sketch, updates_from_data(fix.data.get("updates"))):
             return False
         with contextlib.suppress(SketchSolveError):

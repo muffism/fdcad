@@ -28,7 +28,7 @@ from fdcad.core.features.base import (
 from fdcad.core.plane_normal import plane_normal
 from fdcad.core.sketch.model import Sketch, sketch_from_data
 from fdcad.core.sketch.profiles import ProfileError, SketchPlane, build_profile, region_profile
-from fdcad.core.sketch.solver import SketchSolveError, SketchStatus, solve
+from fdcad.core.sketch.solver import SketchSolveError, SketchStatus, line_side, solve
 
 if TYPE_CHECKING:
     from fdcad.core.sketch.regions import Region
@@ -36,6 +36,10 @@ if TYPE_CHECKING:
 UNEVEN_POLYGON = (
     "{name}: the {sides} sides around a circle are equal but their corners are not. For a "
     "regular polygon, edit the sketch, right click a side, choose Edit Polygon and click OK."
+)
+OTHER_SIDE = (
+    "{name}: a changed value put the geometry of {sizes} on the other side of the line it is "
+    "measured from. Edit the sketch, drag it back across the line and click OK."
 )
 
 
@@ -129,6 +133,7 @@ class SketchFeature(FeatureType):
                 from fdcad.core.sketch.pierce import place_pierced
 
                 links += place_pierced(sketch, plane, feature.refs["pierce"], ctx, feature.name)
+            sides = {d.id: line_side(sketch, d) for d in sketch.dimensions if d.driving}
             solved = solve(sketch)
         except (ValueError, SketchSolveError) as exc:
             raise FeatureError(f"{feature.name}: {exc}") from exc
@@ -137,6 +142,23 @@ class SketchFeature(FeatureType):
             issues.append(Issue(FeatureState.ERROR, f"{feature.name}: {solved.message}"))
         else:
             from fdcad.core.sketch.polygon_edit import uneven_polygons
+
+            # Sketches saved before the side was stored can still land on the other one
+            # (D3076); their geometry is left as it was, but not without a word.
+            crossed = [
+                d for d in sketch.dimensions if line_side(sketch, d) * sides.get(d.id, 0) < 0
+            ]
+            if crossed:
+                sizes = ", ".join(d.param.expr.lstrip("=").strip() for d in crossed[:3])
+                issues.append(
+                    Issue(
+                        FeatureState.WARNING,
+                        OTHER_SIDE.format(name=feature.name, sizes=sizes),
+                        [],
+                        [e for d in crossed for e in d.entities],
+                        "distance_side",
+                    )
+                )
 
             for info in uneven_polygons(sketch):
                 issues.append(

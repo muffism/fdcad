@@ -44,6 +44,7 @@ from fdcad.core.sketch.solver import (
     SolveResult,
     defined_entities,
     drag,
+    mark_sides,
     measure,
     solve,
 )
@@ -154,7 +155,8 @@ class SketchEdit:
         self.mirror_axis: str | None = None
         #: A status note left by a change (read once with :meth:`take_note`).
         self.note = ""
-        self.refresh()
+        self.refresh(mark=False)  # opens on the solution the rebuild has
+        mark_sides(self.sketch)
 
     def take_note(self) -> str:
         """The status note left by the last change, once."""
@@ -226,12 +228,15 @@ class SketchEdit:
 
     # Solving ------------------------------------------------------------------------
 
-    def refresh(self, full: bool = True) -> None:
-        """Solve and update status. ``full`` also works out which entities are defined."""
+    def refresh(self, full: bool = True, mark: bool = True) -> None:
+        """Solve and update status. ``full`` also works out which entities are defined.
+        With ``mark`` each distance to a line keeps the side it is on now (D3076)."""
         from fdcad.core.sketch.problems import solve_around
         from fdcad.core.sketch.sides import broken_locks, signature
 
         before = signature(self.sketch)
+        if mark:
+            mark_sides(self.sketch)
         try:
             # Dangling items are left out so the rest still solves (TR38, D1301).
             self.result, self.dangling = solve_around(self.sketch)
@@ -242,6 +247,8 @@ class SketchEdit:
             self.error = str(exc)
         if self.result is not None and self.result.solved:
             follow_references(self.sketch, self.result.measured)
+            if mark:
+                mark_sides(self.sketch)
             after = signature(self.sketch)
             self._note_jumps(before, after)
             self.broken_locks = broken_locks(self.sketch, after)
@@ -468,7 +475,7 @@ class SketchEdit:
             return 0
         self.checkpoint()
         moved = apply_links(self.sketch, updates)
-        self.refresh()
+        self.refresh(mark=False)  # the sketch keeps its side of the edges that moved
         return moved
 
     def line(self, eid: str) -> Line:
