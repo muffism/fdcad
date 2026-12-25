@@ -223,3 +223,30 @@ def test_an_edge_at_the_height_of_a_corner() -> None:
     third = 60 * h / 2 * 10 / 3  # the area times a third of the inner radius
     found = area_moment(outline([(p, q, None) for p, q in pieces]))
     assert found == pytest.approx(third, rel=1e-3)
+
+
+def test_a_round_roof_is_quick_while_the_window_is_busy() -> None:
+    """The depth was found in thousands of small steps, and each waited for Python's lock:
+    with the mouse moving, 0.2 s became 10 s."""
+    import threading
+    import time
+
+    s = Sketch()
+    _circle(s, 0, 0, 25)
+    doc, fid = _roof(s, build="exact")
+    stop = threading.Event()
+
+    def busy() -> None:
+        while not stop.is_set():
+            sum(range(2000))
+
+    window = threading.Thread(target=busy, daemon=True)
+    window.start()
+    try:
+        start = time.monotonic()
+        assert _built(doc, fid).state is FeatureState.OK
+        took = time.monotonic() - start
+    finally:
+        stop.set()
+        window.join()
+    assert took < 5  # about 1 s

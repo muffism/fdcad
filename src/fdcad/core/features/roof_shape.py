@@ -38,7 +38,10 @@ FEET = 200
 #: Arcs are followed with lines over at most this angle to tell inside from outside.
 ARC_STEP = math.radians(5)
 #: Cells of the grid that finds the deepest point, along each side of the outline's box.
-CELLS = 240
+CELLS = 120
+#: Points times pieces worked on in one step. Many small steps are quick on their own, but
+#: each waits for Python's lock while the window is busy: 0.2 s became 10 s (D2996).
+BATCH = 2_000_000
 #: The solid may differ this much (part of the volume) from the volume worked out.
 VOLUME_MATCH = 0.002
 
@@ -120,11 +123,16 @@ def _size(vectors: Array) -> Array:
 
 def _inside(points: Array, a: Array, b: Array) -> NDArray[np.bool_]:
     """Which points lie inside the closed loops made of the pieces (even odd rule)."""
+    sloped = a[:, 1] != b[:, 1]
+    a, b = a[sloped], b[sloped]
+    lean = (b[:, 0] - a[:, 0]) / (b[:, 1] - a[:, 1])
+    start = a[:, 0] - a[:, 1] * lean
     out: NDArray[np.bool_] = np.zeros(len(points), bool)
-    for (ax, ay), (bx, by) in zip(a, b, strict=True):
-        if ay != by:
-            spans = (ay > points[:, 1]) != (by > points[:, 1])
-            out ^= spans & (points[:, 0] < ax + (points[:, 1] - ay) * (bx - ax) / (by - ay))
+    size = max(1, BATCH // max(1, len(a)))
+    for k in range(0, len(points), size):
+        x, y = points[k : k + size, :1], points[k : k + size, 1:]
+        crossed = ((a[:, 1] > y) != (b[:, 1] > y)) & (x < start + y * lean)
+        out[k : k + size] = np.count_nonzero(crossed, axis=1) % 2 == 1
     return out
 
 
@@ -181,12 +189,15 @@ def deepest(line: Outline) -> float:
     cell = float(np.hypot(*step)) + line.sag
     if not len(points):
         return cell
-    away = np.full(len(points), np.inf)
-    for a, b in zip(starts, stops, strict=True):
-        along = b - a
-        t = np.clip(((points - a) @ along) / (along @ along), 0.0, 1.0)
-        away = np.minimum(away, _size(points - a - t[:, None] * along))
-    return float(away.max()) + cell
+    along = stops - starts
+    square = (along**2).sum(axis=1)
+    away = 0.0
+    size = max(1, BATCH // len(starts))
+    for k in range(0, len(points), size):
+        to = points[k : k + size, None] - starts
+        t = np.clip((to * along).sum(axis=2) / square, 0.0, 1.0)
+        away = max(away, float(_size(to - t[..., None] * along).min(axis=1).max()))
+    return away + cell
 
 
 def _reach(line: Outline, skip: list[int], feet: Array, ways: Array, most: float) -> Array:
@@ -215,19 +226,18 @@ def _reach(line: Outline, skip: list[int], feet: Array, ways: Array, most: float
         on = ((centre - a[None]) * along[None]).sum(axis=2) / square
         r = np.where((on > 0) & (on < 1) & (np.abs(gap) > 1e-9), r, np.inf)
         reach = np.minimum(reach, np.nan_to_num(r, nan=np.inf).min(axis=1, initial=np.inf))
-        for arc in arcs:  # or an arc: from within its circle, or from outside it
-            from_centre = feet - np.array(arc.centre)
-            over = (from_centre**2).sum(axis=1) - arc.radius**2
-            lean = (from_centre * ways).sum(axis=1)
-            if arc.inward:
-                over, closing = -over, arc.radius + lean
-            else:
-                closing = arc.radius - lean
+        if arcs:  # or an arc: from within its circle, or from outside it
+            from_centre = feet[:, None] - np.array([arc.centre for arc in arcs])
+            radius = np.array([arc.radius for arc in arcs])
+            side = np.array([-1.0 if arc.inward else 1.0 for arc in arcs])
+            over = side * ((from_centre**2).sum(axis=2) - radius**2)
+            closing = radius - side * (from_centre * ways[:, None]).sum(axis=2)
             r = np.where((over > 1e-9) & (closing > 1e-12), over / (2 * closing), np.inf)
-            met = from_centre + r[:, None] * ways
-            turn = np.arctan2(met[:, 1], met[:, 0]) - arc.start
-            on_arc = np.mod(turn, 2 * math.pi) <= arc.sweep
-            reach = np.minimum(reach, np.where(on_arc & np.isfinite(r), r, np.inf))
+            met = from_centre + r[..., None] * ways[:, None]
+            turn = np.arctan2(met[..., 1], met[..., 0]) - np.array([arc.start for arc in arcs])
+            on_arc = np.mod(turn, 2 * math.pi) <= np.array([arc.sweep for arc in arcs])
+            r = np.where(on_arc & np.isfinite(r), r, np.inf)
+            reach = np.minimum(reach, r.min(axis=1))
     return reach
 
 
