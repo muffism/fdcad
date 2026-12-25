@@ -36,12 +36,12 @@ def test_a_new_roof_is_built_the_right_way_and_stays_so_when_edited(
         finish(win, True)
         assert idle(tab)
         roof = tab.session.document.features[-1]
-        assert roof.type == "roof" and roof.params["corners"] == "exact"
+        assert roof.type == "roof" and roof.params["build"] == "exact"
         win.edit_feature(roof.id)
         pump(5)
         assert win.panel is not None and win.panel.is_editing
         finish(win, True)
         assert idle(tab)
-        assert tab.session.document.features[-1].params["corners"] == "exact"
+        assert tab.session.document.features[-1].params["build"] == "exact"
     finally:
         close_window(win)

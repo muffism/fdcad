@@ -73,7 +73,7 @@ COMMAND_TYPES: dict[str, tuple[str, dict[str, Any]]] = {
     "feature.hinge": ("hinge", {}),  # TR404 (D2008)
     "feature.face_seats": ("face_seats", {}),  # TR405 (D2009)
     "feature.stone_setting": ("stone_setting", {}),  # TR408 item 2 (D2410)
-    "feature.roof": ("roof", {"corners": "exact"}),  # TR258 item 1 (D2414, D2996)
+    "feature.roof": ("roof", {"build": "exact"}),  # TR258 item 1 (D2414, D2996)
     "feature.sprue_tree": ("sprue_tree", {}),  # TR408 item 3 (D2411)
     "feature.transition_spiral": ("transition_spiral", {}),  # TR408 item 1 (D2010)
     "feature.edge_profile": ("edge_profile", {}),  # TR243 (D2011)

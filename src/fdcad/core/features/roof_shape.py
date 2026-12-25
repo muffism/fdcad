@@ -2,7 +2,8 @@
 
 A point of the roof is ``rise`` times its distance to the nearest outline piece above
 the sketch. The solid is the outline's prism less, for every piece, the space above the
-slope over that piece. Two things keep that cut quick and right:
+slope over that piece. A piece is a line or an arc; any other curve is followed with
+short lines. Three things keep that cut quick and right:
 
 - The cutter of a piece ends where a neighbour across an outside corner is nearer, along
   the line half way between the two. Without that all cutters cross each other over the
@@ -11,6 +12,8 @@ slope over that piece. Two things keep that cut quick and right:
   full cone touches both slopes along a line without crossing them, and the kernel then
   now and then loses a piece: a rectangle with a square courtyard came out 4 percent too
   large.
+- The slope over an arc is a cone. Followed with short lines, a circle left loose chips
+  between the arc and its lines, each a body of its own.
 
 The volume is compared with one worked out from the outline without the kernel, and a
 result that does not match is made in another way or refused. No Qt.
@@ -20,7 +23,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -32,6 +35,8 @@ SAME = 1e-5
 #: Points along a piece, and round an inside corner, where the reach of the slope is
 #: worked out.
 FEET = 200
+#: Arcs are followed with lines over at most this angle to tell inside from outside.
+ARC_STEP = math.radians(5)
 #: Cells of the grid that finds the deepest point, along each side of the outline's box.
 CELLS = 240
 #: The solid may differ this much (part of the volume) from the volume worked out.
@@ -40,6 +45,48 @@ VOLUME_MATCH = 0.002
 
 class RoofShapeError(Exception):
     """The kernel gave no roof, or a wrong one."""
+
+
+@dataclass(frozen=True)
+class Arc:
+    """An arc of the outline: ``sweep`` counter clockwise from ``start`` (radians).
+    ``inward``: the area lies on the side of the centre."""
+
+    centre: tuple[float, float]
+    radius: float
+    start: float
+    sweep: float
+    inward: bool = True
+
+    def point(self, turn: float) -> Array:
+        """The point at that angle."""
+        return np.array(self.centre) + self.radius * np.array([math.cos(turn), math.sin(turn)])
+
+    @property
+    def ends(self) -> list[tuple[Array, Array, Array]]:
+        """Each end, the direction along the arc from there, and the normal into the area.
+        A full circle has none."""
+        if self.sweep > 2 * math.pi - 1e-9:
+            return []
+        out = []
+        for turn, way in ((self.start, 1.0), (self.start + self.sweep, -1.0)):
+            radial = np.array([math.cos(turn), math.sin(turn)])
+            along = np.array([-radial[1], radial[0]]) * way
+            out.append((self.point(turn), along, -radial if self.inward else radial))
+        return out
+
+
+@dataclass(frozen=True)
+class Corner:
+    """Where pieces ``i`` and ``j`` meet (lines first, then arcs), with the normal of
+    each there. ``inner``: the corner points into the area."""
+
+    i: int
+    j: int
+    at: Array
+    first: Array
+    second: Array
+    inner: bool
 
 
 @dataclass(frozen=True)
@@ -52,6 +99,13 @@ class Outline:
     b: Array
     normal: Array
     bulge: Array
+    arcs: tuple[Arc, ...]
+    #: All of the outline as short lines, to tell inside from outside, and how far these
+    #: are from the arcs at most.
+    loop: tuple[Array, Array]
+    sag: float
+    #: Keep the chips between a curve and its lines, as roofs before 1.0.1 have them.
+    chips: bool
 
     @property
     def length(self) -> Array:
@@ -76,37 +130,59 @@ def _inside(points: Array, a: Array, b: Array) -> NDArray[np.bool_]:
 
 def outline(
     pieces: Sequence[tuple[tuple[float, float], tuple[float, float], tuple[float, float] | None]],
+    arcs: Sequence[Arc] = (),
+    chips: bool = False,
 ) -> Outline:
     """The outline of ``(start, end, middle)`` pieces, where ``middle`` is the point half
-    way on the curve, None for a line. Pieces with no length are left out."""
+    way on the curve, None for a line, and of arcs (the side of each is found here).
+    Pieces with no length are left out."""
     kept = [p for p in pieces if math.dist(p[0], p[1]) > 1e-9]
-    a = np.array([p[0] for p in kept], float)
-    b = np.array([p[1] for p in kept], float)
+    a = np.array([p[0] for p in kept], float).reshape(-1, 2)
+    b = np.array([p[1] for p in kept], float).reshape(-1, 2)
+    chords: list[tuple[Array, Array]] = [(a, b)]
+    sag = 0.0
+    for arc in arcs:
+        steps = max(8, math.ceil(arc.sweep / ARC_STEP))
+        points = np.array([arc.point(arc.start + arc.sweep * k / steps) for k in range(steps + 1)])
+        chords.append((points[:-1], points[1:]))
+        sag = max(sag, arc.radius * (1 - math.cos(arc.sweep / steps / 2)))
+    # Rounded: where two pieces meet, the last digits of the corner differ, and a point at
+    # just that height would count one piece too many or too few.
+    loop = (
+        np.round(np.concatenate([c[0] for c in chords]), 9),
+        np.round(np.concatenate([c[1] for c in chords]), 9),
+    )
     along = b - a
     length = _size(along)
     normal = np.stack([-along[:, 1], along[:, 0]], axis=1) / length[:, None]
     middle = (a + b) / 2 + normal * (1e-4 * length)[:, None]
-    normal[~_inside(middle, a, b)] *= -1
+    normal[~_inside(middle, *loop)] *= -1
     bulge = [
         0.0 if p[2] is None else -float((np.array(p[2]) - a[k]) @ normal[k])
         for k, p in enumerate(kept)
     ]
-    return Outline(a, b, normal, np.array(bulge, float))
+    sided = []
+    for arc, (starts, ends) in zip(arcs, chords[1:], strict=True):
+        half = (starts[0] + ends[0]) / 2
+        toward = (np.array(arc.centre) - half) * 1e-4
+        sided.append(replace(arc, inward=bool(_inside((half + toward)[None], *loop)[0])))
+    return Outline(a, b, normal, np.array(bulge, float), tuple(sided), loop, sag, chips)
 
 
 def deepest(line: Outline) -> float:
     """No point inside the outline is farther than this from its edge."""
-    ends = np.concatenate([line.a, line.b])
+    starts, stops = line.loop
+    ends = np.concatenate([starts, stops])
     low, high = ends.min(axis=0), ends.max(axis=0)
     step = (high - low) / CELLS
     axes = [low[k] + (np.arange(CELLS) + 0.5) * step[k] for k in (0, 1)]
     points = np.stack(np.meshgrid(*axes), axis=-1).reshape(-1, 2)
-    points = points[_inside(points, line.a, line.b)]
-    cell = float(np.hypot(*step))
+    points = points[_inside(points, starts, stops)]
+    cell = float(np.hypot(*step)) + line.sag
     if not len(points):
         return cell
     away = np.full(len(points), np.inf)
-    for a, b in zip(line.a, line.b, strict=True):
+    for a, b in zip(starts, stops, strict=True):
         along = b - a
         t = np.clip(((points - a) @ along) / (along @ along), 0.0, 1.0)
         away = np.minimum(away, _size(points - a - t[:, None] * along))
@@ -115,18 +191,20 @@ def deepest(line: Outline) -> float:
 
 def _reach(line: Outline, skip: list[int], feet: Array, ways: Array, most: float) -> Array:
     """How far from each foot, straight along its way, no piece is nearer than the foot
-    (at most ``most``): the radius of the largest circle on that foot."""
-    others = np.ones(len(line.a), bool)
-    others[skip] = False
+    (at most ``most``): the radius of the largest circle on that foot. ``skip``: pieces
+    the feet lie on."""
+    others = np.array([k not in skip for k in range(len(line.a))], bool)
     a, b = line.a[others], line.b[others]
+    arcs = [arc for k, arc in enumerate(line.arcs) if len(line.a) + k not in skip]
+    points = np.array([end[0] for arc in line.arcs for end in arc.ends]).reshape(-1, 2)
     reach: Array = np.full(len(feet), most)
     with np.errstate(divide="ignore", invalid="ignore"):
-        for ends in (a, b):  # the circle grows until it meets the end of a piece
+        for ends in (a, b, points):  # the circle grows until it meets the end of a piece
             to = ends[None] - feet[:, None]
             ahead = (to * ways[:, None]).sum(axis=2)
             r = np.where(ahead > 1e-9, (to**2).sum(axis=2) / (2 * ahead), np.inf)
             reach = np.minimum(reach, r.min(axis=1, initial=np.inf))
-        along = b - a  # or the inside of one
+        along = b - a  # or the inside of a line
         square = (along**2).sum(axis=1)
         m = np.stack([-along[:, 1], along[:, 0]], axis=1) / np.sqrt(square)[:, None]
         gap = ((feet[:, None] - a[None]) * m[None]).sum(axis=2)
@@ -137,12 +215,25 @@ def _reach(line: Outline, skip: list[int], feet: Array, ways: Array, most: float
         on = ((centre - a[None]) * along[None]).sum(axis=2) / square
         r = np.where((on > 0) & (on < 1) & (np.abs(gap) > 1e-9), r, np.inf)
         reach = np.minimum(reach, np.nan_to_num(r, nan=np.inf).min(axis=1, initial=np.inf))
+        for arc in arcs:  # or an arc: from within its circle, or from outside it
+            from_centre = feet - np.array(arc.centre)
+            over = (from_centre**2).sum(axis=1) - arc.radius**2
+            lean = (from_centre * ways).sum(axis=1)
+            if arc.inward:
+                over, closing = -over, arc.radius + lean
+            else:
+                closing = arc.radius - lean
+            r = np.where((over > 1e-9) & (closing > 1e-12), over / (2 * closing), np.inf)
+            met = from_centre + r[:, None] * ways
+            turn = np.arctan2(met[:, 1], met[:, 0]) - arc.start
+            on_arc = np.mod(turn, 2 * math.pi) <= arc.sweep
+            reach = np.minimum(reach, np.where(on_arc & np.isfinite(r), r, np.inf))
     return reach
 
 
 def _tips(line: Outline, i: int, most: float) -> tuple[Array, Array]:
-    """Where the slope over piece ``i`` ends, for ``FEET`` points along it, and how far
-    from the piece that is."""
+    """Where the slope over line ``i`` ends, for ``FEET`` points along it, and how far
+    from the line that is."""
     t = ((np.arange(FEET) + 0.5) / FEET)[:, None]  # not at the ends: the reach is 0 there
     feet = line.a[i] * (1 - t) + line.b[i] * t
     ways = np.repeat(line.normal[i][None], FEET, axis=0)
@@ -153,48 +244,66 @@ def _tips(line: Outline, i: int, most: float) -> tuple[Array, Array]:
 def area_moment(line: Outline) -> float:
     """The distance to the nearest edge summed over the area: the volume of the roof with
     a slope of 45 degrees. Over each piece and round each inside corner the reach is known
-    point by point; a curve adds or takes the sliver between it and its straight piece."""
-    most = float(_size(np.ptp(np.concatenate([line.a, line.b]), axis=0)))
+    point by point; a curve adds or takes the chip between it and its straight piece."""
+    most = float(_size(np.ptp(np.concatenate(line.loop), axis=0)))
+    parts = (np.arange(FEET) + 0.5) / FEET
     total = 0.0
     for i, length in enumerate(line.length):
         _points, reach = _tips(line, i, most)
         total += float((reach**2).sum()) / 2 * float(length) / FEET
-    for i, j, corner, inner in _corners(line):
-        if inner and i < j:
-            first, angle = _opening(line, i, j)
-            turn = math.atan2(first[1], first[0]) + (np.arange(FEET) + 0.5) / FEET * angle
+    for k, arc in enumerate(line.arcs):
+        turn = arc.start + parts * arc.sweep
+        radial = np.stack([np.cos(turn), np.sin(turn)], axis=1)
+        feet = np.array(arc.centre) + arc.radius * radial
+        limit = arc.radius if arc.inward else most  # past the centre the far side is nearer
+        ways = -radial if arc.inward else radial
+        reach = _reach(line, [len(line.a) + k], feet, ways, limit)
+        bend = -1.0 if arc.inward else 1.0
+        strips = arc.radius * reach**2 / 2 + bend * reach**3 / 3
+        total += float(strips.sum()) * arc.sweep / FEET
+    for corner in _corners(line):
+        if corner.inner and corner.i < corner.j:
+            first, angle = _opening(corner)
+            turn = math.atan2(first[1], first[0]) + parts * angle
             ways = np.stack([np.cos(turn), np.sin(turn)], axis=1)
-            feet = np.repeat(corner[None], FEET, axis=0)
-            total += float((_reach(line, [i, j], feet, ways, most) ** 3).sum()) / 3 * angle / FEET
-    slivers = line.length * np.abs(line.bulge) * line.bulge * 4 / 15
-    return total + float(slivers.sum())
+            feet = np.repeat(corner.at[None], FEET, axis=0)
+            reach = _reach(line, [corner.i, corner.j], feet, ways, most)
+            total += float((reach**3).sum()) / 3 * angle / FEET
+    chips = line.length * np.abs(line.bulge) * line.bulge * 4 / 15
+    return total + float((chips if line.chips else np.minimum(chips, 0.0)).sum())
 
 
-def _corners(line: Outline) -> list[tuple[int, int, Array, bool]]:
-    """Pairs of pieces that meet: both, the corner, and True for an inside corner.
-    Pieces that go straight on have no corner."""
+def _corners(line: Outline) -> list[Corner]:
+    """Every corner, once from each of its two pieces. Pieces that go straight on, or
+    run into an arc without a bend, have none."""
+    ends: list[tuple[int, Array, Array, Array]] = []
+    for i, (a, b) in enumerate(zip(line.a, line.b, strict=True)):
+        along = (b - a) / line.length[i]
+        ends += [(i, a, along, line.normal[i]), (i, b, -along, line.normal[i])]
+    for k, arc in enumerate(line.arcs):
+        ends += [(len(line.a) + k, *end) for end in arc.ends]
+    if not ends:
+        return []
+    places = np.array([end[1] for end in ends])
     out = []
-    for i in range(len(line.a)):
-        for own in (line.a[i], line.b[i]):
-            for near, far in ((line.a, line.b), (line.b, line.a)):
-                for j in np.nonzero(np.hypot(*(near - own).T) < SAME)[0]:
-                    if j == i:
-                        continue
-                    side = float((far[j] - own) @ line.normal[i])
-                    if abs(side) > 1e-9 * line.length[j]:
-                        out.append((i, int(j), own, side < 0))
+    for i, at, _along, normal in ends:
+        for near in np.nonzero(_size(places - at) < SAME)[0]:
+            j, _at, along, other = ends[int(near)]
+            side = float(along @ normal)
+            if j != i and abs(side) > (1e-9 if max(i, j) < len(line.a) else 1e-6):
+                out.append(Corner(i, j, at, normal, other, side < 0))
     return out
 
 
 def has_inside_corner(line: Outline) -> bool:
     """True when two pieces of the outline meet at a corner that points inward."""
-    return any(inner for _i, _j, _corner, inner in _corners(line))
+    return any(corner.inner for corner in _corners(line))
 
 
-def _opening(line: Outline, i: int, j: int) -> tuple[Array, float]:
-    """At the inside corner of two pieces: the normal to start from, and the angle to
-    turn, counter clockwise, to the other normal."""
-    first, second = line.normal[i], line.normal[j]
+def _opening(corner: Corner) -> tuple[Array, float]:
+    """At an inside corner: the normal to start from, and the angle to turn, counter
+    clockwise, to the other normal."""
+    first, second = corner.first, corner.second
     if first[0] * second[1] - first[1] * second[0] < 0:
         first, second = second, first
     return first, math.acos(max(-1.0, min(1.0, float(first @ second))))
@@ -228,6 +337,7 @@ def roof_solid(
     from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
     from OCP.gp import gp_Vec
 
+    from fdcad.core.features.solids import solids
     from fdcad.core.occ import BRepAlgoAPI_Common, is_valid_shape
 
     deep, volume = deepest(line), rise * area_moment(line)
@@ -235,6 +345,8 @@ def roof_solid(
     up = gp_Vec(place(0, 0, 0), place(0, 0, 1))
     for trim, together in ((True, True), (True, False), (False, True)):
         shape = _cut(face, line, rise, deep, place, trim, together)
+        if shape is not None and not line.chips and bool((line.bulge > 0).any()):
+            shape = max(solids(shape), key=volume_of, default=None)
         if shape is None or not is_valid_shape(shape):
             continue
         if abs(volume_of(shape) - volume) > VOLUME_MATCH * volume:
@@ -257,8 +369,12 @@ def _cut(
 ) -> Any:
     """The prism over ``face`` less the space above every slope, or None."""
     from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon
-    from OCP.BRepPrimAPI import BRepPrimAPI_MakeCone, BRepPrimAPI_MakePrism
-    from OCP.gp import gp_Ax2, gp_Dir, gp_Vec
+    from OCP.BRepPrimAPI import (
+        BRepPrimAPI_MakeCone,
+        BRepPrimAPI_MakePrism,
+        BRepPrimAPI_MakeRevol,
+    )
+    from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_Vec
 
     from fdcad.core.features.solids import FUZZY_TOLERANCE
     from fdcad.core.occ import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, ShapeList, shape_list
@@ -266,14 +382,26 @@ def _cut(
     height = rise * deep * 1.02
     up = gp_Vec(place(0, 0, 0), place(0, 0, 1))
 
-    def prism(points: list[tuple[float, float, float]], move: Any) -> Any:
+    def flat(points: list[tuple[float, float, float]]) -> Any:
         polygon = BRepBuilderAPI_MakePolygon()
         for p in points:
             polygon.Add(place(*p))
         polygon.Close()
-        return BRepPrimAPI_MakePrism(
-            BRepBuilderAPI_MakeFace(polygon.Wire(), True).Face(), move
-        ).Shape()
+        return BRepBuilderAPI_MakeFace(polygon.Wire(), True).Face()
+
+    def prism(points: list[tuple[float, float, float]], move: Any) -> Any:
+        return BRepPrimAPI_MakePrism(flat(points), move).Shape()
+
+    def widening(at: Array, first: Array, radius: float, angle: float) -> Any:
+        """The space above a slope that rises away from a corner or an arc."""
+        x, y = float(at[0]), float(at[1])
+        point = place(x, y, 0)
+        toward = gp_Dir(gp_Vec(point, place(x + float(first[0]), y + float(first[1]), 0)))
+        axis = gp_Ax2(point, gp_Dir(up), toward)
+        top = radius + height / rise
+        if angle > 2 * math.pi - 1e-9:
+            return BRepPrimAPI_MakeCone(axis, radius, top, height).Shape()
+        return BRepPrimAPI_MakeCone(axis, radius, top, height, angle).Shape()
 
     corners = _corners(line)
     tools = ShapeList()
@@ -283,14 +411,14 @@ def _cut(
         back = max(0.0, float(line.bulge[i])) * 1.5
         area = [a - n * back, b - n * back, b + n * deep * 1.02, a + n * deep * 1.02]
         tips, _reaches = _tips(line, i, deep)
-        for first, j, corner, inner in corners:
-            if first != i or inner or not trim:
+        for corner in corners:
+            if corner.i != i or corner.inner or corner.j >= len(line.a) or not trim:
                 continue
-            away = n - line.normal[j]
+            away = n - corner.second
             away = away / np.hypot(*away)
             # Past a short neighbour this piece can be the nearest again: no trim then.
-            if float(((tips - corner) @ away).max()) <= 1e-6 * max(deep, 1.0):
-                area = _trimmed(area, corner, away)
+            if float(((tips - corner.at) @ away).max()) <= 1e-6 * max(deep, 1.0):
+                area = _trimmed(area, corner.at, away)
         if len(area) < 3:
             continue
         along = (b - a) / length
@@ -315,17 +443,31 @@ def _cut(
             [(float(p[0]), float(p[1]), -1.0) for p in area], up.Multiplied(height + 1.0)
         )
         tools.Append(BRepAlgoAPI_Common(column, slope).Shape())
-    for i, j, corner, inner in corners:  # a cone between the two pieces
-        if not inner or j < i:
+    for arc in line.arcs:
+        first = np.array([math.cos(arc.start), math.sin(arc.start)])
+        middle = np.array(arc.centre)
+        if not arc.inward:
+            tools.Append(widening(middle, first, arc.radius, arc.sweep))
             continue
-        toward_first, angle = _opening(line, i, j)
-        x, y = float(corner[0]), float(corner[1])
-        point = place(x, y, 0)
-        toward = gp_Dir(
-            gp_Vec(point, place(x + float(toward_first[0]), y + float(toward_first[1]), 0))
+        # Above the cone that rises to the middle of the arc.
+        edge, near = arc.radius, max(0.0, arc.radius - height / rise)
+        outer, inner = middle + first * edge, middle + first * near
+        side = [(*outer, 0.0), (*inner, rise * (edge - near)), (*inner, height), (*outer, height)]
+        if near > 0:
+            side.pop(2)
+        profile = flat([(float(x), float(y), float(z)) for x, y, z in side])
+        axis = gp_Ax1(place(float(middle[0]), float(middle[1]), 0), gp_Dir(up))
+        whole = arc.sweep > 2 * math.pi - 1e-9
+        turned = (
+            BRepPrimAPI_MakeRevol(profile, axis)
+            if whole
+            else BRepPrimAPI_MakeRevol(profile, axis, arc.sweep)
         )
-        axis = gp_Ax2(point, gp_Dir(up), toward)
-        tools.Append(BRepPrimAPI_MakeCone(axis, 0.0, height / rise, height, angle).Shape())
+        tools.Append(turned.Shape())
+    for corner in corners:  # a cone between the two pieces
+        if corner.inner and corner.i < corner.j:
+            start_at, angle = _opening(corner)
+            tools.Append(widening(corner.at, start_at, 0.0, angle))
     solid: Any = BRepPrimAPI_MakePrism(face, up.Multiplied(height)).Shape()
     if together:
         rounds = [tools]

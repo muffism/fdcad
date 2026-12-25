@@ -6,7 +6,7 @@ All notable changes to FDCAD are listed here. Versions follow semantic versionin
 
 ### Fixed
 
-- Roof: a round outline takes about a second. It took minutes, with a window that did not answer, also after Cancel. An outline with many holes has no live preview, says why, and is built outside the window (D2996).
+- Roof: an outline with circles or arcs takes a second or two, and gives smooth cones in one body. It took minutes, with a window that did not answer, also after Cancel, and left loose chips along each arc. An outline with dozens of holes has no live preview, says why, and is built outside the window (D2996).
 - Living Hinge: hundreds of slits are cut outside the window, so it keeps answering and Cancel works (D2997).
 - Roof: an outline with a hole gets the right shape. A square courtyard could come out 4 percent too large. A saved part keeps the shape it has; when that is wrong, the roof shows a warning with a button to build it right (D2996).
 - Tutorials: eight more pages open the finished part with File, Open Sample, not from a folder.

@@ -1478,15 +1478,17 @@ outlines; holes make courtyards). Params:
 - `max_height`: optional length: the roof is cut flat at this height above the
   sketch (0 or empty: up to the ridges).
 - `operation`: `boss` (default) or `cut`.
-- `corners`: `exact` in every roof made since 1.0.1. Without it (the same as
-  `as_saved`), a roof with an inside corner is built as before 1.0.1, which could give a wrong shape; a warning offers the
-  right one when the two differ (D2996).
+- `build`: `exact` in every roof made since 1.0.1. Without it (the same as `as_saved`)
+  the roof keeps the shape it had before 1.0.1: curves as 16 short lines, and at times a
+  wrong shape at inside corners. A warning offers the right one when the two differ
+  (D2996).
 
 Every point of the roof's top is `tan(slope)` times its distance to the nearest
 outline edge above the sketch plane, so all faces have the same slope and meet in
 hips, valleys and ridges for any outline, also one with inside corners. It is built
 as the region's prism less, for every outline edge, the space above the slope over
-that edge, and round each inside corner a part of a cone. Curved edges are followed as short straight pieces. Faces: `roof/base`, `roof/top` (a
+that edge, and round each inside corner a part of a cone. Arcs give cones too; other
+curved edges are followed as short straight pieces. Faces: `roof/base`, `roof/top` (a
 Max height cut) and `roof/slope`.
 
 #### 5.3.34.51 Section Cut (`section_cut`)
