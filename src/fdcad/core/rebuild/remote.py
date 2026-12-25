@@ -79,8 +79,11 @@ def estimate(
             continue
         changed = True
         known = seen[1] if seen is not None else expected.get(feature.id, 0.0)
-        if body is not None and feature.type in REGISTRY:
-            known = max(known, REGISTRY[feature.type].expected_seconds(feature, body))
+        kind = REGISTRY.get(feature.type)
+        if kind is not None:
+            known = max(known, kind.seconds_from_sketch(feature, doc))
+            if body is not None:
+                known = max(known, kind.expected_seconds(feature, body))
         total += known
         if doc.rollback == feature.id:
             break

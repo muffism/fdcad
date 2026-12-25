@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fdcad.core.document.model import Feature, Param
+from fdcad.core.document.model import Document, Feature, Param
 from fdcad.core.features.base import (
     BuildContext,
     FeatureError,
@@ -25,6 +25,8 @@ from fdcad.core.units import Kind
 
 #: The most slits one hinge makes.
 MAX_SLITS = 4000
+#: Slits that took 39 s to cut (a 90 face part). The time grows faster than their number.
+TIMED_SLITS, TIMED_SECONDS = 900, 39.0
 
 
 def _value(feature: Feature, key: str, default: float) -> float:
@@ -69,6 +71,26 @@ class LivingHinge(FeatureType):
         ParamSpec("bridge", kind=Kind.LENGTH),
         ParamSpec("row_spacing", kind=Kind.LENGTH),
     )
+
+    def seconds_from_sketch(self, feature: Feature, doc: Document) -> float:
+        """Told from the slits over the box of the sketch's points (D2997)."""
+        from fdcad.core.sketch.model import Point, sketch_from_data
+
+        ref = feature.refs.get("sketch")
+        try:
+            data = doc.feature(str(ref["feature"])).data  # type: ignore[index]
+        except (KeyError, TypeError):
+            return 0.0
+        if not isinstance(data, dict):
+            return 0.0
+        points = [p for p in sketch_from_data(data).entities.values() if isinstance(p, Point)]
+        spacing = _value(feature, "row_spacing", 2.0)
+        length, bridge = _value(feature, "slit_length", 20.0), _value(feature, "bridge", 3.0)
+        if not points or min(spacing, length, bridge) <= 0:
+            return 0.0
+        us, vs = [p.x for p in points], [p.y for p in points]
+        count = len(slit_rects((min(us), min(vs), max(us), max(vs)), length, 0.0, bridge, spacing))
+        return float(TIMED_SECONDS * (count / TIMED_SLITS) ** 1.5)
 
     def execute(self, feature: Feature, ctx: BuildContext) -> FeatureResult:
         """Cut the slits."""

@@ -133,7 +133,7 @@ def test_a_long_pick_is_shortened_without_a_scroll_bar_over_it(qtbot: QtBot) -> 
     qtbot.addWidget(picks)
     label = "Edge of Revolve 1 and Chamfer 1"
     picks.add({"kind": "edge", "name": "edge(f6/face|f7/face)"}, label)
-    picks.resize(90, 80)
+    picks.setFixedSize(90, 80)  # resize stops at the width of Remove, which the font sets
     picks.show()
     qtbot.waitExposed(picks)
     rows = picks.list

@@ -47,3 +47,28 @@ def test_slits_go_through_the_plate_inside_the_outline() -> None:
     removed = 25000 - volume(body(res, fid).shape)
     # Ten rows of 0.5 wide slits over a 30 mm wide area, 10 deep, minus the bridges.
     assert 10 * 0.5 * 10 * 30 * 0.6 < removed < 10 * 0.5 * 10 * 30
+
+
+def test_a_hinge_with_hundreds_of_slits_says_that_it_is_long() -> None:
+    """39 s for about 900 slits: OK builds it outside the window (D2997)."""
+    from fdcad.core.document.model import new_document
+    from fdcad.core.features.base import REGISTRY
+    from fdcad.core.rebuild import remote
+    from fdcad.core.rebuild.engine import RebuildEngine
+
+    doc = new_document()
+    sketch = Sketch()
+    rect(sketch, 0, 0, 200, 200)
+    sid = add_sketch(doc, sketch, {"feature": "f2"})
+    params = {"slit_length": 20.0, "slit_width": 0.3, "bridge": 3.0, "row_spacing": 2.0}
+    feature = Feature(
+        doc.new_feature_id(),
+        "living_hinge",
+        "Living Hinge 1",
+        params={k: Param(f"{v:g}", v) for k, v in params.items()},
+        refs={"sketch": {"feature": sid}},
+    )
+    doc.features.append(feature)
+    assert remote.estimate(RebuildEngine(), doc, {}) > remote.REMOTE_SECONDS
+    feature.params["row_spacing"] = Param("20", 20.0)
+    assert REGISTRY["living_hinge"].seconds_from_sketch(feature, doc) < 5

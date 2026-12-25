@@ -464,6 +464,11 @@ class FeatureType:
         process and gets no live preview (D3049)."""
         return 0.0
 
+    def seconds_from_sketch(self, feature: Feature, doc: Document) -> float:
+        """As ``expected_seconds``, told from the feature's sketch: it needs no body, so it
+        holds for the first feature of a part too (D2996)."""
+        return 0.0
+
     def preview_info(self, feature: Feature, ctx: BuildContext) -> dict[str, float]:
         """Values the panel shows while the preview is open (vent areas, P4.4). None by default."""
         return {}

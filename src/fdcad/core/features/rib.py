@@ -220,6 +220,11 @@ def thickened(
     return fuse.Shape()
 
 
+class _RunsOutError(FeatureError):
+    """The rib runs out past the part: only then can a thinner one fit, and only then is
+    it worth the time to try (5 s on a curved strap)."""
+
+
 @register
 class Rib(FeatureType):
     """A rib from an open sketch."""
@@ -352,7 +357,7 @@ class Rib(FeatureType):
 
         try:
             piece = self._clip(feature, target, tool, inside, reach / 2)
-        except FeatureError as exc:
+        except _RunsOutError as exc:
             if not self._thinner_fits(feature, ctx, model, thickness):
                 raise
             parallel = feature.params.get("direction", "parallel") != "normal"
@@ -526,7 +531,7 @@ class Rib(FeatureType):
                 )
             )
             if touches_box:
-                raise FeatureError(
+                raise _RunsOutError(
                     f"{feature.name}: the rib does not meet the part all round. "
                     "Move the sketch, flip the side or choose another extension."
                 )

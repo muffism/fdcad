@@ -198,9 +198,10 @@ def test_menu_opens_below_the_context_toolbar(qtbot: QtBot, window: MainWindow) 
 
 
 def _apart(window: MainWindow, menu: QMenu) -> None:  # noqa: F811
-    """The menu is on the screen, and the bar covers none of it (D3043)."""
+    """The menu is on the screen, and the bar covers none of it (D3043). A menu as wide as
+    the screen, such as 200 rows in a large font, cannot be on it as a whole."""
     bar, area = window.context_bar, window.screen().availableGeometry()
-    assert area.contains(menu.frameGeometry())
+    assert area.contains(menu.frameGeometry()) or menu.width() >= area.width()
     assert not bar.isVisible() or not menu.frameGeometry().intersects(bar.frameGeometry())
 
 

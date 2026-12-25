@@ -175,3 +175,32 @@ def test_a_rib_that_is_too_thick_says_so() -> None:
     said = messages(rebuild(doc)[fid])
     assert "the rib is too thick. At 60 mm it runs out past the part, which is 40 mm wide" in said
     assert "wide in that direction. Enter a smaller thickness." in said
+
+
+def test_a_rib_inside_the_material_is_not_tried_twice(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A thinner rib cannot help there, and one try took 5 s on a curved strap."""
+    from fdcad.core.features.rib import Rib
+
+    doc = new_document()
+    s = Sketch()
+    rect(s, -20, 0, 20, 40)
+    add_extrude(doc, add_sketch(doc, s, {"feature": "f2"}), 50.0)
+    s = Sketch()
+    a, b, lid = s.add_point(-30, 10), s.add_point(-20, 20), s.new_id()
+    s.entities[lid] = Line(lid, a, b)
+    sk = add_sketch(doc, s, {"feature": "f4"})
+    fid = doc.new_feature_id()
+    params: dict[str, Any] = {"thickness": Param("6", 6.0), "side": "both"}
+    doc.features.append(
+        Feature(fid, "rib", "Rib 1", params=params, refs={"sketch": {"feature": sk}})
+    )
+    tries = []
+    real = Rib._clip
+
+    def counted(*args: Any) -> Any:
+        tries.append(1)
+        return real(*args)
+
+    monkeypatch.setattr(Rib, "_clip", staticmethod(counted))
+    assert "the rib sketch is inside the material" in messages(rebuild(doc)[fid])
+    assert len(tries) == 1
