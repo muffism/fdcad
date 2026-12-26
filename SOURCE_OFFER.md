@@ -116,4 +116,4 @@ Python libraries and data stay readable: no FDCAD file is encrypted or locked to
 
 Windows: `THIRD_PARTY_NOTICES.txt`, `SOURCE_OFFER.md` and `LICENSE` are beside `FDCAD.exe` in the install folder and in the folder zip, and in Help, About FDCAD, Licenses. macOS: they are in `FDCAD.app/Contents/Resources`, beside the app on the disk image, and in Help, About FDCAD, Licenses.
 
-FDCAD 1.0.0. Copyright (C) 2026 the FDCAD contributors.
+FDCAD 1.0.1. Copyright (C) 2026 the FDCAD contributors.

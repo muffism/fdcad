@@ -2,7 +2,7 @@
 
 All notable changes to FDCAD are listed here. Versions follow semantic versioning.
 
-## [1.0.1] - TBD
+## [1.0.1] - 2026-12-26
 
 ### Fixed
 
