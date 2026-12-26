@@ -39,12 +39,12 @@ A simple socket head bolt, head and shank, in three sizes: M6 x 20, M8 x 30 and 
     ```
 
 11. Choose Tools, **Design Table**. Click Import CSV... and pick `bolts.csv`. The grid shows three rows and five columns: the configuration name and four values.
-12. Click OK. FDCAD makes the three configurations. The Default configuration has no row in the file, so it is deleted.
+12. Click OK. The Default configuration has no row in the file, so FDCAD asks whether to delete it: click Yes. The three configurations are made and M6 x 20 is active.
 13. Open the Configurations tab in the left panel. Double click M8 x 30 to show it.
 
 ## Check your result
 
-1. Choose File, Open, go to the samples folder and open `configured_bolt_family.fdprt`. It opens with M8 x 30 active.
+1. Choose File, **Open Sample**, Configured bolt family. It opens with M8 x 30 active.
 2. Compare the feature tree: Head Sketch, Head, Shank Sketch, Shank. Compare the Configurations tab: M6 x 20, M8 x 30, M10 x 40.
 3. With M8 x 30 shown, click **Print Estimate** on the 3D Print tab. The volume should be about 2.57 cm³.
 4. Use **Measure** on the head's round face: the diameter should be 13 mm. The bolt is 38 mm long overall.

@@ -1,7 +1,7 @@
 """Context commands."""
 
 from .commands import Commands
-from .group import INDIGO
+from .group import CORAL
 
 
 def draw(pen: Commands, name: str) -> None:
@@ -14,4 +14,4 @@ def draw(pen: Commands, name: str) -> None:
     if name in ("show", "hide"):
         pen.mark("eye", 24, 23, 1)
         if name == "hide":
-            pen.line(INDIGO, "M7 40L41 6", 7)
+            pen.line(CORAL, "M7 40L41 6", 7)

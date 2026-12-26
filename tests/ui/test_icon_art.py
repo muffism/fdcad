@@ -26,6 +26,9 @@ def test_redraw(style: str) -> None:
         "view.home",
         "select.plane",
         "file.save",
+        "feature.heal_edges",
+        "feature.push_pull",
+        "feature.split_line",
     }
     drawings = draw(style, names)
     assert drawings.keys() == names

@@ -23,13 +23,20 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fdcad.core.printing.heights import HEIGHT_CHANGES, KINDS, SETTING_KEYS, clean
+from fdcad.core.printing.heights import HEIGHT_CHANGES, KINDS, LIMITS, SETTING_KEYS, clean
 from fdcad.ui import strings_print as text
 
 if TYPE_CHECKING:
     from fdcad.ui.main_window.window import MainWindow
 
 _COLUMNS = 5
+#: The value box of each setting: the value a new change starts with, the decimals and
+#: the unit. The box held 0.2 for all three: 0.2 % infill, and no walls at all.
+_VALUES: dict[str, tuple[float, int, str]] = {
+    "layer_height": (0.2, 3, " mm"),
+    "infill": (20.0, 1, " %"),
+    "walls": (3.0, 0, ""),
+}
 
 
 class HeightsDialog(QDialog):
@@ -46,7 +53,9 @@ class HeightsDialog(QDialog):
         self.table = QTableWidget(0, _COLUMNS)
         self.table.setObjectName("heights_table")
         self.table.setHorizontalHeaderLabels(text.HEIGHTS_COLUMNS)
+        self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.table)
+        self.resize(720, 420)  # every column at its full width
         row = QHBoxLayout()
         add = QPushButton(text.HEIGHTS_ADD)
         add.clicked.connect(lambda: self.add_row({"z": 1.0, "kind": "pause"}))
@@ -83,9 +92,17 @@ class HeightsDialog(QDialog):
             setting.addItem(text.HEIGHT_SETTINGS[key], key)
         setting.setCurrentIndex(max(setting.findData(entry.get("key", "layer_height")), 0))
         value = QDoubleSpinBox()
-        value.setRange(0.0, 100.0)
-        value.setDecimals(3)
-        value.setValue(float(entry.get("value", 0.2)))
+
+        def show_value(start: float | None = None) -> None:
+            first, decimals, unit = _VALUES[str(setting.currentData())]
+            value.setDecimals(decimals)
+            value.setSuffix(unit)
+            value.setRange(*LIMITS[str(setting.currentData())])
+            value.setValue(first if start is None else start)
+
+        given = entry.get("value")
+        show_value(None if given is None else float(given))
+        setting.currentIndexChanged.connect(lambda _i: show_value())
         note = QLineEdit(str(entry.get("note", "")))
         for col, widget in enumerate((z, kind, setting, value, note)):
             self.table.setCellWidget(r, col, widget)
@@ -97,6 +114,10 @@ class HeightsDialog(QDialog):
 
         kind.currentIndexChanged.connect(lambda _i: shown())
         shown()
+        for col, widget in enumerate((z, kind, setting, value)):
+            self.table.setColumnWidth(
+                col, max(self.table.columnWidth(col), widget.sizeHint().width())
+            )
         return r
 
     def remove_row(self) -> None:

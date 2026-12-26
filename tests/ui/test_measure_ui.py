@@ -97,10 +97,12 @@ def _rows(window: MainWindow) -> dict[str, str]:
     box = window.measure_tool.box
     assert box is not None
     out = {}
+    assert box.message.isHidden() == (not box.message.text())  # an empty line takes no room
     for i in range(box.results.rowCount()):
         label = box.results.cellWidget(i, 0)
         value = box.results.cellWidget(i, 1)
         assert isinstance(label, QLabel) and isinstance(value, QLabel)
+        assert label.contentsMargins().left() and value.contentsMargins().left()  # room between
         out[label.text()] = value.text()
     return out
 

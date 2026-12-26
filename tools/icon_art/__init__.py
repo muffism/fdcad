@@ -22,6 +22,7 @@ from . import (
     variants,
 )
 from .commands import Commands
+from .direct import Direct
 from .features import Features
 from .placement import OFFSETS
 from .relation import Relation
@@ -59,6 +60,7 @@ def draw(style: str, names: set[str] | None = None) -> dict[str, str]:
         names = {p.stem for p in ROOT.glob("*.svg")}
     icons: dict[str, Icon] = {}
     Features(finish, icons).render()
+    Direct(finish, icons).render()
     for section in (Sketch, Relation, Tree, View):
         section(finish, icons).render()
     commands = Commands(finish, icons)
@@ -100,7 +102,7 @@ def draw(style: str, names: set[str] | None = None) -> dict[str, str]:
                 commands.i.definitions.extend(icon.definitions)
                 commands.i.elements.extend(['<g transform="scale(.84)">', *icon.elements, "</g>"])
                 path = (
-                    "M26 25H46L39 34V42L33 46V34Z"
+                    field.FUNNEL
                     if action == "filter"
                     else "M27 21L46 34L39 35L44 44L39 46L34 37L28 42Z"
                 )

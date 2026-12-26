@@ -345,7 +345,7 @@ In the **Measure** box, **Keep** saves what you measure as a **Measurement** fea
 
 ## Scale to Fit Printer
 
-**Scale to Fit Printer** (Evaluate, Print, with Lay Face Flat) finds how to fit the part in the active printer's build volume: first by turning it on the bed, then, if turning is not enough, by shrinking it as little as needed. STL and 3MF exports, Open in Slicer and the build volume check then use that turn and scale. The part itself is not changed, and the setting is not saved with the part. **Clear Print Scale** goes back to full size. **Save Print Scale as Feature** adds a Scale feature with the factor, so the part keeps the smaller size; the turn stays a print setting.
+**Scale to Fit Printer** (3D Print tab, Print group, in the Lay Face Flat list) finds how to fit the part in the active printer's build volume: first by turning it on the bed, then, if turning is not enough, by shrinking it as little as needed. STL and 3MF exports, Open in Slicer and the build volume check then use that turn and scale. The part itself is not changed, and the setting is not saved with the part. **Clear Print Scale** goes back to full size. **Save Print Scale as Feature** adds a Scale feature with the factor, so the part keeps the smaller size; the turn stays a print setting.
 
 ## Edge Angle Analysis
 
@@ -353,7 +353,7 @@ In the **Measure** box, **Keep** saves what you measure as a **Measurement** fea
 
 ## Undercut Analysis
 
-**Undercut Analysis** (Evaluate, Check, with Draft Analysis) shows what a two-part mould pulled straight apart could reach. Choose the pull direction (a plane's normal) and tick Reverse to flip it. Faces are coloured: seen from above, seen from below, straddle (partly hidden), undercut (hidden from both sides, so the mould cannot release it) and side walls along the pull. The window counts each group, and **Zoom** selects that group's faces and zooms to them. It is display only. Draft Analysis is different: it checks the angle of each face, not whether it can be reached.
+**Undercut Analysis** (3D Print tab, Check group) shows what a two-part mould pulled straight apart could reach. Choose the pull direction (a plane's normal) and tick Reverse to flip it. Faces are coloured: seen from above, seen from below, straddle (partly hidden), undercut (hidden from both sides, so the mould cannot release it) and side walls along the pull. The window counts each group, and **Zoom** selects that group's faces and zooms to them. It is display only. Draft Analysis is different: it checks the angle of each face, not whether it can be reached.
 
 ### Thickness at a point
 

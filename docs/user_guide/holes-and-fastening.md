@@ -13,7 +13,7 @@ Favourites: every feature panel has a **Favourites** box. **Save** the current s
 1. Click **Hole Tool**. The panel has two tabs: **Type** and **Positions**.
 2. On the Type tab, choose the **Type**, **Standard** and **Size**. The values below fill in from the size table.
 3. Choose the **End Condition**: Blind with a **Depth**, Through All, Up to Next (each hole stops where it first comes out of the material), Up to Vertex (each hole stops at the level of a picked vertex), or Up to Face.
-4. On the Positions tab, click the face. Each click on it places another hole.
+4. Click the face where the first hole goes. The Positions tab opens, and each click there places another hole.
 5. To move a hole, type its X and Y in the points table. **Remove Point** deletes the selected one.
 6. For a ring of holes, click the centre of the ring, then type the count and the circle diameter in **Bolt Circle**, such as `5x100` (five holes on a 100 mm circle), with an optional start angle, and click **Make**. The clicked centre point is replaced by the holes. The size can be a formula, such as `6x=pcd`.
 7. Click OK.

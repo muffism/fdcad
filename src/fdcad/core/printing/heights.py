@@ -19,7 +19,7 @@ HEIGHT_CHANGES = "height_changes"
 KINDS = ("pause", "colour", "setting")
 #: Setting keys by height, their limits, and each family's option name.
 SETTING_KEYS = ("layer_height", "infill", "walls")
-_LIMITS = {"layer_height": (0.01, 2.0), "infill": (0.0, 100.0), "walls": (0.0, 50.0)}
+LIMITS = {"layer_height": (0.01, 2.0), "infill": (0.0, 100.0), "walls": (0.0, 50.0)}
 _OPTIONS = {"layer_height": "layer_height", "infill": "fill_density", "walls": "perimeters"}
 _BAMBU_OPTIONS = {
     "layer_height": "layer_height",
@@ -50,7 +50,7 @@ def clean(raw: Any) -> list[dict[str, Any]]:
                 continue
             if not isinstance(value, int | float):
                 continue
-            lo, hi = _LIMITS[key]
+            lo, hi = LIMITS[key]
             if not lo <= value <= hi:
                 continue
             item.update(key=key, value=float(value))

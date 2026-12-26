@@ -25,6 +25,7 @@ Face roles: ``rib/face#k``.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 from OCP.Bnd import Bnd_Box
 from OCP.BRepAdaptor import BRepAdaptor_Curve
@@ -219,6 +220,11 @@ def thickened(
     return fuse.Shape()
 
 
+class _RunsOutError(FeatureError):
+    """The rib runs out past the part: only then can a thinner one fit, and only then is
+    it worth the time to try (5 s on a curved strap)."""
+
+
 @register
 class Rib(FeatureType):
     """A rib from an open sketch."""
@@ -347,9 +353,20 @@ class Rib(FeatureType):
             face = moved(face, fx.add((0, 0, 0), n, lo))
             tool = BRepPrimAPI_MakePrism(face, gp_Vec(*fx.add((0, 0, 0), n, hi - lo))).Shape()
             inside = fx.add(fx.add(seed, grow, 1e-3), n, (lo + hi) / 2)
-        piece = self._clip(feature, target, tool, inside, reach / 2)
         from fdcad.core.features.solids import extent_along
 
+        try:
+            piece = self._clip(feature, target, tool, inside, reach / 2)
+        except _RunsOutError as exc:
+            if not self._thinner_fits(feature, ctx, model, thickness):
+                raise
+            parallel = feature.params.get("direction", "parallel") != "normal"
+            wide = extent_along(target, n if parallel else fx.unit(across))
+            size = f", which is {wide[1] - wide[0]:.4g} mm wide in that direction" if wide else ""
+            raise FeatureError(
+                f"{name}: the rib is too thick. At {thickness:.4g} mm it runs out past the "
+                f"part{size}. Enter a smaller thickness."
+            ) from exc
         span = extent_along(piece, grow)
         start_at = fx.dot(seed, grow)
         if (
@@ -362,6 +379,22 @@ class Rib(FeatureType):
                 "Use a smaller draft or move the sketch closer to the part."
             )
         return NamedShape(piece, restrict([], piece, f"{feature.id}/rib")), issues, target
+
+    def _thinner_fits(
+        self, feature: Feature, ctx: BuildContext, model: Sketch, thickness: float
+    ) -> bool:
+        """True when a much thinner rib on the same sketch meets the part, so the
+        thickness is what is wrong and not the sketch or its side."""
+        thin = min(0.2, thickness / 20)
+        if thickness <= 0.2:  # also ends the check on the thin rib itself
+            return False
+        params = {**feature.params, "thickness": Param(f"{thin}", thin)}
+        params.pop("draft_angle", None)  # it would close the thin rib at once
+        try:
+            self._rib_one(replace(feature, params=params), ctx, model)
+        except FeatureError:
+            return False
+        return True
 
     @staticmethod
     def _sketch(feature: Feature, ctx: BuildContext) -> SketchOutput:
@@ -436,9 +469,9 @@ class Rib(FeatureType):
         if not isinstance(value, Param) or abs(value.value) < 1e-12:
             return tool
         angle = value.value
-        if not 0 < angle < math.radians(45):
+        if not 0 < angle <= math.radians(45) + 1e-9:
             raise FeatureError(
-                f"{feature.name}: the draft must be between 0 and 45 degrees. "
+                f"{feature.name}: the draft must be more than 0 and at most 45 degrees. "
                 "Enter an angle in that range."
             )
         if feature.params.get("draft_outward") is True:
@@ -498,7 +531,7 @@ class Rib(FeatureType):
                 )
             )
             if touches_box:
-                raise FeatureError(
+                raise _RunsOutError(
                     f"{feature.name}: the rib does not meet the part all round. "
                     "Move the sketch, flip the side or choose another extension."
                 )

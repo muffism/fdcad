@@ -72,9 +72,16 @@ class FormulaEdit(QLineEdit):
 class FormulaDelegate(QStyledItemDelegate):
     """Gives the value column a FormulaEdit."""
 
-    def __init__(self, names: Callable[[], list[str]], parent: QObject | None = None) -> None:
+    def __init__(
+        self,
+        names: Callable[[], list[str]],
+        parent: QObject | None = None,
+        plain_role: int | None = None,
+    ) -> None:
         super().__init__(parent)
         self.names = names
+        #: Rows with this data in their first column take a new name here, not a formula.
+        self.plain_role = plain_role
 
     def createEditor(  # noqa: N802 (Qt name)
         self,
@@ -83,4 +90,6 @@ class FormulaDelegate(QStyledItemDelegate):
         index: QModelIndex | QPersistentModelIndex,
     ) -> QWidget:
         """A line edit that types ahead."""
+        if self.plain_role is not None and index.sibling(index.row(), 0).data(self.plain_role):
+            return super().createEditor(parent, option, index)
         return FormulaEdit(self.names, parent)

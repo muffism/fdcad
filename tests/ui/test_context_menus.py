@@ -197,6 +197,63 @@ def test_menu_opens_below_the_context_toolbar(qtbot: QtBot, window: MainWindow) 
     window.context_bar.hide()
 
 
+def _apart(window: MainWindow, menu: QMenu) -> None:  # noqa: F811
+    """The menu is on the screen, and the bar covers none of it (D3043). A menu as wide as
+    the screen, such as 200 rows in a large font, cannot be on it as a whole."""
+    bar, area = window.context_bar, window.screen().availableGeometry()
+    assert area.contains(menu.frameGeometry()) or menu.width() >= area.width()
+    assert not bar.isVisible() or not menu.frameGeometry().intersects(bar.frameGeometry())
+
+
+@pytest.mark.parametrize("rows", [3, 24, 200])
+@pytest.mark.parametrize("fx", [0.0, 0.5, 1.0])
+@pytest.mark.parametrize("fy", [0.0, 0.6, 1.0])
+def test_the_context_toolbar_never_covers_the_menu(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    rows: int,
+    fx: float,
+    fy: float,
+) -> None:
+    """A long menu had no room below the bar, so Qt moved it up, under the bar (D3043)."""
+    from fdcad.ui.main_window import context_bar as module
+
+    tab = new_part(qtbot, window)
+    assert window.tree is not None
+    area = window.screen().availableGeometry()
+    at = QPoint(
+        area.left() + round(fx * (area.width() - 1)), area.top() + round(fy * (area.height() - 1))
+    )
+    monkeypatch.setattr(module.QCursor, "pos", staticmethod(lambda: at))
+    window.tree.select(plane_id(tab, "Front Plane"))
+    window.context_bar.for_tree()
+    assert window.context_bar.isVisible()
+    assert area.contains(window.context_bar.frameGeometry())
+    menu = QMenu(window)
+    for i in range(rows):
+        menu.addAction(f"Row {i}")
+    window.context_menus.popup(menu, at)
+    _apart(window, menu)  # Qt sets 200 rows in columns
+    window.context_bar.for_tree()  # a late selection does not bring the bar over the menu
+    assert not window.context_bar.isVisible()
+    menu.close()
+    window.context_bar.for_tree()
+    assert window.context_bar.isVisible()
+    window.context_bar.hide()
+
+
+def test_the_context_toolbar_leaves_with_its_part(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
+    """It stayed open over the next part, where its Delete works on the part left behind."""
+    tab = new_part(qtbot, window)
+    assert window.tree is not None
+    window.tree.select(plane_id(tab, "Front Plane"))
+    window.context_bar.for_tree()
+    assert window.context_bar.isVisible()
+    new_part(qtbot, window)
+    assert not window.context_bar.isVisible()
+
+
 def test_shift_f10_opens_the_tree_menu(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
     tab = new_part(qtbot, window)
     tree = window.tree
@@ -646,6 +703,37 @@ def test_appearance_from_a_face_a_tree_feature_and_the_part(
     window.appearance_for("")
     panel = window.appearance_tool.panel
     assert panel is not None and panel.targets[0][1][0].kind == "part"
+
+
+def test_the_toolbar_steps_aside_while_ctrl_is_held(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It covered the next item to add, and that click ran Vertical on the first one."""
+    from fdcad.ui.main_window import context_bar as module
+
+    held = [False]
+    monkeypatch.setattr(module, "adding", lambda: held[0])
+    monkeypatch.setattr(module.ContextBar, "_near", lambda _self: True)
+    bar = window.context_bar
+    bar.offer([("edit", "Edit", lambda: None)])
+    assert bar.isVisible()
+    held[0] = True
+    qtbot.waitUntil(lambda: not bar.isVisible(), timeout=5000)
+    # The next pick fills it again, and it still waits.
+    bar.offer([("delete", "Delete", lambda: None)])
+    assert not bar.isVisible()
+    held[0] = False
+    qtbot.waitUntil(bar.isVisible, timeout=5000)
+    assert list(bar.buttons) == ["delete"]
+    # Hidden for good while it waits: letting Ctrl go does not bring it back.
+    held[0] = True
+    qtbot.waitUntil(lambda: not bar.isVisible(), timeout=5000)
+    bar.hide()
+    held[0] = False
+    bar._fade()
+    assert not bar.isVisible()
 
 
 def test_context_toolbar_for_any_feature(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811

@@ -166,7 +166,7 @@ To change several drafts at once, right click a draft in the tree and choose **C
 
 ## Move Face
 
-**Move Face** moves, offsets or turns faces. The faces around them stretch to stay joined, so the body stays closed. It has no default key.
+**Move Face** (Shift+M) moves, offsets or turns faces. The faces around them stretch to stay joined, so the body stays closed.
 
 **Steps**
 
@@ -240,7 +240,7 @@ Rules: in the **Rules** group, tick **Keep coplanar faces**, **Keep concentric f
 1. Delete and Patch: grow the faces around the gap until they meet. This is the usual choice.
 2. Delete and Fill: close the gap with one new smooth face. Tangent fill makes it meet its neighbours smoothly.
 3. Delete: shown greyed. It would leave an open surface body, which FDCAD does not have yet.
-4. **Holes up to**: every round hole of this diameter or smaller is filled too, without picking it. Leave it at 0 to fill only the picked faces.
+4. **Holes up to**: every round hole of this diameter or smaller is filled too, without picking it. Leave it at 0 to fill only the picked faces. Hundreds of holes in one body take minutes: the panel then says so and shows no preview, and OK builds them outside the window, which stays live. Cancel in the status bar stops it.
 5. **Fill voids**: closed hollow spaces inside the body are filled, so the solid keeps only its outer skin.
 
 With Holes up to or Fill voids you can leave the picked faces empty, to make a simpler body for export or sharing.

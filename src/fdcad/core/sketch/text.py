@@ -9,6 +9,7 @@ Text items are stored in the sketch data under ``texts`` (FDEF_SPEC 6 item 10).
 
 from __future__ import annotations
 
+import functools
 import itertools
 import math
 from dataclasses import dataclass, field
@@ -172,6 +173,45 @@ def text_from_json(raw: dict[str, Any]) -> SketchText:
 
 class TextError(ValueError):
     """The text cannot be laid out (no font, empty text, bad curve)."""
+
+
+def _plain(name: str) -> str:
+    """A font name without case, spaces and hyphens, and without the endings that name
+    the plain face of the same font."""
+    letters = "".join(c for c in name.casefold() if c.isalnum())
+    for ending in ("regular", "mt"):
+        letters = letters.removesuffix(ending) or letters
+    return letters
+
+
+@functools.lru_cache(maxsize=256)
+def replaced_font(name: str) -> str:
+    """The font the kernel draws in place of ``name``, or "" when it draws that font
+    (D3022). A name the kernel maps on purpose, such as "sans-serif" or "Times", and one
+    that differs only in spelling is the same font. Kernel work."""
+    if _plain(name) in ("", "sansserif"):
+        return ""
+    from OCP.Font import (
+        Font_FA_Regular,
+        Font_FontMgr,
+        Font_StrictLevel_Aliases,
+        Font_StrictLevel_Any,
+    )
+    from OCP.TCollection import TCollection_AsciiString
+
+    fonts = Font_FontMgr.GetInstance_s()
+    wanted = TCollection_AsciiString(name)
+    if fonts.FindFont(wanted, Font_StrictLevel_Aliases, Font_FA_Regular, False) is not None:
+        return ""
+    found = fonts.FindFont(wanted, Font_StrictLevel_Any, Font_FA_Regular, False)
+    used = "" if found is None else str(found.FontName().ToCString())
+    return "" if _plain(used) == _plain(name) else used
+
+
+def replaced_fonts(texts: list[SketchText]) -> dict[str, str]:
+    """Each font of ``texts`` that another font is drawn for, with that font (D3022)."""
+    names = dict.fromkeys(t.font for t in texts if t.text.strip())
+    return {name: used for name in names if (used := replaced_font(name))}
 
 
 def _font(t: SketchText, bold: bool | None = None, italic: bool | None = None) -> Any:

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF
+from PySide6.QtCore import QEvent, QPointF, Qt
+from PySide6.QtGui import QMouseEvent
 from pytestqt.qtbot import QtBot
 
+from fdcad.ui.sketch_tools.canvas import SketchCanvas
 from fdcad.ui.sketch_tools.guides import Guides
 from tests.ui.sketch_tools.p2_helpers import canvas_of
 
@@ -50,3 +52,29 @@ def test_the_rest_timer_makes_the_guide(qtbot: QtBot) -> None:
     assert snap.kind == "point" and snap.target == pid
     canvas._watch_rest(snap)
     qtbot.waitUntil(lambda: canvas.guides.anchor is not None, timeout=3000)
+
+
+def _move(canvas: SketchCanvas, at: QPointF) -> None:
+    none = Qt.MouseButton.NoButton
+    canvas.mouseMoveEvent(
+        QMouseEvent(QEvent.Type.MouseMove, at, at, none, none, Qt.KeyboardModifier.NoModifier)
+    )
+
+
+def test_a_click_on_a_point_is_not_a_rest(qtbot: QtBot) -> None:
+    """The hand stays on the point it clicked, and the guide message hid the click's own."""
+    canvas, _panel = canvas_of(qtbot)
+    pid = canvas.edit.sketch.add_point(5.0, 5.0)
+    canvas.edit.refresh()
+    canvas.set_tool("line")
+    at = canvas.to_screen((5.0, 5.0))
+    _move(canvas, at)
+    assert canvas._rest == (pid, 0)
+    qtbot.mouseClick(canvas, Qt.MouseButton.LeftButton, pos=at.toPoint())
+    _move(canvas, at + QPointF(1, 0))
+    assert canvas.snap is not None and canvas.snap.kind == "point"
+    assert canvas._rest is None and not canvas._rest_timer.isActive()
+    # Away and back again: now it is a rest.
+    _move(canvas, at + QPointF(80, 40))
+    _move(canvas, at)
+    assert canvas._rest is not None and canvas._rest_timer.isActive()

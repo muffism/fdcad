@@ -342,6 +342,11 @@ def test_every_menu_icon_is_one_that_exists() -> None:
         "corner.cancel",
         "relation.fixed",
         "ui.reverse_direction",
+        # Tools that only the menu of a face offers (D3060).
+        "feature.replace_face",
+        "feature.push_pull",
+        "feature.split_line",
+        "feature.parting_line",
     }
 
 

@@ -114,6 +114,9 @@ def fixed_feature(doc: Document, fid: str, fix: Fix) -> Feature | None:
                     _renumber_edge_params(feature, gone)
         return feature
     name = str(fix.data["param"])
+    if "choice" in fix.data:  # a choice, not a number (D2996)
+        feature.params[name] = str(fix.data["choice"])
+        return feature
     value = float(fix.data["value"])
     angle = bool(fix.data.get("angle", False))
     feature.params[name] = Param(_typed(value, doc.units, angle), value)

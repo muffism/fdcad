@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from fdcad.core.document.model import Param
 from fdcad.core.features import hole_data
 from fdcad.core.naming.names import NamedShape
 from fdcad.core.units import Kind, UnitSystem
@@ -25,33 +26,18 @@ def _sizes() -> tuple[tuple[str, str], ...]:
     return tuple((n, n) for n in names)
 
 
-#: How close a round edge must be to a size's diameter (or tap drill) to pick it, mm.
-SIZE_MATCH = 0.15
-
-
-def matching_size(shape: Any) -> str | None:
-    """The standard size that fits a round edge, or None (D589).
-
-    A shaft fits the size whose major diameter it has (6 mm: M6); a hole the
-    size whose tap drill it has (5 mm: M6). Metric sizes are tried first.
-    """
-    from OCP.BRepAdaptor import BRepAdaptor_Curve
-    from OCP.GeomAbs import GeomAbs_Circle
+def matching_size(body: NamedShape, shape: Any, inch: bool = False) -> str | None:
+    """The standard size that fits a round edge of ``body``, or None (D589, D3000)."""
     from OCP.TopAbs import TopAbs_EDGE
     from OCP.TopoDS import TopoDS
 
+    from fdcad.core.features.cosmetic_thread import cylinder_at
+    from fdcad.core.features.thread_fit import fitting_size
+
     if shape.ShapeType() != TopAbs_EDGE:
         return None
-    curve = BRepAdaptor_Curve(TopoDS.Edge(shape))
-    if curve.GetType() != GeomAbs_Circle:
-        return None
-    diameter = 2.0 * curve.Circle().Radius()
-    for key in ("diameter", "tap_drill"):
-        for standard in hole_data.STANDARDS:
-            for size in hole_data.sizes(standard):
-                if abs(getattr(size, key) - diameter) <= SIZE_MATCH:
-                    return size.name
-    return None
+    found = cylinder_at(body.shape, TopoDS.Edge(shape))
+    return None if found is None else fitting_size(2.0 * found[3], found[4], inch)
 
 
 class SizedForm(SpecForm):
@@ -86,7 +72,7 @@ class SizedForm(SpecForm):
         """Picks as usual; a round edge also picks the size that fits it (D589)."""
         problem = super().take_shapes(body, shapes)
         for shape in shapes:
-            size = matching_size(shape)
+            size = matching_size(body, shape, self.doc.units is UnitSystem.IN)
             if size is not None:
                 box = self.choice_boxes["size"]
                 index = box.findData(size)
@@ -181,7 +167,6 @@ class CosmeticThreadForm(SizedForm):
 
 def thread_defaults(units: UnitSystem) -> dict[str, Any]:
     """A new cosmetic thread: M5 (or 1/4-20 in inch parts), 10 mm long."""
-    from fdcad.core.document.model import Param
 
     inch = units is UnitSystem.IN
     size = hole_data.find("ansi", "1/4-20") if inch else hole_data.find("iso", "M5")
@@ -328,6 +313,16 @@ class ModeledThreadForm(SizedForm):
         ),
     )
 
+    def build(self) -> None:
+        """Build, with a stored ``clearance`` shown as Print Fit, Clearance (D3074). The
+        panel had no field for it: Print Fit read None and changing it did nothing."""
+        params = self.feature.params
+        typed = params.get("clearance")
+        if isinstance(typed, Param) and params.get("thread_class", "none") in (None, "none"):
+            del params["clearance"]
+            params.update({"print_fit": "clearance", "fit_tolerance": typed})
+        super().build()
+
     def after_groups(self) -> None:
         """The note that profiles are nominal (P4.3 item 4)."""
         from PySide6.QtWidgets import QLabel
@@ -343,7 +338,6 @@ def modeled_defaults(units: UnitSystem) -> dict[str, Any]:
     """A new modelled thread: M5 (or 1/4-20), cut, right hand, one start."""
     out = thread_defaults(units)
     out.update({"method": "cut", "hand": "right", "keep_length": True})
-    from fdcad.core.document.model import Param
 
     out["starts"] = Param("1", 1.0)
     return out

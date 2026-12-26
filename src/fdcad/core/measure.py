@@ -16,7 +16,13 @@ from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 from OCP.BRepGProp import BRepGProp
-from OCP.GeomAbs import GeomAbs_Circle, GeomAbs_Cylinder, GeomAbs_Line
+from OCP.GeomAbs import (
+    GeomAbs_BezierCurve,
+    GeomAbs_BSplineCurve,
+    GeomAbs_Circle,
+    GeomAbs_Cylinder,
+    GeomAbs_Line,
+)
 from OCP.GProp import GProp_GProps
 from OCP.Standard import Standard_Failure
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_VERTEX
@@ -70,6 +76,9 @@ class Options:
     #: the wall thickness there (TR349, D876).
     at: Vec3 | None = None
     solid: TopoDS_Shape | None = field(default=None, compare=False)
+    #: Read a circle that is stored as a spline as a circle. Saved measurements leave it
+    #: off: formulas read their values, so they stay what they were (D3098).
+    spline_circles: bool = True
 
 
 @dataclass
@@ -92,6 +101,10 @@ def _dot(a: Vec3, b: Vec3) -> float:
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
+#: How far, in mm, a spline may stray from a circle and still be measured as one.
+_SAME_CURVE = 1e-5
+
+
 def _norm(a: Vec3) -> float:
     return math.sqrt(_dot(a, a))
 
@@ -112,13 +125,23 @@ def _area(shape: TopoDS_Shape) -> float:
     return float(props.Mass())
 
 
-def _circle(shape: TopoDS_Shape) -> tuple[Vec3, float, Vec3] | None:
+def _circle(shape: TopoDS_Shape, splines: bool = True) -> tuple[Vec3, float, Vec3] | None:
     if shape.ShapeType() != TopAbs_EDGE:
         return None
-    curve = BRepAdaptor_Curve(TopoDS.Edge(shape))
-    if curve.GetType() != GeomAbs_Circle:
+    edge = TopoDS.Edge(shape)
+    curve = BRepAdaptor_Curve(edge)
+    if curve.GetType() == GeomAbs_Circle:
+        c = curve.Circle()
+    elif splines and curve.GetType() in (GeomAbs_BSplineCurve, GeomAbs_BezierCurve):
+        # A sweep and many imported files write a true circle as a spline.
+        from OCP.gp import gp_Circ
+        from OCP.ShapeAnalysis import ShapeAnalysis_CanonicalRecognition
+
+        c = gp_Circ()
+        if not ShapeAnalysis_CanonicalRecognition(edge).IsCircle(_SAME_CURVE, c):
+            return None
+    else:
         return None
-    c = curve.Circle()
     return _pnt(c.Location()), c.Radius(), _pnt(c.Axis().Direction())
 
 
@@ -144,7 +167,7 @@ def _single(shape: TopoDS_Shape, opts: Options) -> list[Value]:
         out.append(Value("point", "point", opts.frame.local(p)))
     elif kind == TopAbs_EDGE:
         out.append(Value("length", "length", _length(shape)))
-        circle = _circle(shape)
+        circle = _circle(shape, opts.spline_circles)
         if circle is not None:
             centre, r, _ = circle
             out += [
@@ -238,7 +261,7 @@ def _distance(a: TopoDS_Shape, b: TopoDS_Shape) -> tuple[float, Vec3, Vec3] | No
 
 def _pair(a: TopoDS_Shape, b: TopoDS_Shape, opts: Options) -> list[Value]:
     out: list[Value] = []
-    ca, cb = _circle(a), _circle(b)
+    ca, cb = (_circle(s, opts.spline_circles) for s in (a, b))
     if ca is not None and cb is not None:
         centre = _norm(_sub(ca[0], cb[0]))
         if opts.arc_mode == "maximum":

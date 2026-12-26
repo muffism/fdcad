@@ -14,6 +14,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Any
 
+from fdcad.core.document.dependencies import referenced_ids
 from fdcad.core.document.model import Document, Feature, Param
 from fdcad.core.sketch.model import Line, sketch_from_data
 from fdcad.core.units import UnitSystem
@@ -87,6 +88,25 @@ def new_feature(doc: Document, sketch: Feature, ftype: str, operation: str) -> F
     )
 
 
+def lies_behind(shape: Any, origin: Vec3, normal: Vec3) -> bool:
+    """True when ``shape`` is behind the plane (all but a hundredth), by its box."""
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+
+    box = Bnd_Box()
+    BRepBndLib.Add_s(shape, box)
+    if box.IsVoid():
+        return False
+    lo, hi = box.CornerMin(), box.CornerMax()
+    pairs = ((lo.X(), hi.X()), (lo.Y(), hi.Y()), (lo.Z(), hi.Z()))
+    ends = [
+        [(value - o) * n for value in pair]
+        for pair, o, n in zip(pairs, origin, normal, strict=True)
+    ]
+    near, far = sum(max(e) for e in ends), sum(min(e) for e in ends)
+    return bool(far < -1e-3 and near < 0.01 * -far)  # the box of a meshed part has some air
+
+
 def _length(doc: Document, mm: float, inch: float) -> Param:
     return Param(f"{inch:g}", inch * 25.4) if doc.units is UnitSystem.IN else Param(f"{mm:g}", mm)
 
@@ -145,11 +165,33 @@ def _is_outline(sketch: Feature) -> bool | None:
     return not open_end_points(model)
 
 
+def _one_circle(sketch: Feature) -> bool:
+    """True for a sketch with exactly one circle, which is what a helix winds round."""
+    from fdcad.core.sketch.model import Circle
+
+    curves = sketch_from_data(sketch.data).entities.values()
+    return sum(isinstance(e, Circle) and not e.construction for e in curves) == 1
+
+
+def _unused_curves(doc: Document) -> list[str]:
+    """Curves, such as a helix, that no feature uses yet, in tree order."""
+    from fdcad.ui.property_panel.forms.curve_forms import CURVE_TYPES
+
+    used = {fid for f in doc.features for ref in f.refs.values() for fid in referenced_ids(ref)}
+    return [
+        f.id
+        for f in doc.features
+        if f.type in CURVE_TYPES and not f.suppressed and f.id not in used
+    ]
+
+
 def seed_sketches(doc: Document, feature: Feature, selected: list[str]) -> None:
     """Give a new feature the sketches it most likely is for: those selected in the tree,
     else those no feature uses yet (D2963). A sweep takes the closed one as its profile and
-    the open one as its path, a loft every closed one. Nothing is guessed when it is not
-    clear which one is meant."""
+    the open one or an unused curve as its path, a loft every closed one, a pipe the only
+    one, a helix the only circle. Nothing is guessed when it is not clear which one is
+    meant."""
+    from fdcad.ui.body_tools.forms import form_for
     from fdcad.ui.property_panel.forms.base import FORMS
 
     wanted = [f.id for f in doc.features if f.type == "sketch" and f.id in selected]
@@ -168,14 +210,24 @@ def seed_sketches(doc: Document, feature: Feature, selected: list[str]) -> None:
             elif closed and len(meant) > 1:
                 several = chosen if len(chosen) > 1 else meant
                 feature.refs["profiles"] = [{"feature": sid} for sid in several]
+        if feature.type == "sweep" and False not in kinds.values():
+            curves = _unused_curves(doc)
+            if len(curves) == 1:
+                feature.refs["path"] = {"feature": curves[0]}
         return
     ids = wanted or free
+    if feature.type == "pipe" and len(ids) == 1:
+        feature.refs["path"] = {"feature": ids[0]}
+    if feature.type == "helix":
+        circles = [sid for sid in ids if _one_circle(doc.feature(sid))]
+        if len(circles) == 1:
+            feature.refs["sketch"] = {"feature": circles[0]}
+        return
     layout = getattr(FORMS.get(feature.type), "layout", ())
-    needs = any(
-        f.name == "sketch" and f.kind == "sketch" and not f.optional
-        for g in layout
-        for f in g.fields
-    )
+    body_tool = form_for(feature.type)
+    fields = [f for g in layout for f in g.fields]
+    fields += body_tool.fields() if body_tool is not None else []
+    needs = any(f.name == "sketch" and f.kind == "sketch" and not f.optional for f in fields)
     if needs and ids:
         feature.refs["sketch"] = {"feature": ids[-1]}
 
@@ -245,9 +297,18 @@ class FeatureFlow:
             return
         doc = tab.session.document
         feature = new_feature(doc, doc.feature(sketch_id), ftype, operation)
+        plane = plane_of_feature(tab, doc.feature(sketch_id))
+        report = tab.session.report
+        body = report.body if report is not None else None
+        cut = ftype == "extrude" and operation == "cut"
+        if cut and body is not None and plane is not None:
+            # From a plane with the whole part behind it, the cut starts into the part too,
+            # as from a face (D3004). It cut nothing and said so only after OK.
+            behind = lies_behind(body.shape, plane.origin, plane.normal)
+            feature.params["reverse"] = feature.params["reverse"] or behind
         w.panel.begin(tab.session, feature, is_new=True, preset=True)  # TR326
         w._left_tab(1)
-        self.trimetric(tab, plane_of_feature(tab, doc.feature(sketch_id)))
+        self.trimetric(tab, plane)
 
     def open_direct(self, tab: DocumentTab, ftype: str, operation: str) -> None:
         """Open the panel for a Phase 2 feature; the current selection becomes its picks."""

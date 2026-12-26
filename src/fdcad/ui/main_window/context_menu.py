@@ -20,10 +20,12 @@ from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QPoint, QPointF
 from PySide6.QtGui import QAction, QCursor
-from PySide6.QtWidgets import QMenu
+from PySide6.QtWidgets import QMenu, QWidget
+from shiboken6 import isValid
 
 from fdcad.ui import menu_icons, strings
 from fdcad.ui import strings_extra as text
+from fdcad.ui.main_window.popup_place import by_bar
 
 if TYPE_CHECKING:
     from fdcad.ui.main_window.window import DocumentTab, MainWindow
@@ -42,6 +44,11 @@ def add(menu: QMenu, key: str, label: str, slot: Callable[[], object]) -> QActio
     action.setData(key)
     action.triggered.connect(lambda _checked=False: slot())
     return menu_icons.apply(action, key)
+
+
+def covers(menu: QMenu, bar: QWidget) -> bool:
+    """True when the menu and the bar share any pixel of the screen."""
+    return menu.frameGeometry().intersects(bar.frameGeometry())
 
 
 def keys(menu: QMenu) -> list[str]:
@@ -70,18 +77,29 @@ class ContextMenus:
     # Showing ---------------------------------------------------------------------------
 
     def popup(self, menu: QMenu | None, at: QPoint | None = None) -> QMenu | None:
-        """Show ``menu`` at ``at`` (screen pixels), or below the context toolbar (T8.3)."""
+        """Show ``menu`` at ``at`` (screen pixels), or by the context toolbar: below it, or
+        beside it where the screen has no room below (T8.3, D3043)."""
         if menu is None or menu.isEmpty():
             return None
         bar = getattr(self.window, "context_bar", None)
+        at = QCursor.pos() if at is None else at
         if bar is not None and bar.isVisible():
-            at = bar.frameGeometry().bottomLeft() + QPoint(0, 2)
-        elif at is None:
-            at = QCursor.pos()
+            menu.ensurePolished()
+            beside = by_bar(bar.frameGeometry(), menu.sizeHint(), bar.screen_area())
+            if beside is None:
+                bar.hide()  # no room for both: the menu has the same commands
+            else:
+                at = beside
         self.last = menu
         if self.window.isVisible():
             menu.popup(at)
+            if bar is not None and bar.isVisible() and covers(menu, bar):
+                bar.hide()
         return menu
+
+    def is_open(self) -> bool:
+        """True while a right click menu is on the screen."""
+        return self.last is not None and isValid(self.last) and self.last.isVisible()
 
     def view_menu(self, tab: DocumentTab, pos: QPointF) -> QMenu | None:
         """Right click in the 3D view at ``pos`` (view pixels)."""

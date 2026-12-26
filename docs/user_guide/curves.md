@@ -2,7 +2,7 @@
 
 Curve tools make 3D curves that later features can follow: a helix for a spring or thread, a sketch projected onto a curved face, or several pieces joined into one sweep path. Pipe and Array Along Curve use a curve to build solids. Contour Curves and Curvature Graph help you check a shape.
 
-Where to find it: Features tab, Reference and Curves group, the Curves button. Helix and Spiral, Projected Curve, Composite Curve, Contour Curves, Pipe and Array Along Curve share one dropdown button, which shows the tool you used last. The Insert menu has a Curves submenu with the same commands. Curvature Graph is on the Evaluate tab, Curves group. None has a default key.
+Where to find it: Features tab, Reference and Curves group, the Helix and Spiral button. Helix and Spiral, Projected Curve, Composite Curve, Contour Curves, Pipe and Array Along Curve share one dropdown button, which shows the tool you used last. The Insert menu has a Curves submenu with the same commands. Curvature Graph is on the Evaluate tab, Curves group. None has a default key.
 
 Curve features show in the feature tree like any other feature. Later features pick them from a list, like a sketch. Curves cannot be clicked in the 3D view yet. Curve panels have no live preview: the curve shows after OK.
 

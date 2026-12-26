@@ -34,6 +34,12 @@ HEADER = 24.0
 ROW = 18.0
 PORT_RADIUS = 5.0
 COMMENT_SIZE = (180.0, 70.0)
+#: The theme colour of a node that has something to say.
+STATE_COLOUR = {
+    "error": "state_error",
+    "warning": "state_warning",
+    "waiting": "state_warning",
+}
 
 #: Band colour per category (FDCAD's own colours, kept in the theme module).
 CATEGORY_COLORS = dict(NODE_CATEGORIES)
@@ -181,11 +187,9 @@ class NodeItem(QGraphicsItem):
             )
             return
         rect = QRectF(0, 0, NODE_WIDTH, height)
-        border = {
-            "error": pal.state_error,
-            "warning": pal.state_warning,
-            "waiting": pal.state_warning,
-        }.get(self.state, c.border_strong)
+        border = c.border_strong
+        if self.state in STATE_COLOUR:
+            border = getattr(pal, STATE_COLOUR[self.state])
         width = 2.2 if self.state != "ok" else 1.0
         if self.isSelected():
             border, width = c.accent, 2.2
@@ -202,6 +206,12 @@ class NodeItem(QGraphicsItem):
         painter.fillPath(
             band.simplified(), QColor(CATEGORY_COLORS.get(category, DATA["node_unknown"]))
         )
+        if self.isSelected() and self.state in STATE_COLOUR:
+            # The selection's border hides the state's: a new node is selected, and the
+            # line under the canvas says to look for a red one.
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(QColor(getattr(pal, STATE_COLOUR[self.state])), 2.0))
+            painter.drawRoundedRect(rect.adjusted(2, 2, -2, -2), 5, 5)
         font = type_font(Role.TITLE, painter.font())
         painter.setFont(font)
         painter.setPen(QColor(DATA["node_band_text"]))
@@ -403,6 +413,39 @@ class NodeScene(QGraphicsScene):
             item.update()
 
     # Selection -----------------------------------------------------------------------
+
+    def drawn_rect(self) -> QRectF:
+        """What Fit Graph shows: the nodes, the frames and the wires as drawn. The
+        items' own bounds also hold a wire's handles, far outside its curve."""
+        rect = QRectF()
+        for item in [*self.items_by_id.values(), *self.group_items]:
+            rect = rect.united(item.sceneBoundingRect())
+        for wire in self.wire_items:
+            rect = rect.united(wire.path().boundingRect())
+        return rect
+
+    def free_spot(self, type_name: str, seen: QRectF) -> QPointF:
+        """Where a new node covers no other one: as near as possible to the middle of
+        ``seen``, the part of the canvas in view, or its middle when it is full."""
+        width = COMMENT_SIZE[0] if type_name == "comment" else NODE_WIDTH
+        size = QRectF(0, 0, width, node_height(NODE_TYPES.get(type_name)) + ROW)
+        cards = [
+            i.sceneBoundingRect()
+            for i in self.items(seen, Qt.ItemSelectionMode.IntersectsItemBoundingRect)
+            if isinstance(i, NodeItem)
+        ]
+        middle = seen.center()
+        spots = [
+            QPointF(seen.left() + ROW * (i + 0.5), seen.top() + ROW * (j + 0.5))
+            for i in range(max(0, min(200, int((seen.width() - size.width()) / ROW))))
+            for j in range(max(0, min(200, int((seen.height() - size.height()) / ROW))))
+        ]
+        spots.sort(key=lambda p: (p + size.center() - middle).manhattanLength())
+        for spot in [middle, *spots]:
+            card = size.translated(spot).adjusted(-6, -6, 6, 6)
+            if not any(card.intersects(other) for other in cards):
+                return spot
+        return middle
 
     def selected_ids(self) -> list[str]:
         """Ids of the selected nodes."""

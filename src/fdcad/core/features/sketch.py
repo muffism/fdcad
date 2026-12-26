@@ -28,10 +28,19 @@ from fdcad.core.features.base import (
 from fdcad.core.plane_normal import plane_normal
 from fdcad.core.sketch.model import Sketch, sketch_from_data
 from fdcad.core.sketch.profiles import ProfileError, SketchPlane, build_profile, region_profile
-from fdcad.core.sketch.solver import SketchSolveError, SketchStatus, solve
+from fdcad.core.sketch.solver import SketchSolveError, SketchStatus, line_side, solve
 
 if TYPE_CHECKING:
     from fdcad.core.sketch.regions import Region
+
+UNEVEN_POLYGON = (
+    "{name}: the {sides} sides around a circle are equal but their corners are not. For a "
+    "regular polygon, edit the sketch, right click a side, choose Edit Polygon and click OK."
+)
+OTHER_SIDE = (
+    "{name}: a changed value put the geometry of {sizes} on the other side of the line it is "
+    "measured from. Edit the sketch, drag it back across the line and click OK."
+)
 
 
 def face_plane(face: TopoDS_Face) -> SketchPlane | None:
@@ -82,17 +91,23 @@ class SketchFeature(FeatureType):
     type_name = "sketch"
 
     def key_data(self, feature: Feature, doc: Document, results: dict[str, FeatureResult]) -> Any:
-        """The values the text fields show (TR54), so the text follows them."""
+        """The values the text fields show (TR54), so the text follows them, and the
+        fonts another font is drawn for, so the text is built again once such a font is
+        installed (D3022)."""
         texts = feature.data.get("texts") if isinstance(feature.data, dict) else None
-        if not texts or "{" not in str(texts):
+        if not texts:
             return None
         from fdcad.core.sketch.model import sketch_from_data
+        from fdcad.core.sketch.text import replaced_fonts
         from fdcad.core.sketch.text_fields import used_values
 
         try:
-            return used_values(doc, sketch_from_data(feature.data))
+            sketch = sketch_from_data(feature.data)
+            values = used_values(doc, sketch)
         except (ValueError, KeyError):
             return None
+        replaced = replaced_fonts(sketch.texts)
+        return [values, replaced] if replaced else values
 
     def reads_body(self, feature: Feature) -> bool:
         """Copies of part geometry are checked against the part (D250)."""
@@ -124,12 +139,43 @@ class SketchFeature(FeatureType):
                 from fdcad.core.sketch.pierce import place_pierced
 
                 links += place_pierced(sketch, plane, feature.refs["pierce"], ctx, feature.name)
+            sides = {d.id: line_side(sketch, d) for d in sketch.dimensions if d.driving}
             solved = solve(sketch)
         except (ValueError, SketchSolveError) as exc:
             raise FeatureError(f"{feature.name}: {exc}") from exc
         issues.extend(links)
         if solved.status is SketchStatus.OVER or not solved.solved:
             issues.append(Issue(FeatureState.ERROR, f"{feature.name}: {solved.message}"))
+        else:
+            from fdcad.core.sketch.polygon_edit import uneven_polygons
+
+            # Sketches saved before the side was stored can still land on the other one
+            # (D3076); their geometry is left as it was, but not without a word.
+            crossed = [
+                d for d in sketch.dimensions if line_side(sketch, d) * sides.get(d.id, 0) < 0
+            ]
+            if crossed:
+                sizes = ", ".join(d.param.expr.lstrip("=").strip() for d in crossed[:3])
+                issues.append(
+                    Issue(
+                        FeatureState.WARNING,
+                        OTHER_SIDE.format(name=feature.name, sizes=sizes),
+                        [],
+                        [e for d in crossed for e in d.entities],
+                        "distance_side",
+                    )
+                )
+
+            for info in uneven_polygons(sketch):
+                issues.append(
+                    Issue(
+                        FeatureState.WARNING,
+                        UNEVEN_POLYGON.format(name=feature.name, sides=info.sides),
+                        [],
+                        list(info.lines),
+                        "uneven_polygon",
+                    )
+                )
         profile, profile_error = None, None
         from fdcad.core.sketch.text_fields import expand, field_values, has_fields
 
@@ -137,6 +183,8 @@ class SketchFeature(FeatureType):
             values = field_values(ctx.document, sketch, ctx.copy_number)
             for text in sketch.texts:
                 text.text = expand(text.text, values)
+        if sketch.texts:
+            issues.extend(_font_issues(feature, sketch))
         try:
             profile = build_profile(sketch, plane)
         except ProfileError as exc:
@@ -147,6 +195,23 @@ class SketchFeature(FeatureType):
             plane=plane,
             sketch=SketchOutput(plane, sketch, solved, profile, profile_error),
         )
+
+
+def _font_issues(feature: Feature, sketch: Sketch) -> list[Issue]:
+    """A warning for each font that is not there, so that a part from another computer
+    does not change shape without a word (D3022)."""
+    from fdcad.core.sketch.text import replaced_fonts
+
+    return [
+        Issue(
+            FeatureState.WARNING,
+            f"{feature.name}: the font '{font}' is not installed, or FDCAD cannot use it, so "
+            f"the text is drawn in {used}. Install the font and start FDCAD again, or choose "
+            "another font with the Text tool.",
+            code="replaced_font",
+        )
+        for font, used in replaced_fonts(sketch.texts).items()
+    ]
 
 
 def _derived(feature: Feature, source_id: str, ctx: BuildContext) -> Sketch:

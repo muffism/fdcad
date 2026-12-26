@@ -227,8 +227,10 @@ class MeasureBox(QWidget):
             both = format_both(
                 value, self.shown_units, self.second_units.currentData(), self.decimals.value()
             )
-            self.results.setCellWidget(i, 0, QLabel(label))
-            self.results.setCellWidget(i, 1, QLabel(both))
+            for column, words in enumerate((label, both)):
+                cell = QLabel(words)
+                cell.setContentsMargins(6, 0, 6, 0)  # "Center distance20.00 mm" ran together
+                self.results.setCellWidget(i, column, cell)
             copy = QToolButton()
             copy.setText(strings.MEASURE_COPY)
             copy.setToolTip(strings.MEASURE_COPY_TIP)
@@ -243,6 +245,7 @@ class MeasureBox(QWidget):
             self.message.setText(strings.MEASURE_HINT)
         else:
             self.message.setText("")
+        self.message.setVisible(bool(self.message.text()))  # an empty line cost a result row
         return texts
 
     def _reshow(self) -> None:

@@ -81,7 +81,9 @@ def check(shape: TopoDS_Shape, layer_height: float, line_width: float) -> list[M
     if layer_height <= 0 or line_width <= 0:
         raise ValueError("the layer height and line width must be above zero")
     box = Bnd_Box()
-    BRepBndLib.Add_s(shape, box)
+    # The exact box: the quick one is wider by up to the mesh's deviation, and a 2 mm
+    # floor then measured 2.042 mm.
+    BRepBndLib.AddOptimal_s(shape, box, False, False)
     if box.IsVoid():
         return []
     bottom = box.CornerMin().Z()

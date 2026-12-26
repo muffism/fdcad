@@ -20,6 +20,21 @@ if TYPE_CHECKING:
 LAYER = "cups_islands"
 
 
+def summary(cups: int, deepest: float, islands: int) -> str:
+    """What was found, without the kind there is none of."""
+    found = []
+    if cups:
+        words = text.CUPS_ONE if cups == 1 else text.CUPS_MANY
+        found.append(words.format(count=cups, deepest=f"{deepest:.1f}"))
+    if islands:
+        found.append(
+            (text.ISLANDS_ONE if islands == 1 else text.ISLANDS_MANY).format(count=islands)
+        )
+    return text.CUPS_FOUND.format(
+        what=" and ".join(found), help=text.CUPS_HELP if cups else text.ISLANDS_HELP
+    )
+
+
 def ask(window: MainWindow, message: str, cups: int) -> str:
     """The fix the user picks: "drain", "orient" or "" (a seam for tests)."""
     box = QMessageBox(QMessageBox.Icon.Information, text.CUPS_TITLE, message, parent=window)
@@ -78,9 +93,7 @@ def cups_and_islands(window: MainWindow) -> jobs.Job | None:
         if not found.cups and not found.islands:
             window.status.setText(text.CUPS_NONE)
             return
-        message = text.CUPS_FOUND.format(
-            cups=found.cups, deepest=f"{found.deepest:.1f}", islands=len(found.islands)
-        )
+        message = summary(found.cups, found.deepest, len(found.islands))
         window.status.setText(message)
         choice = ask(window, message, found.cups)
         if choice == "drain":

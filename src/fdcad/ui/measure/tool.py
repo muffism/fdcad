@@ -235,6 +235,7 @@ class MeasureTool(QObject):
         if tab is None or report is None or report.body is None or len(self.picks) > 2 or free:
             if self.box is not None:
                 self.box.message.setText(strings.MEASURE_KEEP_PICKS)
+                self.box.message.show()
             return False
         refs = [r for r in (reference_for(report.body, s) for s in self.picks) if r]
         doc = tab.session.document

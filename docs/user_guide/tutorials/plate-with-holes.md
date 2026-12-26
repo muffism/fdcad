@@ -27,7 +27,7 @@ A 100 by 60 by 10 mm plate with a hole near each corner and a larger hole in the
 4. Pick **Corner Rectangle** (R). Click on the origin, then click up and to the right to draw a rectangle.
 5. Pick **Smart Dimension** (D). Click the bottom edge, place the dimension and type `=Width`. Click the left edge and type `=Height`.
 6. Check that the rectangle corner sits on the origin. The sketch turns black when it is fully defined.
-7. Click OK in the confirmation corner to exit the sketch. Rename the sketch to `Plate Sketch` (right click it in the tree, Rename).
+7. Click the green check mark at the top right of the view to exit the sketch. Rename the sketch to `Plate Sketch` (right click it in the tree, Rename).
 8. With the sketch selected, click **Extruded Boss** (Shift+E). Set the end condition to Blind and the depth to `=Thickness`. Click OK. Rename the feature to `Plate`.
 9. Click the face of the plate that faces away from the Front plane (the face at 10 mm). Click **Sketch**.
 10. Pick **Circle** (C) and draw four circles near the corners and one in the middle.
@@ -42,7 +42,7 @@ A 100 by 60 by 10 mm plate with a hole near each corner and a larger hole in the
 
 ## Check your result
 
-1. Choose File, Open, go to the samples folder and open `plate_with_holes.fdprt`. File, Open Sample, Plate with holes also opens it.
+1. Choose File, **Open Sample**, Plate with holes.
 2. Compare its feature tree with yours: Plate Sketch, Plate, Hole Sketch, Holes.
 3. Click **Print Estimate** on the 3D Print tab in both parts. The volume should be about 54.85 cm³.
 

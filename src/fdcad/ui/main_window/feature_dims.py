@@ -12,7 +12,7 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from fdcad.core.document.model import Param
+from fdcad.core.document.model import Feature, Param
 from fdcad.core.sketch.model import (
     Arc,
     Circle,
@@ -101,7 +101,9 @@ def _sketch_dims(session: DocumentSession, sid: str, offset: Vec3) -> list[Model
         v = sum(p[1] for p in pts) / len(pts)
         p = plane.to_3d(u, v)
         kind = Kind.ANGLE if dim.type == "angle" else Kind.LENGTH
-        prefix = {"diameter": "⌀", "radius": "R"}.get(dim.type, "")
+        # The kernel draws this text in one font and takes no letter from another. Few
+        # fonts have the true diameter sign, and it showed as an empty box (D3046).
+        prefix = {"diameter": "\u00d8", "radius": "R"}.get(dim.type, "")
         dims.append(
             ModelDimension(
                 key=f"{sid}:{dim.id}",
@@ -138,6 +140,21 @@ def all_dimensions(session: DocumentSession) -> list[ModelDimension]:
     return list(out.values())
 
 
+def _used_values(feature: Feature) -> set[str]:
+    """The depths or angles the end conditions of ``feature`` use. A Through All cut keeps
+    the depth it had before, which says nothing about its shape."""
+    from fdcad.core.features.extrude import direction1, direction2
+    from fdcad.core.features.revolve_end import revolve_ends
+
+    if feature.type == "extrude":
+        ends, names = (direction1(feature), direction2(feature)), ("depth", "depth2")
+    elif feature.type == "revolve":
+        ends, names = revolve_ends(feature), ("angle", "angle2")
+    else:
+        return set(_VALUE_PARAMS)
+    return {n for n, end in zip(names, ends, strict=True) if end in ("blind", "mid_plane")}
+
+
 def model_dimensions(session: DocumentSession, fid: str) -> list[ModelDimension]:
     """Values to show on the model for feature ``fid`` (empty for other kinds)."""
     doc = session.document
@@ -158,13 +175,16 @@ def model_dimensions(session: DocumentSession, fid: str) -> list[ModelDimension]
     plane = result.sketch.plane
     centre = _centre(result.sketch.model, plane)
     n = plane.normal
+    used = _used_values(feature)
     for name in _VALUE_PARAMS:
+        if name not in used:
+            continue
         param = feature.params.get(name)
         if not isinstance(param, Param):
             continue
         kind = Kind.ANGLE if name.startswith("angle") else Kind.LENGTH
         reach = param.value if kind is Kind.LENGTH else 0.0
-        if name == "depth2" or bool(feature.params.get("reverse")):
+        if (name == "depth2") != bool(feature.params.get("reverse")):
             reach = -reach
         if name == "depth" and feature.params.get("end_condition") == "mid_plane":
             reach /= 2  # half goes each way, so the label sits at the end of the solid
@@ -212,9 +232,11 @@ def apply_value(session: DocumentSession, item: ModelDimension, text: str) -> st
         if dim.id == item.dim:
             dim.param = param
     sketch_feature.data.update(sketch_to_data(sk))
-    session.undo.push(
-        ReplaceFeature(session, sketch_feature, f"{strings.EDIT_SKETCH} {sketch_feature.name}")
+    command = ReplaceFeature(
+        session, sketch_feature, f"{strings.EDIT_SKETCH} {sketch_feature.name}"
     )
+    command.settles = True  # the other sizes of the sketch stay (D3026)
+    session.undo.push(command)
     return None
 
 

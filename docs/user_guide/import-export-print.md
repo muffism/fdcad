@@ -161,7 +161,7 @@ A part with several bodies can tell the slicer how to use each one. Right click 
 
 The body row shows its role. Roles change only the 3MF file, never the model.
 
-Slicers read roles in two different layouts, so the 3MF options have a **Slicer** choice: **Bambu Studio, OrcaSlicer or Cura** (the default), **PrusaSlicer**, **Cura only**, or **Plain 3MF** for any other program (bodies, colours and names, but no roles or print settings). A line under the choice says what that slicer keeps. After the export the status bar says what each slicer keeps. Cura has no negative volume: it leaves such a body out but does not cut it, and it prints a support enforcer as support in the body's shape. A file made for PrusaSlicer opens in the other slicers as one object with every body printed. Open in Slicer uses the same choice.
+Slicers read roles in two different layouts, so the 3MF options have a **Slicer** choice: **Bambu Studio, OrcaSlicer or Cura** (the default), **PrusaSlicer**, **Cura only**, or **Plain 3MF** for any other program (bodies, colours and names, but no roles or print settings). A line under the choice says what that slicer keeps. When a body has a role, the status bar says after the export what each slicer keeps. Cura has no negative volume: it leaves such a body out but does not cut it, and it prints a support enforcer as support in the body's shape. A file made for PrusaSlicer opens in the other slicers as one object with every body printed. Open in Slicer uses the same choice.
 
 ### Print settings for bodies
 
@@ -171,7 +171,7 @@ FDCAD does not also change the shape for what the slicer compensates, such as ho
 
 ### Settings by height
 
-Print, **Settings by Height** keeps a list of heights above the print bed, each with a change:
+On the 3D Print tab, **Settings by Height** (Print Analysis group) keeps a list of heights above the print bed, each with a change:
 
 - **Pause**: the printer stops so you can drop in magnets, nuts or other inserts, then you resume it.
 - **Colour change**: the printer stops for a filament change.
@@ -210,7 +210,7 @@ Common errors:
 File, Export, **Export Section and Outline** makes a flat drawing for a laser cutter, a router or a plotter from the whole part:
 
 - **Source**: **Section at a plane** draws where the plane cuts the bodies. **Outline seen along the axis** draws each body's shadow, the shape you see looking straight along the axis; holes that go right through stay holes.
-- **Plane**: Top, Front or Right. **Offset** moves the section plane along its normal.
+- **Plane**: Front Plane, Top Plane or Right Plane, the same planes as in the feature tree. **Offset** moves the section plane along its normal.
 - **Kerf or tool offset**: grows each shape by this much (shrinks it when negative), for the width of the laser or the cutter.
 - **Scale**: 1 is true size; 0.5 draws at half size.
 - **Use** of each body: **Cut**, **Engrave** or **Ignore**. Cut and engrave shapes go on their own layers, CUT and ENGRAVE in DXF, and red and blue groups in SVG, so the laser program can give each its own power and speed.
@@ -288,21 +288,21 @@ Common errors:
 
 ## Suggest Orientation
 
-Print, **Suggest Orientation** tries laying the part on each of its largest flat faces and lists the ways, best first: those that fit the printer, then the least overhang (area that would need support), then the lowest height. Pick one and click **Apply** to lay that face flat. Undo puts the old orientation back.
+On the 3D Print tab, **Suggest Orientation** (Print group, in the Lay Face Flat list) tries laying the part on each of its largest flat faces and lists the ways, best first: those that fit the printer, then the least overhang (area that would need support), then the lowest height. Pick one and click **Apply** to lay that face flat. Undo puts the old orientation back.
 
 ## Arrange on Bed
 
-Print, **Arrange on Bed** lays the bodies of a part with several bodies out on the printer bed, side by side, with the spacing you enter. It keeps clear of the printer's no print zones. Each moved body gets a Move and Copy Body feature in the tree, so the layout is part of the model and goes into every export. One undo takes the whole layout back.
+On the 3D Print tab, **Arrange on Bed** (Print group, in the Lay Face Flat list) lays the bodies of a part with several bodies out on the printer bed, side by side, with the spacing you enter. It keeps clear of the printer's no print zones. Each moved body gets a Move and Copy Body feature in the tree, so the layout is part of the model and goes into every export. One undo takes the whole layout back.
 
 ## Coating Allowance
 
-A coat of paint, powder or anodising makes holes smaller and pins larger. Print, **Coating Allowance** keeps the coating's thickness in the part. STL and 3MF exports and Open in Slicer then take that much off every face, so holes print larger and outsides smaller, and the coated part ends at the size you modelled. The model itself does not change. Enter 0 to turn it off.
+A coat of paint, powder or anodising makes holes smaller and pins larger. On the 3D Print tab, **Coating Allowance** (Print group, in the Bed Edge Chamfer list) keeps the coating's thickness in the part. STL and 3MF exports and Open in Slicer then take that much off every face, so holes print larger and outsides smaller, and the coated part ends at the size you modelled. The model itself does not change. Enter 0 to turn it off.
 
 To see the change in the model instead, add **Offset Body** with Inward ticked and the coating thickness as the distance.
 
 ## Suction Cups and Islands
 
-Evaluate, **Suction Cups and Islands** looks at the part as it lies on the bed:
+On the 3D Print tab, **Suction Cups and Islands** (Print Analysis group) looks at the part as it lies on the bed:
 
 - A **suction cup** is a hollow that opens toward the bed. Air or resin is trapped in it while printing, which can tear a resin print off the plate or leave a filament print hollow. The message gives the count and the deepest one.
 - A **floating island** is a low point that is not on the bed, so printing it starts in mid air and needs support.
@@ -311,11 +311,11 @@ Each one is marked in the view. Click **Add Drain Holes** to start Drain Holes, 
 
 ## Layer Fit Check
 
-Evaluate, **Layer Fit Check** lists heights that are not a whole number of layers, and walls that are not a whole number of line widths, for the active printer profile. The slicer rounds such sizes, so a 5.1 mm step with 0.2 mm layers prints at 5.0 or 5.2 mm. Change the size to the whole value the list gives if it matters. Walls thicker than eight lines are left out, since the slicer fills them.
+On the 3D Print tab, **Layer Fit Check** (Print Analysis group) lists heights that are not a whole number of layers, and walls that are not a whole number of line widths, for the active printer profile. The slicer rounds such sizes, so a 5.1 mm step with 0.2 mm layers prints at 5.0 or 5.2 mm. Change the size to the whole value the list gives if it matters. Walls thicker than eight lines are left out, since the slicer fills them.
 
 ## Clear Print Orientation
 
-**Clear Print Orientation** on the 3D Print tab, Print group, removes the orientation set with Lay Face Flat. The part then prints as modelled.
+**Clear Print Orientation** on the 3D Print tab, Print group, in the Lay Face Flat list, removes the orientation set with Lay Face Flat. The part then prints as modelled.
 
 ## Open in Slicer
 
@@ -333,13 +333,13 @@ Common error: "Could not open the slicer". The slicer path is wrong. Set it in T
 
 ## Fit Calibration
 
-Every printer prints holes a little differently. Print, **Fit Calibration** makes a test plate so you can measure yours.
+Every printer prints holes a little differently. On the 3D Print tab, **Fit Calibration** (Print group) makes a test plate so you can measure yours.
 
-1. Choose Print, **Fit Calibration**.
+1. Click **Fit Calibration**.
 2. Enter the **First gap** (the gap per side of the first hole), the **Step** added from hole to hole and the number of **Holes** (2 to 10), then click OK.
 3. The plate opens as a new part: one 5 mm pin and a row of holes, each with its gap cut into the plate beside it. The gaps are variables (Gap1, Gap2 ...), so you can change them in Equations and the holes and labels follow.
 4. Print the plate and find the tightest hole the pin turns in.
-5. Choose Print, **Keep Measured Fit** and enter that hole's gap. It becomes the active printer profile's Fit tolerance, and parts that use `fit_tolerance@Printer` rebuild.
+5. Choose **Keep Measured Fit** in the Fit Calibration list and enter that hole's gap. It becomes the active printer profile's Fit tolerance, and parts that use `fit_tolerance@Printer` rebuild.
 
 ## Printer profiles
 

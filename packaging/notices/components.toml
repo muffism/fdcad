@@ -67,7 +67,7 @@ Help, About FDCAD, Licenses."""
 id = "fdcad"
 kind = "self"
 name = "FDCAD"
-version = "1.0.0"
+version = "1.0.1"
 license = "GPL-3.0-or-later"
 copyright = ["Copyright (C) 2026 the FDCAD contributors"]
 texts = []

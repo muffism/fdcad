@@ -69,7 +69,7 @@ def _values(feature: Feature) -> str:
     if isinstance(angle, Param):
         if not 0 < angle.value < math.pi:
             raise FeatureError(
-                f"{feature.name}: the break angle must be between 0 and 180 degrees. "
+                f"{feature.name}: the break angle must be more than 0 and less than 180 degrees. "
                 "Enter another angle."
             )
         parts.append(f"{math.degrees(angle.value):g} degrees")

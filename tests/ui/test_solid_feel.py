@@ -12,20 +12,22 @@ from OCP.GeomAbs import GeomAbs_Line
 from PySide6.QtCore import Qt
 from pytestqt.qtbot import QtBot
 
-from fdcad.core.document.model import Feature
+from fdcad.core.document.model import Feature, Param
 from fdcad.core.features.base import FeatureError, Fix
 from fdcad.core.features.modify import edges_of
 from fdcad.core.features.preview import PreviewGeometry, pick_request
 from fdcad.core.sketch.model import Line, Sketch
 from fdcad.ui.body_tools.form_widget import PickBox
 from fdcad.ui.main_window.feature_dims import model_dimensions
-from fdcad.ui.main_window.new_feature import seed_sketches
+from fdcad.ui.main_window.new_feature import FeatureFlow, seed_sketches
 from fdcad.ui.main_window.visibility import sketch_users, unused_sketches
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.property_panel.forms.base import REMEMBERED, remembered
+from fdcad.ui.session import DocumentSession
 from fdcad.ui.tree.row_icons import icon_name
 from fdcad.ui.viewport.value_labels import feature_labels
 from tests.core.features.phase3_parts import add_sketch, block_with_hole_and_boss
+from tests.core.features.test_features import plate
 from tests.ui.test_body_tools import _hole_wall, _open
 from tests.ui.test_revolve_edge_axis import _folders, window
 
@@ -172,6 +174,49 @@ def test_a_rib_starts_on_the_new_sketch() -> None:
     used = next(f.id for f in doc.features if f.type == "sketch")
     seed_sketches(doc, rib, [used])  # one selected in the tree comes first, also a used one
     assert rib.refs["sketch"] == {"feature": used}
+
+
+def test_a_pipe_starts_with_the_one_sketch_that_is_meant() -> None:
+    """D3092: the path drawn a moment ago had to be chosen in the list again."""
+    doc, _ids = block_with_hole_and_boss()
+    path = _path_sketch(doc, (0, 0), (40, 0), (40, 30))
+    pipe = Feature("new", "pipe", "Pipe 1")
+    seed_sketches(doc, pipe, [])
+    assert pipe.refs == {"path": {"feature": path}}
+    second = _path_sketch(doc, (0, 0), (0, 30))
+    unclear = Feature("new", "pipe", "Pipe 1")
+    seed_sketches(doc, unclear, [])
+    assert unclear.refs == {}  # two could be meant, so nothing is guessed
+    seed_sketches(doc, unclear, [second])
+    assert unclear.refs == {"path": {"feature": second}}
+
+
+def test_a_helix_starts_with_the_one_circle() -> None:
+    """D3092: "With the sketch selected, click Helix and Spiral" left the list empty."""
+    doc, _ids = block_with_hole_and_boss()
+    _path_sketch(doc, (0, 0), (40, 0), (40, 30))
+    ring = Sketch()
+    ring.add_circle(0, 0, 10)
+    circle = add_sketch(doc, ring, {"feature": "f2"})
+    helix = Feature("new", "helix", "Helix 1")
+    seed_sketches(doc, helix, [])
+    assert helix.refs == {"sketch": {"feature": circle}}
+    other = Feature("new", "helix", "Helix 1")
+    seed_sketches(doc, other, [circle])
+    assert other.refs == {"sketch": {"feature": circle}}
+
+
+def test_a_sweep_starts_with_the_one_unused_curve() -> None:
+    """D3092: the helix made a moment ago had to be found in the path list."""
+    doc, _ids = block_with_hole_and_boss()
+    ring = Sketch()
+    ring.add_circle(0, 0, 10)
+    circle = add_sketch(doc, ring, {"feature": "f2"})
+    helix = Feature(doc.new_feature_id(), "helix", "Helix 1", refs={"sketch": {"feature": circle}})
+    doc.features.append(helix)
+    sweep = Feature("new", "sweep", "Sweep 1")
+    seed_sketches(doc, sweep, [])
+    assert sweep.refs == {"path": {"feature": helix.id}}
 
 
 def test_a_sweep_and_a_loft_start_with_the_free_sketches() -> None:
@@ -361,3 +406,92 @@ def test_plain_scales_of_a_sweep_have_no_label(qtbot: QtBot, window: MainWindow)
     window.commands.actions["feature.loft"].trigger()  # a bare 4 beside every loft
     assert feature_labels(window.panel, geometry) == []
     window.panel.reject()
+
+
+def test_plain_values_of_a_thread_have_no_label(qtbot: QtBot, window: MainWindow) -> None:
+    """A new thread showed 0.00 deg twice, 0.00 mm and 1 over the shaft."""
+    _open(qtbot, window)
+    assert window.panel is not None
+    window.commands.actions["feature.modeled_thread"].trigger()
+    form: Any = window.panel.form
+    geometry = PreviewGeometry(None, anchor=(0.0, 0.0, 0.0))
+    shown = {label.param for label in feature_labels(window.panel, geometry)}
+    assert shown == {"length", "diameter", "pitch"}
+    form.fields["starts"].edit.setText("2")
+    shown = {label.param for label in feature_labels(window.panel, geometry)}
+    assert shown == {"length", "diameter", "pitch", "starts"}
+    window.panel.reject()
+
+
+@pytest.mark.parametrize("distance, into_the_part", [(10.0, True), (0.0, False), (5.0, False)])
+def test_a_cut_from_a_plane_with_the_part_behind_it_goes_into_the_part(
+    qtbot: QtBot, window: MainWindow, distance: float, into_the_part: bool
+) -> None:
+    """The plate is 10 mm thick, from its sketch plane up. A cut from a plane on its top
+    went away from it and removed nothing (D3004)."""
+    doc, _ext = plate()
+    plane = doc.new_feature_id()
+    params: dict[str, Any] = {"method": "offset", "distance": Param(str(distance), distance)}
+    base = {"feature": "f2"}
+    doc.features.append(Feature(plane, "ref_plane", "Plane 1", params=params, refs={"first": base}))
+    circle = Sketch()
+    circle.add_circle(25.0, 25.0, 5.0)
+    sid = add_sketch(doc, circle, {"feature": plane})
+    session = DocumentSession(doc, None, window)
+    with qtbot.waitSignal(session.rebuilt, timeout=20000):
+        tab = window.add_session(session)
+    assert window.panel is not None
+    FeatureFlow(window).open_panel(tab, sid, "extrude", "cut")
+    assert window.panel.feature is not None
+    assert window.panel.feature.params["reverse"] is into_the_part
+    window.panel.reject()
+    FeatureFlow(window).open_panel(tab, sid, "extrude", "boss")
+    assert window.panel.feature is not None
+    assert window.panel.feature.params["reverse"] is False  # a boss goes away from the part
+    window.panel.reject()
+
+
+def test_a_through_all_extrude_shows_no_depth_on_the_part(qtbot: QtBot, window: MainWindow) -> None:
+    """The depth from before the end was changed stayed on the part as a label."""
+    tab, ids = _open(qtbot, window)
+    feature = tab.session.document.feature(ids["plate"])
+
+    def shown() -> list[str]:
+        labels = model_dimensions(tab.session, ids["plate"])
+        return [d.param for d in labels if d.param is not None]
+
+    assert shown() == ["depth"]
+    feature.params["depth2"] = Param("3", 3.0)
+    assert shown() == ["depth"]  # Direction 2 is off
+    feature.params["end_condition2"] = "blind"
+    assert shown() == ["depth", "depth2"]
+    feature.params["end_condition"] = "through_all"
+    assert shown() == ["depth2"]
+
+
+def test_the_second_depth_is_on_the_other_side_also_when_reversed(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    tab, ids = _open(qtbot, window)
+    feature = tab.session.document.feature(ids["plate"])
+    feature.params.update({"depth2": Param("3", 3.0), "end_condition2": "blind", "reverse": True})
+    labels = {d.param: d.anchor for d in model_dimensions(tab.session, ids["plate"]) if d.param}
+    apart = max(abs(a - b) for a, b in zip(labels["depth"], labels["depth2"], strict=True))
+    depth = feature.params["depth"]
+    assert isinstance(depth, Param)
+    assert apart == pytest.approx(depth.value + 3.0)
+
+
+def test_a_diameter_on_the_part_uses_a_letter_the_view_can_draw(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    """The 3D view drew an empty box for the diameter sign."""
+    doc, _ext = plate()
+    circle = Sketch()
+    eid = circle.add_circle(25.0, 25.0, 6.0)
+    circle.dimension("diameter", [eid], Param("12", 12.0))
+    sid = add_sketch(doc, circle, {"feature": "f2"})
+    session = DocumentSession(doc, None, window)
+    with qtbot.waitSignal(session.rebuilt, timeout=20000):
+        window.add_session(session)
+    assert [d.text for d in model_dimensions(session, sid)] == ["\u00d812.00"]

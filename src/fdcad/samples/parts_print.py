@@ -206,7 +206,8 @@ def nut_and_bolt() -> Document:
                         "6.5" if name == "Nut Thread" else "17",
                         6.5 if name == "Nut Thread" else 17.0,
                     ),
-                    "clearance": length("0.1", 0.1),
+                    "print_fit": "clearance",
+                    "fit_tolerance": length("0.1", 0.1),
                 },
                 refs={"edge": [edge_ref(doc, edge)]},
             )

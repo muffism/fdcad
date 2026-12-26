@@ -28,7 +28,7 @@ Fillet first, then shell. The shell then follows the rounded outside, and the in
 
 ## Check your result
 
-1. Choose File, Open, go to the samples folder and open `enclosure.fdprt`.
+1. Choose File, **Open Sample**, Enclosure.
 2. Compare the feature tree: Box Sketch, Box, Corner Fillet, Bottom Fillet, Shell.
 3. Click **Print Estimate** on the 3D Print tab. The volume should be about 28.80 cm³.
 4. Use **Section View** to look at the wall thickness. Use **Measure** on the inside and outside faces of a wall: the distance should be 2 mm.

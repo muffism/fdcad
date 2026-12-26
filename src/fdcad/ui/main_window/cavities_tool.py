@@ -36,7 +36,7 @@ TOP = "__top__"
 
 
 def _volume(mm3: float, inch: bool) -> str:
-    return f"{mm3 / 25.4**3:.4g} in^3" if inch else f"{mm3:.4g} mm^3"
+    return f"{strings.plain(mm3 / 25.4**3)} in^3" if inch else f"{strings.plain(mm3)} mm^3"
 
 
 class CavitiesTool(QObject):

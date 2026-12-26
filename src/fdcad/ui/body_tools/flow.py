@@ -73,7 +73,7 @@ COMMAND_TYPES: dict[str, tuple[str, dict[str, Any]]] = {
     "feature.hinge": ("hinge", {}),  # TR404 (D2008)
     "feature.face_seats": ("face_seats", {}),  # TR405 (D2009)
     "feature.stone_setting": ("stone_setting", {}),  # TR408 item 2 (D2410)
-    "feature.roof": ("roof", {}),  # TR258 item 1 (D2414)
+    "feature.roof": ("roof", {"build": "exact"}),  # TR258 item 1 (D2414, D2996)
     "feature.sprue_tree": ("sprue_tree", {}),  # TR408 item 3 (D2411)
     "feature.transition_spiral": ("transition_spiral", {}),  # TR408 item 1 (D2010)
     "feature.edge_profile": ("edge_profile", {}),  # TR243 (D2011)
@@ -176,7 +176,7 @@ def start(window: MainWindow, cid: str, face: Any = None, body_index: int | None
     elif body is None:
         window.status.setText(text.NEEDS_BODY.format(tool=label))
         return False
-    from fdcad.ui.main_window.new_feature import leave_sketch
+    from fdcad.ui.main_window.new_feature import leave_sketch, seed_sketches
 
     if not leave_sketch(window):  # an open sketch closes, as for Fillet or Shell (D2971)
         return False
@@ -200,6 +200,8 @@ def start(window: MainWindow, cid: str, face: Any = None, body_index: int | None
     if seeds:
         refs["features"] = seeds
     feature = new_feature(session.document, ftype, preset, refs)
+    if window.tree is not None:
+        seed_sketches(session.document, feature, window.tree.selected_features())  # D3092
     if session.document.units is UnitSystem.IN:
         inch_defaults(feature, preset)
     if ftype == "move_face":  # the fit preset's tolerance (D413), written once a fit is chosen
@@ -214,7 +216,7 @@ def start(window: MainWindow, cid: str, face: Any = None, body_index: int | None
         _deform_defaults(feature, body, session.document)
     panel.begin(session, feature, is_new=True, preset=True)  # TR326
     window._left_tab(1)
-    _connect_form(window, tab)
+    connect_form(window, tab)
     if ftype in _PLACED and shapes and body_index is None:
         # A face or edge selected first is the axis, direction or mirror plane (D2963).
         form = getattr(panel, "body_form", None)
@@ -405,11 +407,11 @@ def edit(window: MainWindow, fid: str) -> bool:
         return False
     panel.begin(tab.session, feature, is_new=False)
     window._left_tab(1)
-    _connect_form(window, tab)
+    connect_form(window, tab)
     return True
 
 
-def _connect_form(window: MainWindow, tab: DocumentTab) -> None:
+def connect_form(window: MainWindow, tab: DocumentTab) -> None:
     """Show helper bars and highlights for the open form."""
     panel = window.panel
     form = getattr(panel, "body_form", None)

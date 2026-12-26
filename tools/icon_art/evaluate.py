@@ -39,14 +39,15 @@ def draw(pen: Commands, name: str) -> None:
         pen.rect(BLUE, 28, 26, 17, 16)
         pen.line(MINT, "M10 24V35H22", 5)
         pen.shape(MINT, 17, 27, 27, 35, 17, 43)
-    elif name in ("compare_bodies", "interference"):
-        if name == "compare_bodies":
-            pen.cube(BLUE, 14, 18, 0.63)
-            pen.cube(MINT, 33, 27, 0.63)
-        else:
-            pen.cube(BLUE, 17, 18, 0.71)
-            pen.cube(INDIGO, 30, 27, 0.71)
-            pen.style.solid(pen.i, AMBER, 5, 5, -6, 4, 24, 21)
+    elif name == "compare_bodies":
+        # The same block twice; what differs stands out.
+        pen.style.solid(pen.i, BLUE, 6.2, 6.2, -16, 0, 12, 22, 1.4)
+        pen.style.solid(pen.i, BLUE, 6.2, 6.2, -16, 0, 36, 22, 1.4)
+        pen.style.solid(pen.i, AMBER, 6.2, 6.2, 0, 9, 36, 22, 1.4)
+    elif name == "interference":
+        pen.cube(BLUE, 17, 18, 0.71)
+        pen.cube(INDIGO, 30, 27, 0.71)
+        pen.style.solid(pen.i, AMBER, 5, 5, -6, 4, 24, 21)
     elif name == "cavities":
         pen.style.solid(pen.i, BLUE, 13, 13, -16, 0, 24, 16)
         pen.style.pocket(pen.i, INDIGO, 9, 9, 24, 16)

@@ -474,6 +474,7 @@ class HoleForm(SpecForm):
     """Edits a hole feature."""
 
     favourites = True
+    many_rows = True
     first_param = "diameter"
     remembered_keys = ("hole_type", "standard", "purpose", "size", "fit", "end_condition")
     layout = (
@@ -976,7 +977,8 @@ class HoleForm(SpecForm):
         return ({"feature": fid} if fid else None), best[1]
 
     def take_point(self, body: NamedShape, shapes: list[Any], point: Any) -> bool:
-        """A click on the Positions tab places a hole there. True when it was used."""
+        """A click on the Positions tab places a hole there, and so does the first click on
+        a face from the Type tab (D2994). True when it was used."""
         from OCP.TopAbs import TopAbs_FACE
         from OCP.TopoDS import TopoDS
 
@@ -987,6 +989,10 @@ class HoleForm(SpecForm):
             return False
         if _on_positions_tab(values) and _existing(values) and point is not None:
             return self.toggle_skip(str(values["sketch"]), point)  # TR143 (D1520)
+        on_face = point is not None and [s.ShapeType() for s in shapes] == [TopAbs_FACE]
+        if on_face and self._first_hole_waits(values):
+            self.tabs.setCurrentIndex(1)
+            values = self.values()
         if not _on_positions_tab(values) or _existing(values) or point is None:
             return False
         faces = [s for s in shapes if s.ShapeType() == TopAbs_FACE]
@@ -1018,6 +1024,12 @@ class HoleForm(SpecForm):
         self._fill_table()
         self._changed()
         return True
+
+    def _first_hole_waits(self, values: Values) -> bool:
+        """True on the Type tab while no hole has a place and no other box waits for a face:
+        a click on a face can only mean the first hole (D2994)."""
+        up_to = values.get("end_condition") == "up_to_face" and not values.get("up_to")
+        return _on_type_tab(values) and not _existing(values) and not self.own_points and not up_to
 
     def toggle_skip(self, sid: str, point: Any) -> bool:
         """A click near a point of the existing sketch skips it, or brings it back

@@ -8,6 +8,11 @@ to the Latin letter on the same key, from the key's layout independent code
 letter's shortcut. Composition text that is one Latin letter (full width forms
 included) runs it too; any other composition in the 3D view says in the status
 bar that single letter shortcuts are paused while the input method is on.
+
+The filter sits on the widget with the keyboard focus, not on the whole app
+(D3002). There it was asked about every event of every widget, a third of the time a
+panel took to open, and it saw a key press on its way to a text box as one for the
+window, so a non Latin letter typed in a box ran a command.
 """
 
 from __future__ import annotations
@@ -19,7 +24,15 @@ from typing import Any
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QInputMethodEvent, QKeyEvent
-from PySide6.QtWidgets import QAbstractSpinBox, QLineEdit, QPlainTextEdit, QTextEdit
+from PySide6.QtWidgets import (
+    QAbstractSpinBox,
+    QApplication,
+    QLineEdit,
+    QPlainTextEdit,
+    QTextEdit,
+    QWidget,
+)
+from shiboken6 import isValid
 
 from fdcad.ui.gui_thread import off_gui_thread
 
@@ -61,12 +74,34 @@ def _typing(widget: Any) -> bool:
 
 
 class KeyPositionFilter(QObject):
-    """App event filter that runs Latin letter shortcuts from other layouts and IMEs."""
+    """Runs Latin letter shortcuts from other layouts and IMEs.
+
+    It is an event filter on the widget with the focus only (``follow_focus``). On the
+    whole app Python was called for every event of every widget, which made up a quarter
+    of the time a large panel took to open (D3002, D3044).
+    """
 
     def __init__(self, run_letter: Callable[[str], bool], paused: Callable[[], None]) -> None:
         super().__init__()
         self.run_letter = run_letter
         self.paused = paused
+        self._on: QWidget | None = None
+
+    def follow_focus(self, app: QApplication) -> None:
+        """Watch the widget that gets the key presses, from now on."""
+        app.focusChanged.connect(self._focus_changed)
+        self._focus_changed(None, app.focusWidget())
+
+    def _focus_changed(self, _old: QWidget | None, now: QWidget | None) -> None:
+        # Without a focused widget the window itself gets the keys.
+        target = now if now is not None else QApplication.activeWindow()
+        if self._on is target:
+            return
+        if self._on is not None and isValid(self._on):
+            self._on.removeEventFilter(self)
+        self._on = target
+        if target is not None:
+            target.installEventFilter(self)
 
     def eventFilter(self, obj: QObject, event: QEvent) -> bool:  # noqa: N802
         if off_gui_thread():

@@ -383,16 +383,17 @@ def test_save_during_a_rebuild_leaves_the_cache_alone(
     document's key."""
     import threading
 
-    from fdcad.core.cache import disk
-
+    # Only what this session stores: writes start late, so one of an earlier test could
+    # still come in here.
     stored: list[object] = []
     session, _ext = _session(qtbot)
-    monkeypatch.setattr(disk, "store", lambda *a: stored.append(a))
+    monkeypatch.setattr(session, "_store_cache", stored.append)
     session._running = threading.Event()  # a rebuild is running
     session.save(tmp_path / "part.fdprt")
-    session.wait_cache(5.0)
     session._running = None
     assert stored == []
+    session.save(tmp_path / "part.fdprt")
+    assert stored == [session.report]
 
 
 def test_deleting_a_graphs_position_keeps_the_graph_in_place(qtbot: QtBot) -> None:

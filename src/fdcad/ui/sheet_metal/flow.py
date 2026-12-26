@@ -491,7 +491,7 @@ def _edge_refs(tab: DocumentTab) -> list[dict[str, Any]]:
 def _connect(window: MainWindow, tab: DocumentTab) -> None:
     from fdcad.ui.body_tools import flow as phase3
 
-    phase3._connect_form(window, tab)
+    phase3.connect_form(window, tab)
 
 
 def edit(window: MainWindow, fid: str) -> bool:

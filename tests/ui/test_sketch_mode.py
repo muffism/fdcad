@@ -12,8 +12,10 @@ from pytestqt.qtbot import QtBot
 
 from fdcad.core.document.model import new_document
 from fdcad.core.features.base import FeatureState
+from fdcad.core.io import fdef
 from fdcad.core.sketch.model import Line, sketch_from_data
 from fdcad.core.sketch.solver import SketchStatus
+from fdcad.samples.location import sample_files
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
 from fdcad.ui.preferences.settings import Settings
 from fdcad.ui.session import DocumentSession
@@ -244,3 +246,18 @@ def test_dynamic_mirror_and_curvature_commands(qtbot: QtBot, window: MainWindow)
     mode._close()
     assert not mode.mirror_action.isChecked()
     assert mode.combs_action.isChecked()  # view state stays for the session
+
+
+def test_existing_sketch_draws_on_the_part_before_it(qtbot: QtBot, window: MainWindow) -> None:
+    """The outline of an edited sketch leaves out the cut the sketch itself makes (D3072)."""
+    part = next(p for p in sample_files() if p.stem == "turned_shaft")
+    session = DocumentSession(fdef.load(part), None, window)
+    with qtbot.waitSignal(session.rebuilt, timeout=60000):
+        window.add_session(session)
+    groove = next(f for f in session.document.features if f.name == "Groove Profile")
+    window.edit_feature(groove.id)
+    canvas = _canvas(window)
+    qtbot.waitUntil(lambda: bool(canvas.reference), timeout=20000)
+    heights = {round(abs(p[1]), 2) for line in canvas.reference for p in line}
+    assert 10.0 in heights and 8.5 not in heights
+    qtbot.waitUntil(lambda: bool(canvas.model_curves), timeout=20000)

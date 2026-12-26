@@ -185,7 +185,9 @@ def polygon(
 
     Inscribed: ``vertex`` is a corner and the corners lie on the construction circle.
     Circumscribed: ``vertex`` is the middle of a side and the sides touch the circle.
-    The sides get Equal.
+    The sides get Equal. Equal sides that all touch a circle may still have wide and
+    narrow corners in turn, so the corners lie on a second construction circle about the
+    same centre, and one side touches the first: then the others do too (D3073).
     """
     if not 3 <= sides <= 40:
         raise ShapeError("A polygon has 3 to 40 sides. Enter a number of sides in that range.")
@@ -216,11 +218,13 @@ def polygon(
         for k in range(sides)
     ]
     out.curves = [_line(sketch, pts[k], pts[(k + 1) % sides], construction) for k in range(sides)]
-    if inscribed:
-        for p in pts:
-            sketch.relate("coincident", p, cid)
-    else:
-        for lid in out.curves:
-            sketch.relate("tangent", lid, cid)
+    through = cid
+    if not inscribed:
+        through = sketch.new_id()
+        sketch.entities[through] = Circle(through, circle.center, corner_r, True)
+        out.construction.append(through)
+        sketch.relate("tangent", out.curves[0], cid)
+    for p in pts:
+        sketch.relate("coincident", p, through)
     sketch.relate("equal", *out.curves)
     return out

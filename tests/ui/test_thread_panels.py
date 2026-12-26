@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 from pytestqt.qtbot import QtBot
 
+from fdcad.core.document.model import Param
 from fdcad.core.rebuild.engine import RebuildEngine
 from fdcad.ui.main_window.new_feature import phase2_feature
 from fdcad.ui.main_window.phase4_features import thread_notes
@@ -57,6 +58,32 @@ def test_thread_pattern_and_notes_from_a_report() -> None:
     add_sketch_edges(report)
     assert report.thread_edges is not None
     assert thread_notes(doc, report)[0].startswith("Cosmetic thread M10x1.5")
+
+
+def test_a_stored_clearance_shows_and_can_be_changed(qtbot: QtBot, panel: PropertyPanel) -> None:
+    """D3074: the nut and bolt sample's threads hold ``clearance``. The panel showed Print
+    Fit as None, and a fit chosen there changed nothing, because the stored value won."""
+    from fdcad.core.features.modeled_thread import clearance_of
+
+    doc, ext, eid = shaft()
+    session = _session(qtbot, doc)
+    thread = phase2_feature(doc, "modeled_thread", "boss")
+    thread.refs["edge"] = [end_edge_ref(doc, ext, eid)]
+    thread.params["clearance"] = Param("0.1", 0.1)
+    panel.begin(session, thread, is_new=False)
+    form = panel.form
+    assert form is not None
+    fit, tolerance = form.choice_boxes["print_fit"], form.fields["fit_tolerance"]  # type: ignore[attr-defined]
+    assert fit.currentData() == "clearance" and tolerance.edit.text() == "0.1"
+    feature = panel.current_feature()
+    assert feature is not None and clearance_of(feature) == pytest.approx(0.1)  # the same shape
+    tolerance.edit.setText("0.2")
+    feature = panel.current_feature()
+    assert feature is not None and clearance_of(feature) == pytest.approx(0.2)
+    fit.setCurrentIndex(fit.findData("none"))
+    feature = panel.current_feature()
+    assert feature is not None and clearance_of(feature) == 0.0
+    assert thread.params["clearance"] == Param("0.1", 0.1)  # the part changes with OK only
 
 
 def test_modeled_thread_panel(qtbot: QtBot, panel: PropertyPanel) -> None:
@@ -144,3 +171,28 @@ def test_user_thread_sizes_fill_diameter_pitch_and_class(
     from fdcad.ui.preferences import phase4_settings as prefs
 
     prefs.set_user_hole_text("")
+
+
+def test_a_hole_picks_the_size_it_is_the_tap_drill_of(qtbot: QtBot, panel: PropertyPanel) -> None:
+    """D3000: a 12 mm hole gets M14. It got M12, which cuts nothing there. Choosing M12 says
+    so in the panel, in the warning colour, and OK stays possible."""
+    from fdcad.core.features.preview import build_preview
+    from fdcad.ui.themes import theme
+    from tests.core.features.test_thread_fit import ring
+
+    doc, ext, eid = ring(12.0)
+    session = _session(qtbot, doc)
+    panel.begin(session, phase2_feature(doc, "modeled_thread", "boss"), is_new=True)
+    form, report = panel.form, session.report
+    assert report is not None and report.body is not None
+    form.take_shapes(report.body, [report.body.edge(f"edge({ext}/cap/end|{ext}/side/{eid})")])
+    box = form.choice_boxes["size"]
+    assert box.currentData() == "M14"
+    panel.preview_checked(build_preview(doc, panel.current_feature(), report.results))
+    assert not panel.failure.isVisibleTo(panel)
+    box.setCurrentIndex(box.findData("M12"))
+    panel.preview_checked(build_preview(doc, panel.current_feature(), report.results))
+    assert panel.failure.isVisibleTo(panel)
+    assert "too wide for the M12 thread" in panel.failure.label.text()
+    assert theme.palette().state_warning in panel.failure.styleSheet()
+    assert not panel.failure.buttons.count()

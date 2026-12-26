@@ -337,11 +337,11 @@ colours(
     "transition_spiral sketch3d mark deform_point sprue_tree cosmetic_thread "
     "knurl crush_ribs joint_helper hinge surface_push face_seats "
     "stone_setting twist_lock sensor inlay sketched_bend gusset insert_bends "
-    "gauge_table intersect contour cable_tie face_relation",
+    "gauge_table intersect contour cable_tie face_relation parting_line split_line",
     amber="orange",
 )
 colours("axis dimension point segment sketch", pre="filter.", mint="orange", indigo="purple")
-colours("shaded_edges", pre="view.", indigo="blue")
+colours("shaded shaded_edges", pre="view.", indigo="teal")
 OVERRIDES["feature.circular_pattern"]["blue"] = "teal"
 colours("helix", mint="gold", indigo="gold")
 colours("import_mesh import_step", mint="green")
@@ -364,7 +364,8 @@ colours("clear_orientation", pre="print.", violet="red")
 colours("clear_fit", pre="print.", indigo="blue", slate="red")
 colours("only_bodies only_edges", pre="select.", violet="red")
 colours("only_faces", pre="select.", violet="red", mint="orange")
-colours("filter_faces to_faces", pre="select.", mint="orange")
+colours("to_faces", pre="select.", mint="orange")
+colours("part_notes", pre="tools.", amber="gold")
 colours("close_tab", pre="ui.", blue="steel")
 
 

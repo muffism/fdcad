@@ -1,6 +1,6 @@
 [project]
 name = "fdcad"
-version = "1.0.0"
+version = "1.0.1"
 description = "Open source parametric part modeler"
 readme = "README.md"
 license = "GPL-3.0-or-later"

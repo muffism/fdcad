@@ -179,7 +179,7 @@ def test_node_view_fits_when_it_is_first_shown(qtbot: QtBot) -> None:
     from fdcad.ui.node_editor.view import NodeView
 
     scene = NodeScene()
-    scene.addRect(0, 0, 2000, 300)
+    scene.group_items.append(scene.addRect(0, 0, 2000, 300))  # type: ignore[arg-type]
     view = NodeView(scene)
     qtbot.addWidget(view)
     view.fit()  # asked for while hidden: the size is not known yet

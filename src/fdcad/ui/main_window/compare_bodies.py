@@ -40,8 +40,8 @@ STEP_CHOICE = "step"
 
 def _volume(mm3: float, inch: bool) -> str:
     if inch:
-        return f"{mm3 / 25.4**3:.4g} in^3"
-    return f"{mm3:.4g} mm^3"
+        return f"{strings.plain(mm3 / 25.4**3)} in^3"
+    return f"{strings.plain(mm3)} mm^3"
 
 
 class CompareBodies(QObject):
@@ -131,6 +131,7 @@ class CompareBodies(QObject):
         """Give the part its own colours back and remove the overlay."""
         self.result = None
         self.summary.setText("")
+        self.summary.setMinimumHeight(0)
         for i in range(self.window.tabs.count()):
             viewport = getattr(self.window.tabs.widget(i), "viewport", None)
             if viewport is None:
@@ -139,6 +140,18 @@ class CompareBodies(QObject):
                 overlay.paint_faces(viewport, [])
             for name in _LAYERS:
                 overlay.show_layer(viewport, name, [], ONLY_FIRST)
+
+    def _say(self, message: str) -> None:
+        """Show ``message``; the window grows when it takes more lines."""
+        self.summary.setText(message)
+        label = self.summary
+        label.setMinimumHeight(max(0, label.heightForWidth(label.width())))
+        form = self.panel.layout()
+        if form is None:
+            return
+        form.activate()
+        width = self.panel.width()
+        self.panel.resize(width, max(self.panel.height(), form.totalHeightForWidth(width)))
 
     # Comparing ---------------------------------------------------------------------
 
@@ -151,17 +164,17 @@ class CompareBodies(QObject):
         first = self.first.currentData()
         second = self.second.currentData()
         if tab is None or not isinstance(first, int) or first >= len(bodies):
-            self.summary.setText(strings.COMPARE_NO_BODY)
+            self._say(strings.COMPARE_NO_BODY)
             return False
         a = bodies[first]
         if second == STEP_CHOICE:
             if self.step_path is None:
-                self.summary.setText(strings.COMPARE_NO_FILE)
+                self._say(strings.COMPARE_NO_FILE)
                 return False
             try:
                 data = self.step_path.read_bytes()
             except OSError as exc:
-                self.summary.setText(strings.COMPARE_FAILED.format(reason=strings.clause(exc)))
+                self._say(strings.COMPARE_FAILED.format(reason=strings.clause(exc)))
                 return False
 
             def work() -> Comparison:
@@ -173,7 +186,7 @@ class CompareBodies(QObject):
 
         else:
             if not isinstance(second, int) or second == first or second >= len(bodies):
-                self.summary.setText(strings.COMPARE_SAME_BODY)
+                self._say(strings.COMPARE_SAME_BODY)
                 return False
             b = bodies[second]
 
@@ -182,7 +195,7 @@ class CompareBodies(QObject):
 
         self.generation += 1
         generation = self.generation
-        self.summary.setText(strings.COMPARE_RUNNING)
+        self._say(strings.COMPARE_RUNNING)
         jobs.start(
             work,
             lambda result: self._done(tab, generation, result),
@@ -192,20 +205,20 @@ class CompareBodies(QObject):
 
     def _failed(self, generation: int, message: str) -> None:
         if generation == self.generation:
-            self.summary.setText(strings.COMPARE_FAILED.format(reason=message))
+            self._say(strings.COMPARE_FAILED.format(reason=message))
 
     def _done(self, tab: DocumentTab, generation: int, result: Comparison) -> None:
         if generation != self.generation or not self.on:
             return
         self.result = result
         if result.error:
-            self.summary.setText(strings.COMPARE_FAILED.format(reason=result.error))
+            self._say(strings.COMPARE_FAILED.format(reason=result.error))
             return
         inch = tab.session.document.units.value == "in"
         if result.same:
-            self.summary.setText(strings.COMPARE_SAME)
+            self._say(strings.COMPARE_SAME)
         else:
-            self.summary.setText(
+            self._say(
                 strings.COMPARE_DONE.format(
                     faces=len(result.differing),
                     first=_volume(result.only_first, inch),

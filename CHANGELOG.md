@@ -2,6 +2,98 @@
 
 All notable changes to FDCAD are listed here. Versions follow semantic versioning.
 
+## [1.0.1] - 2026-12-26
+
+### Fixed
+
+- Roof: an outline with circles or arcs takes a second or two, and gives smooth cones in one body. It took minutes, with a window that did not answer, also after Cancel, and left loose chips along each arc. An outline with dozens of holes has no live preview, says why, and is built outside the window (D2996).
+- Living Hinge: hundreds of slits are cut outside the window, so it keeps answering and Cancel works (D2997).
+- Roof: an outline with a hole gets the right shape. A square courtyard could come out 4 percent too large. A saved part keeps the shape it has; when that is wrong, the roof shows a warning with a button to build it right (D2996).
+- Tutorials: eight more pages open the finished part with File, Open Sample, not from a folder.
+- Thread and Cosmetic Thread: a 5.5 or 6.6 mm hole in a metric part gets a metric thread, not an inch one (D2995).
+- Hole Tool: a click on a face places the first hole at once and opens the Positions tab. Before, the click did nothing until that tab was open (D2994).
+- Heal Edges, Parting Line, Push Pull, Remove Fillets, Replace Face and Split Line have icons of their own in every theme: in the tree, at the top of their panel and in the menu of a face. They showed a plain block or nothing (D3060).
+- Fifteen icons that were hard to tell from another one are redrawn, among them Zoom to Selection, Mirror Part, Close, Revert to Saved, Part Notes, Hide, Shaded and Suggest Orientation (D3061).
+- The selection filter bar takes the icons of a newly chosen theme at once, not after a restart.
+- Thread and Cosmetic Thread on a hole pick the size whose tap drill the hole is: M14 for a 12 mm hole. They picked M12, which cuts nothing there. A thread that the hole is too wide for, or the shaft too thin, now says so in the panel and in the tree, with the hole or shaft it needs (D3000).
+- Messages about angles name the limit that is used. Draft said "between 0 and 89 degrees" and refused 89; it now takes 89, and so do Extrude draft, Cone Size and Snap Hook. A rib takes a draft of 45 degrees. Hole, Chamfer, Jog, Flange and other angles say "more than 0 and less than 180 degrees" (or 90).
+- A rib that is too thick for the part says so, with the width of the part. It asked to move the sketch.
+- The view zooms out when the preview of a depth grows out of it, once the typing or the drag rests. It goes back to your own view when the panel closes, unless the new feature needs the room.
+- Letters of a Cyrillic, Greek or other non Latin keyboard can be typed in text boxes again. They ran the command on that key instead: the S key started a sketch while a name was typed.
+- The Hole Tool answers the click at once: its panel shows its name first, then its rows.
+- A new thread no longer shows its plain values (0.00 deg, 0.00 mm, 1) as labels over the part.
+- A fillet or chamfer that is too large for one edge says so in half the time: the kernel no longer tries the same size twice.
+- A long name in a one row pick list is shortened in its middle. A scroll bar used to cover it.
+- A new Extruded Cut from a sketch on a plane starts into the part when the whole part lies behind that plane. It went the other way and removed nothing.
+- The values of a hole are shown at the hole, not in the middle of its face. A head clearance of 0 has no label.
+- The sizes on a selected feature: a Through All extrude no longer shows its old depth, the second depth is on the right side of a reversed extrude, and a diameter has its sign instead of an empty box.
+- The side that closes an outline of typed lengths stays horizontal or vertical when a length changes later. It leaned before. The last length typed becomes a reference dimension when the other sides already give it, and the status bar says so (D3020).
+- Relation tags no longer cover small shapes in the sketch, so the shapes can be seen and picked. A tag moves to a free place beside its item, clear of lines, dimension texts and other tags. With no room it waits until you zoom in (D3021).
+- Explode Text turns a text with a `{name}` field into the curves of the value it shows. It drew the name and the braces before.
+- A sketch text whose font is not installed, or that FDCAD cannot use, gives a warning that names that font and the one drawn in its place. It became Arial without a word before. The shape of saved parts does not change (D3022).
+- The Text window starts in the Text field, so you can type at once. OK keeps the font of every text in the sketch: a text with the default font could take the font of another one (D3022).
+- A double click on a feature with a warning or an error edits it. The box with the message opened on the first click and took the second one.
+- The sketch editor no longer starts a temporary guide on the point you just clicked. Its message hid what the click had to say.
+- A small hole or slot end can be selected and dimensioned by a click on its rim. Its centre took every click before, unless you zoomed in (D3023). Smart Dimension on one point now says that it needs a second item.
+- A dimension or relation no longer changes the size of arcs and slots that it is not about. Moving a slot changed its width, could shrink it to nothing, or was refused as over defined (D3024).
+- The small bar of buttons beside a selection steps aside while Ctrl is held. It could cover the next item to add, and that click added a relation such as Vertical instead.
+- Opening a sketch shows the shape the part has, also when a variable or a configuration changed one of its dimensions since it was drawn. Undo back to the start brings that shape back (D3025).
+- A dimension changed on the part, a variable or an equation no longer changes the size of arcs and slots that it is not about, and no longer fails where the sketch editor finds an answer. Parts that are only opened, rebuilt or switched to another configuration keep their shape (D3026).
+- Undo and Redo now work while a feature panel is open. Ctrl+Z takes back the last value, choice or pick in the panel. Before, it did nothing and did not say why. When there is nothing left to take back, the status bar says what to do (D3040).
+- Plane, Axis, Point and Coordinate System show the main planes in an empty part, and you can click them in the view. Before, they could be picked in the tree only (D3041).
+- In a split view, a click in any view now picks as in the main one: Alt takes the face behind, Shift adds, and planes, axes and sketch regions can be clicked (D3042).
+- The small bar of quick actions no longer covers rows of the right click menu, and it stays on the screen near its edges (D3043).
+- Feature panels open faster, most of all on large parts: on the gearbox sample the Hole panel takes about a third less time (D3044).
+- Keys from the shortcuts list that did nothing now work: Trim T, Offset O, Mirror W, Convert Entities Ctrl+Shift+C, Linear and Circular Sketch Pattern Alt+L and Alt+P, Move Face Shift+M, Paste Appearance Ctrl+Shift+V. The list no longer names keys of commands that do not exist (D3045).
+- Diameters in the 3D view show the diameter sign again, not an empty box (D3046).
+- Escape, Enter and Delete work right after a panel closes, and Escape closes a Plane panel that was opened from the tree. The keyboard was left on a row of tabs (D3047).
+- OK in a feature panel with nothing changed adds no undo step and does not mark the part as changed (D3048).
+- Delete Face with a size in Holes up to no longer freezes FDCAD on a part with hundreds of holes. The panel says that it takes minutes, OK builds outside the window, and Cancel works. Cancel no longer builds the long feature that it just stopped (D3049).
+- Deleting or suppressing the first feature keeps the view where it was, so Undo brings the part back in place. The status bar no longer says that a body is hidden after Undo has shown it (D3050).
+- A feature made from a sketch can be dragged up in the tree, or moved with Move Up: its sketch goes with it. This was always refused (D3051).
+- Undo and Redo work inside the Plane, Axis, Point and Coordinate System panels. Ctrl+Z there took back the last change of the part instead of the last pick. These panels also close when you go to another part (D3052).
+- Enter or Z in an open sketch repeats the last sketch tool, never a feature command. Before, one Enter too many could close the sketch and open, for example, an empty Lofted Boss (D3090).
+- Node editor: a finished preview no longer takes away the settings field you are typing in. Before, the text was lost and the next keys ran shortcuts of the window.
+- Node editor: Add Comment and the Add Node button put the new node in a free spot in view, not over the nodes in the middle, and you can type a comment's text at once. A selected node with an error shows red, and Fit Graph fills the canvas.
+- Node editor: Ctrl+Z after Enter in a node's setting undoes the change in the part. Before, only the text in the field went back, and the part kept the new value (D3091).
+- When OK fails on a tool that has no preview, such as Living Hinge, Mark or Hem, the panel says why again. The message was wiped out a moment after it showed.
+- Living Hinge, Inlay, Mark, Roof, Cable Tie, Sketch Driven Pattern, Landing Pad and Transition Spiral start with the sketch selected in the tree, or the one no feature uses yet, as Extrude does. Pipe does the same for its path, Helix and Spiral for its circle, and Sweep takes an unused curve such as a helix as its path (D3092).
+- Equations: a variable can be typed in one go in the add row, for example `Gap = 0.4mm`. Before, the whole text became an invalid name (D3093).
+- A long feature tree stays where it is scrolled after every rebuild, and a feature just added is scrolled into sight. Before, each change threw it back to the first row.
+- The first row of the feature tree takes the new name after Save As.
+- Sheet metal: a new flange, hem or bend no longer starts with Own Bend Values, Own Relief and Direction 2 ticked. It took a 1 mm bend radius of its own, whatever radius the sheet values had. A saved part keeps the values it was made with: untick the group in the feature to follow the sheet values.
+- Tools no longer borrow each other's labels and tooltips. Extend Wall, Tab and Slot, Convert to Sheet Metal, Fill Pattern, Corner Ears and Base Pad asked for a Round face where a flat one is needed. Taper now says Taper factor, and the Deform tools say Start plane, End plane and Radius, as in the guide.
+- Split for Printing, Helix and Spiral, Pipe, Chamfer, Swept Boss and Array Along Curve show a name beside each value, such as Pin diameter, Pitch or Distance 2. Every row had the same icon, so only the tooltip told them apart (D3095).
+- The result line in the status bar writes large and small volumes out: 1080 cm3 where it read 1.08e+03 cm3.
+- Measure gives the radius, diameter and centre of a round edge that is stored as a spline, such as the end of a swept wire or a circle in an imported file. It gave only the length.
+- STL and 3MF export: the quality you chose is still named on the next export. Standard came back as Custom, because the angle box rounds the angle.
+- The small toolbar beside the cursor closes when another part comes to the front.
+- The edges of imported STEP bodies, and of faces with a colour of their own, show in the edge colour. They took the colour of the face, so they could hardly be seen.
+- Suction Cups and Islands and Suggest Orientation: parts with round edges no longer show islands and cups that are not there. A plain open box with round edges had 93 floating islands, and lying on its side 14 suction cups. A body that rests on another body is no island any more, and an island above another place of the part is now found.
+- Layer Fit Check measures from the true bottom of the part. A 2 mm floor of a part with round edges was listed as 2.042 mm.
+- Settings by Height: the value has the unit and the limits of its setting and starts with a common value. A new infill change started at 0.2 % and a new walls change at no walls. Every column shows at its full width.
+- Export Section and Outline names the planes as the feature tree does, and the drawing lies as a sketch on that plane. Its Top was the Front Plane of the part, and its Front the Top Plane seen from below.
+- Compare Bodies: the window grows with its message, so the whole answer can be read. Its volumes, and those of Interference Check, Enclosed Cavities, Pick Bodies and Vent, never show as a power of ten.
+- The user guide names the tab and list of the print tools as the app does.
+- The Variables tab: Tab goes from a name to its expression and typing is not lost when the rebuild ends, Add Variable starts on the new name, the Kind box shows its whole word, a value typed with a unit sets the kind, and an edit no longer drops the group, type, allowed values and CSV file of the variables.
+- Changing the width of a plate no longer warns that its holes are out of date when they are placed right: an edge that only got longer or shorter does not matter to a dimension from that edge (D3070).
+- Deleting a feature that has a problem also closes its problem box and its row of buttons, which stayed on the screen.
+- The Measure window leaves room between the names and the values in its table, and shows one more row of it.
+- A line click too close to its start no longer does nothing without a word. The status bar says why, and to zoom in or type the length.
+- Editing a sketch shows the outline of the part as it was before that sketch. The cut or boss the sketch makes itself no longer shows as part edges to snap or dimension to.
+- Smart Dimension on a single point says what to do next, instead of saying that the items cannot be dimensioned together. A refused short line keeps its reason in the status bar.
+- The bracket, plate and turned shaft tutorials can be followed as written: how to reach the back face, centerlines that start on the origin, and a turned shaft change that does what the page says.
+- Equations manager: a name typed after Tab from the value above is no longer lost.
+- A polygon drawn with its sides touching the circle, such as a hexagon sized across the flats, stays regular when its size changes. It could get wide and narrow corners in turn, while the sketch said Fully defined. A saved sketch with such an uneven polygon gets a warning: right click a side, choose Edit Polygon and click OK.
+- In the equations manager, Esc and the window's close button ask before new or changed rows are lost. One Esc too many dropped every row without a word. Cancel still closes at once.
+- After a reference plane is dropped or finished while a feature is open, Esc and Enter work for that feature again. The keys went to the part tabs. Very small numbers in a sketch curve's Parameters, such as 5.68e-26mm, show as 0mm.
+- The Thread panel shows a clearance stored in the thread as Print Fit, Clearance, and it can be changed there. In the nut and bolt sample the panel said Print Fit None, and a fit chosen there changed nothing. The nut and bolt and hex fasteners tutorials name the tools and fields as the app does.
+- The right click menu of a value in a feature's panel has Configurations again, so one configuration can get its own value. The menu with Name This Value showed in its place. In the Design Table, Esc and the close button ask before changes are lost, and a new row is scrolled into view.
+- A dimension from a sketch line or point to an edge of the part stays a distance when its text is placed outside the part. It became a diameter, so the line went to half the typed distance. Symmetric angles to a part edge are gone in the same way.
+- A distance to a line or an edge of the part keeps its side. A new width could put a wall on the outside of the edge it was dimensioned from, without a word. Changed variables and Update Copies keep the side too. Parts saved before keep the geometry they had, and get a warning when a changed value put something on the other side.
+- The fit test plate, storage bin and bin base grid tutorials name the face to sketch on, say what each position is measured from, and give a bin size that really fits a cell. A bin of the full grid size does not drop in, and a larger lip makes the fit tighter, not looser.
+- Getting started matches the app: the order and the rows of the feature tree, the View page of Preferences, the 3D Print and Evaluate groups, Esc in the property panel, and the numbering of the Help and Rebuild lists.
+
 ## [1.0.0] - 2026-12-23
 
 ### Added

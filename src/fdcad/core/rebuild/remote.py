@@ -56,13 +56,18 @@ def enabled() -> bool:
     return os.environ.get(DISABLE_ENV, "1") != "0"
 
 
-def estimate(engine: RebuildEngine, doc: Document, expected: dict[str, float]) -> float:
+def estimate(
+    engine: RebuildEngine, doc: Document, expected: dict[str, float], body: Any = None
+) -> float:
     """Seconds a rebuild of ``doc`` with ``engine`` would take: the build times of every
     feature from the first one that changed since the engine last built it.
 
     ``engine.built`` holds each feature's data and seconds from the last rebuild;
     ``expected`` gives seconds for features it has not built (from the saved part).
+    ``body`` is the part as it was last built: a feature type that can tell from it that
+    it will take long says so (``FeatureType.expected_seconds``, D3049).
     """
+    from fdcad.core.features.base import REGISTRY
     from fdcad.core.rebuild.engine import to_json_data_feature
 
     total, changed = 0.0, False
@@ -73,7 +78,13 @@ def estimate(engine: RebuildEngine, doc: Document, expected: dict[str, float]) -
         if not changed and seen is not None and seen[0] == to_json_data_feature(feature):
             continue
         changed = True
-        total += seen[1] if seen is not None else expected.get(feature.id, 0.0)
+        known = seen[1] if seen is not None else expected.get(feature.id, 0.0)
+        kind = REGISTRY.get(feature.type)
+        if kind is not None:
+            known = max(known, kind.seconds_from_sketch(feature, doc))
+            if body is not None:
+                known = max(known, kind.expected_seconds(feature, body))
+        total += known
         if doc.rollback == feature.id:
             break
     return total

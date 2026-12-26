@@ -15,14 +15,14 @@ A 70 by 30 by 4 mm plate with a row of five pins and a row of five holes. The ho
 2. Open **Equations** (Tools menu) and add three variables: `Pin = 5mm`, `Step = 0.1mm` and `Plate = 4mm`.
 3. Select Front Plane and click **Sketch** (S). Draw a 70 by 30 rectangle from the origin. Exit the sketch and rename it to `Plate Sketch`.
 4. Click **Extruded Boss** (Shift+E). Choose Blind and type `=Plate` for the depth. Rename it to `Plate`.
-5. Sketch on the top face. Draw five circles in a row 9 mm from the front edge, at X = 11, 23, 35, 47 and 59. Dimension their diameters `=Pin + 2 * Step`, `=Pin + 4 * Step` and so on up to `=Pin + 10 * Step`. Rename the sketch to `Hole Sketch`.
+5. Sketch on the large front face, the one that faces you. Draw five circles in a row. Dimension their centres 9 mm from the bottom edge, and 11, 23, 35, 47 and 59 mm from the left edge. Dimension their diameters `=Pin + 2 * Step`, `=Pin + 4 * Step` and so on up to `=Pin + 10 * Step`. Rename the sketch to `Hole Sketch`.
 6. Click **Extruded Cut**, choose **Through All** and rename it to `Holes`.
-7. Sketch on the top face again. Draw five circles of diameter `=Pin` in a row 22 mm from the front edge, at the same X values. Rename the sketch to `Pin Sketch`.
+7. Sketch on the same face again. Draw five circles of diameter `=Pin` in a row 22 mm from the bottom edge, at the same distances from the left edge. Rename the sketch to `Pin Sketch`.
 8. Click **Extruded Boss**, Blind, depth `6`. Rename it to `Pins`.
 
 ## Check your result
 
-1. Choose File, Open, go to the samples folder and open `fit_test_plate.fdprt`.
+1. Choose File, **Open Sample**, Fit test plate.
 2. Compare the two parts with **Mass Properties** or the feature tree. Both have the same volume, 8495.19 mm³.
 
 ## Try this

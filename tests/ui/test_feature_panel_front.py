@@ -62,6 +62,28 @@ def test_closing_a_side_panel_keeps_an_open_feature_in_front(window: MainWindow)
     assert window.left.currentIndex() == 0  # with nothing open, back to the tree
 
 
+def test_keys_still_reach_the_feature_after_a_plane_is_dropped(window: MainWindow) -> None:
+    """The part tabs got the focus, so Esc and Enter did nothing for the open feature."""
+    from PySide6.QtWidgets import QApplication, QPushButton
+
+    tab = open_part(window, PLATE)
+    window.commands.trigger("feature.shell")
+    pump(20)
+    assert idle(tab)
+    window.commands.trigger("feature.ref_plane")
+    pump(20)
+    plane = window.reference_tool.panel
+    assert plane is not None
+    window.activateWindow()
+    next(b for b in plane.findChildren(QPushButton) if b.isEnabled()).setFocus()
+    assert plane.isAncestorOf(QApplication.focusWidget())
+    window.reference_tool.cancel()
+    pump(20)
+    _in_front(window)
+    assert QApplication.focusWidget() is tab.viewport  # its Esc and Enter end the feature
+    settle(window, tab)
+
+
 def test_a_cancelled_features_note_does_not_show_in_the_next_panel(window: MainWindow) -> None:
     """D1042: the pre check box of each closed feature stayed in the panel, so its note
     ("Corner Relief 1: no edges are picked...") was listed in every panel opened after."""
@@ -115,3 +137,33 @@ def test_an_unfinished_plane_ends_when_another_side_panel_opens(
     if window.sketch_mode is not None and window.sketch_mode.is_open:
         window.sketch_mode.cancel()
     settle(window, tab)
+
+
+@pytest.mark.parametrize("side_panel", [False, True])
+def test_the_hole_tools_name_shows_before_its_many_rows_are_made(
+    window: MainWindow, side_panel: bool
+) -> None:
+    # Making them takes a few tenths of a second: the click is answered before it (D3003).
+    tab = open_part(window, PLATE)
+    before = text_of(tab)
+    panel = window.panel
+    assert panel is not None and window.properties is not None
+    if side_panel:
+        window.commands.trigger("edit.appearance")
+        pump(20)
+    drawn: list[tuple[str, int, bool, int]] = []
+
+    def repaint() -> None:
+        front = window.properties is not None and window.properties.currentWidget() is panel
+        drawn.append((panel.title.text(), window.left.currentIndex(), front, len(panel.groups)))
+
+    panel.repaint = repaint  # type: ignore[method-assign]
+    window.commands.trigger("feature.hole")
+    assert len(drawn) == 1
+    name, tab_shown, in_front, groups = drawn[0]
+    assert name.startswith("Hole") and tab_shown == 1 and in_front and groups == 0
+    pump(20)
+    _in_front(window)
+    assert window.appearance_tool.panel is None
+    settle(window, tab)
+    assert text_of(tab) == before

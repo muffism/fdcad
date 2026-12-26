@@ -3,11 +3,15 @@
 from .commands import Commands
 from .group import AMBER, BLUE, INDIGO, MINT, VIOLET
 
+#: Marks a copy of a tree icon as a filter.
+FUNNEL = "M26 25H46L39 34V42L33 46V34Z"
+
 
 def draw(pen: Commands, name: str) -> None:
     """Draw a field command."""
     if name == "body":
-        pen.cube()
+        pen.cube(BLUE, 21, 20, 0.84)
+        pen.face(AMBER, FUNNEL, "24")
     elif name == "angle":
         pen.line(BLUE, "M42 40H5L35 5", 6)
         pen.line(AMBER, "M18 25Q26 30 26 39", 6)

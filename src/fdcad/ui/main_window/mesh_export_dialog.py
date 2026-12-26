@@ -34,6 +34,9 @@ from fdcad.ui.print_tools import jobs
 
 BODY_CHOICES = ("all", "shown", "picked")
 
+#: The last digit of the angle box: a preset kept by an earlier version was rounded to it.
+_ANGLE_STEP = math.radians(0.1)
+
 
 def _size(n: int) -> str:
     if n >= 1_000_000:
@@ -162,7 +165,7 @@ class MeshExportDialog(QDialog):
             (
                 k
                 for k, (d, a) in PRESETS.items()
-                if abs(d - s.deviation) < 1e-9 and abs(a - s.angle) < 1e-9
+                if abs(d - s.deviation) < 1e-9 and abs(a - s.angle) < _ANGLE_STEP
             ),
             "custom",
         )
@@ -196,9 +199,13 @@ class MeshExportDialog(QDialog):
     @property
     def settings(self) -> MeshSettings:
         """The chosen mesh settings."""
+        # The angle box shows one decimal, so a preset gives its own exact values. Read back
+        # from the box, Standard came back as Custom on the next export.
+        typed = (self.deviation.value(), math.radians(self.angle.value()))
+        deviation, angle = PRESETS.get(str(self.preset.currentData()), typed)
         return MeshSettings(
-            self.deviation.value(),
-            math.radians(self.angle.value()),
+            deviation,
+            angle,
             bool(self.format.currentData()) if self.kind == "stl" else False,
             str(self.unit.currentData()),
             str(self.slicer.currentData()) if self.kind == "3mf" else "default",

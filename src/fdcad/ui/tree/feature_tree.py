@@ -8,7 +8,7 @@ from __future__ import annotations
 import sys
 from typing import Any
 
-from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QBrush, QColor, QDragMoveEvent, QDropEvent, QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -187,6 +187,8 @@ class FeatureTree(QTreeWidget):
         self.itemEntered.connect(self._hover_arrows)
         #: Names of the section planes shown in the Section Planes folder (TR213).
         self.section_planes: list[str] = []
+        #: The box of the marked feature clicked last.
+        self.problem_box: problems.ProblemBox | None = None
 
     # Parent and child arrows (TR96 item 1) --------------------------------------------
 
@@ -334,6 +336,15 @@ class FeatureTree(QTreeWidget):
                 self.setCurrentItem(item)
                 self._wanted = None
                 break
+
+    def show_part_name(self) -> None:
+        """Put the part's name in the first row again, after a save under another name."""
+        part = self.topLevelItem(0)
+        if part is None or self.session is None or part.data(0, FID_ROLE) != PART_MARK:
+            return
+        was, self._filling = self._filling, True  # not a name typed by the user
+        part.setText(0, self.session.title.rstrip("*"))
+        self._filling = was
 
     def all_items(self) -> list[QTreeWidgetItem]:
         """Every row, nested ones included, top to bottom."""
@@ -521,7 +532,9 @@ class FeatureTree(QTreeWidget):
     def refresh(self, *_args: object) -> None:
         """Rebuild the rows from the document and the last rebuild report."""
         self._filling = True
-        selected = getattr(self, "_wanted", None) or self.selected_id()
+        self._close_old_box()
+        added = getattr(self, "_wanted", None)
+        selected = added or self.selected_id()
         current = self.currentItem()
         on_bar = current is not None and current.data(0, FID_ROLE) == ROLLBACK_MARK
         keep_bar = self._bar_wanted or (on_bar and selected is None)
@@ -529,6 +542,7 @@ class FeatureTree(QTreeWidget):
         session = self.session
         same_part = session is not None and self._rows_of is session
         opened = open_rows(self) if same_part else set()
+        top_row = self.verticalScrollBar().value() if same_part else 0
         body_row = self.selected_body() if same_part and selected is None else None
         bodies_before = self._body_rows
         self._rows_of, self._body_rows = session, 0
@@ -768,6 +782,13 @@ class FeatureTree(QTreeWidget):
         reopen(self, opened)
         if body_row is not None and count == bodies_before:  # else the numbers moved
             self._select_body(body_row)
+        # The tree stays where the user scrolled it, and shows a feature just added.
+        if top_row:
+            self.doItemsLayout()  # else the bar has no range yet
+            self.verticalScrollBar().setValue(top_row)
+        new_row = self.item_for(added) if added is not None else None
+        if new_row is not None:
+            self.scrollToItem(new_row)
         self._filling = False
         self.refreshed.emit()
 
@@ -1378,9 +1399,20 @@ class FeatureTree(QTreeWidget):
         box.edit_sketch.connect(self.edit_requested.emit)
         rect = self.visualItemRect(item)
         self.problem_box = box
+        box.row = QRect(self.viewport().mapToGlobal(rect.topLeft()), rect.size())
         if self.isVisible():
             box.open_at(self.viewport().mapToGlobal(rect.topRight() + QPoint(8, 0)))
         return box
+
+    def _close_old_box(self) -> None:
+        """The box goes with its problem: Delete left it there, for a feature that was gone."""
+        box, session = self.problem_box, self.session
+        if box is None or not box.isVisible():
+            return
+        report = session.report if session is not None else None
+        found = problems.all_problems(session.document, report) if session and report else []
+        if not self._exists(box.fid) or not any(p.fid == box.fid for p in found):
+            box.close()
 
     def show_problem_list(self) -> problems.ProblemList | None:
         """Every error and warning of the part, from the part name row (T14.5.3)."""
@@ -1456,34 +1488,57 @@ class FeatureTree(QTreeWidget):
         return (max(built_in) + 1) if built_in else 0
 
     def step_feature(self, fid: str, step: int) -> bool:
-        """Move Up (-1) or Move Down (+1) one place, as a drop there would (TR293)."""
+        """Move Up (-1) or Move Down (+1) past the row above or below, as a drop there
+        would (TR293). That row may hold sketches of its own: it is passed whole."""
         if self.session is None:
             return False
         ids = [f.id for f in self.session.document.features]
         if fid not in ids:
             return False
         index = ids.index(fid) + step
+        inside = visibility.sketch_users(self.session.document)  # sketch rows in a row
+        rows = [i for i in ids if i not in inside]
+        if fid in rows and 0 <= rows.index(fid) + step < len(rows):
+            other = rows[rows.index(fid) + step]
+            index = ids.index(other)
+            while step < 0 and index > 0 and inside.get(ids[index - 1]) == other:
+                index -= 1
         if index < self._min_index() or index >= len(ids):
             return False
         return self.move_feature(fid, index)
 
     def move_feature(self, fid: str, index: int) -> bool:
-        """Move a feature to ``index`` when no reference breaks. Returns True when moved."""
+        """Move a feature to ``index`` when no reference breaks. Returns True when moved.
+        Its own sketches, the rows inside its row, go up with it as one step (D3051)."""
         session = self.session
         if session is None or fid in _BUILT_IN:
             return False
         index = max(index, self._min_index())
-        problem = dependencies.move_problem(session.document, fid, index)
+        carried = self._carried(fid, index)
+        problem = dependencies.move_problem(session.document, fid, index, carried)
         if problem is not None:
             self.message = problem
             self.message_shown.emit(problem)
             self.refresh()
             return False
         current = [f.id for f in session.document.features].index(fid)
-        if current != index:
+        if carried:
+            session.undo.beginMacro(f"Move {session.document.feature(fid).name}")
+            for place, moved in enumerate([*carried, fid], index):
+                session.undo.push(MoveFeature(session, moved, place))
+            session.undo.endMacro()
+        elif current != index:
             session.undo.push(MoveFeature(session, fid, index))
         self.message = ""
         return True
+
+    def _carried(self, fid: str, index: int) -> list[str]:
+        """The sketches inside the row of ``fid`` that a move up to ``index`` would leave
+        below it."""
+        assert self.session is not None
+        doc = self.session.document
+        inside = visibility.sketch_users(doc)
+        return [f.id for i, f in enumerate(doc.features) if i > index and inside.get(f.id) == fid]
 
     def drop_index(self, fid: str, target: QTreeWidgetItem | None, above: bool) -> int | None:
         """Position ``fid`` would take when dropped on ``target``, or None for no move."""
@@ -1510,7 +1565,8 @@ class FeatureTree(QTreeWidget):
         index = self.drop_index(fid, target, above)
         if index is None:
             return text.DROP_ON_FEATURE
-        return dependencies.move_problem(self.session.document, fid, index)
+        carried = self._carried(fid, index)
+        return dependencies.move_problem(self.session.document, fid, index, carried)
 
     def _drop_above(self, event: Any) -> bool:
         return self.dropIndicatorPosition() == QAbstractItemView.DropIndicatorPosition.AboveItem

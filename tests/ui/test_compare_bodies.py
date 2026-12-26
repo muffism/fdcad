@@ -8,8 +8,9 @@ from pytestqt.qtbot import QtBot
 
 from fdcad.ui.command_tabs.tabs import EVALUATE_GROUPS
 from fdcad.ui.input.commands import BY_ID
-from fdcad.ui.main_window.compare_bodies import STEP_CHOICE
+from fdcad.ui.main_window.compare_bodies import STEP_CHOICE, _volume
 from fdcad.ui.main_window.window import MainWindow
+from fdcad.ui.strings import plain
 from tests.ui.test_body_display import _open
 from tests.ui.test_revolve_edge_axis import _folders, window  # noqa: F401  (fixtures)
 
@@ -88,3 +89,22 @@ def test_compare_with_a_step_file(
     assert tool.compare()
     qtbot.waitUntil(lambda: tool.result is not None, timeout=20000)
     assert tool.summary.text() == "The bodies are the same."
+
+
+def test_the_window_grows_with_its_message(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
+    """The answer takes several lines. Only the first one and a half of them showed."""
+    _open(qtbot, window)
+    tool = window.compare_bodies
+    window.commands.trigger("evaluate.compare_bodies")
+    qtbot.waitUntil(tool.panel.isVisible)
+    tool.second.setCurrentIndex(tool.second.count() - 1)
+    assert not tool.compare()  # no STEP file chosen
+    label = tool.summary
+    qtbot.waitUntil(lambda: label.height() >= label.heightForWidth(label.width()), timeout=5000)
+    tool._say("8 faces of the first body differ. Only in the first: 13906 mm^3. " * 3)
+    qtbot.waitUntil(lambda: label.height() >= label.heightForWidth(label.width()), timeout=5000)
+
+
+def test_volumes_never_show_a_power_of_ten() -> None:
+    assert _volume(13906.2, False) == "13906 mm^3" and _volume(0.5, False) == "0.5 mm^3"
+    assert plain(1234567.8, 6) == "1234568" and plain(0) == "0" and plain(0.00002) == "0.00002"

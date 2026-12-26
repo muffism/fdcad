@@ -19,13 +19,13 @@ def _circles(sk: Sketch) -> list[Circle]:
 
 
 def test_commands() -> None:
-    for cid in (
-        "sketch.linear_pattern",
-        "sketch.circular_pattern",
-        "sketch.slot",
-        "sketch.polygon",
+    for cid, keys in (
+        ("sketch.linear_pattern", ("Alt+L",)),  # SHORTCUTS.md 4 (D13, D3045)
+        ("sketch.circular_pattern", ("Alt+P",)),
+        ("sketch.slot", ()),
+        ("sketch.polygon", ()),
     ):
-        assert cid in BY_ID and BY_ID[cid].keys == ()
+        assert cid in BY_ID and BY_ID[cid].keys == keys
 
 
 def test_linear_pattern_skip_by_click_then_make() -> None:

@@ -68,6 +68,7 @@ from fdcad.ui.sketch_tools.edit import (
     centres_for_distance,
     dimension_kind,
     distance_ends,
+    kinds_of,
     label_anchor,
     label_position,
     locked_type,
@@ -89,6 +90,7 @@ from fdcad.ui.sketch_tools.inference import Snap, find_snap
 from fdcad.ui.sketch_tools.model_snap import ModelSnapIndex
 from fdcad.ui.sketch_tools.options import OverDefine, SketchOptions
 from fdcad.ui.sketch_tools.over_define import OverDefinePrompt
+from fdcad.ui.sketch_tools.tag_layout import TagSpots
 from fdcad.ui.sketch_tools.tools import Preview, Tool, make_tool
 from fdcad.ui.sketch_tools.typed_values import CanvasValues
 from fdcad.ui.sketch_tools.value_box import ValueBox
@@ -257,6 +259,8 @@ class SketchCanvas(QWidget):
         #: Temporary guide lines while a drawing tool is active (TR232, D1714).
         self.guides = Guides()
         self._rest: tuple[str, int] | None = None
+        #: Where the last click of a drawing tool was, until the cursor leaves it.
+        self._clicked_at: QPointF | None = None
         #: A dimension type locked by a right click while placing (TR111, D1707).
         self.dim_lock: str | None = None
         #: Where Shift clicked circles and arcs were picked (T4.3.3, D516).
@@ -821,7 +825,26 @@ class SketchCanvas(QWidget):
                 d -= tol  # a point in reach wins over the curve through it (D434)
             if d <= tol and (best is None or d < best[0]):
                 best = (d, e.id)
-        return best[1] if best else None
+        return self._rim_or_centre(best[1], p, skip) if best else None
+
+    def _rim_or_centre(self, hit: str, p: Vec, skip: set[str] | None = None) -> str:
+        """The circle or arc around the point ``hit`` when ``p`` is nearer to its rim than
+        to the point, else ``hit``. The centre of a small hole is always in reach, so it
+        won everywhere and the hole could not be picked (D3023)."""
+        sk = self.edit.sketch
+        if not isinstance(sk.entities.get(hit), Point):
+            return hit
+        at = sk.xy(hit)
+        reach = min(dist(at, p), self.tolerance)
+        near = [
+            (distance_to(sk, e.id, p), e.id)
+            for e in sk.entities.values()
+            if isinstance(e, Circle | Arc)
+            and dist(sk.xy(e.center), at) < 1e-6
+            and not self.hidden_construction(e)
+            and not (skip and e.id in skip)
+        ]
+        return min([n for n in near if n[0] < reach], default=(0.0, hit))[1]
 
     # Mouse ----------------------------------------------------------------------------
 
@@ -1014,14 +1037,21 @@ class SketchCanvas(QWidget):
         if self.tool is not None:
             self._set_tool_keys(event.modifiers())
             snap = self._snap_at(pos)
-            typed, before = bool(self.tool.locks), len(self.tool.clicks)
+            typed = bool(self.tool.locks) or getattr(self.tool, "refused", False)
+            before = len(self.tool.clicks)
+            self._watch_rest(None)  # a click is not a rest
+            self._clicked_at = pos
             placed = self.tool.click(snap)
             if typed and (placed or len(self.tool.clicks) != before):
-                self._say_ready()  # the note about the typed size is done with
+                self._say_ready()  # the note about the typed size or refused click is done with
             if placed:
                 self.changed()
                 self.edit.skip_next = False  # Tab skips one click's relations (TR231)
             self._tool_note()
+            if getattr(self.tool, "refused", False) and self.tool.clicks:
+                off = self.to_sketch(pos)  # where the click was, before it snapped to the start
+                if dist(off, self.tool.clicks[0].xy) > self.tolerance / 2:  # no double click
+                    self.status_message.emit(tool_text.LINE_TOO_SHORT)
             self.tool_values_changed.emit()  # the panel's prompt names the next click
             if self.tool.finished:
                 self._end_finished_tool()
@@ -1129,6 +1159,11 @@ class SketchCanvas(QWidget):
         if self.dimension_mode:
             self.snap = self._snap_at(pos)
             self.hover = self.pick(pos)
+            at_centre = self.snap.kind in ("point", "center") and self.snap.target is not None
+            if at_centre and isinstance(
+                self.edit.sketch.entities.get(self.hover or ""), Circle | Arc
+            ):
+                self.snap = None  # the click takes the rim, so show no centre (D3023)
             self._update_preview(pos)
             self.update()
             return
@@ -1476,7 +1511,9 @@ class SketchCanvas(QWidget):
                 snap.kind == "center" and self.options.dimension_centres
             )  # TR418: the Sketch preferences can turn either off
             if allowed and snap.target in self.edit.sketch.entities:
-                hit = snap.target  # the highlighted point wins over a curve (D434)
+                # The highlighted point wins over a curve (D434), but not a small hole's
+                # centre over its rim (D3023).
+                hit = self._rim_or_centre(snap.target, self.to_sketch(pos))
         if hit is not None and hit in self.edit.sketch.entities:
             if hit not in self.dim_picks and len(self.dim_picks) < 3:
                 self.dim_picks.append(hit)
@@ -1523,7 +1560,11 @@ class SketchCanvas(QWidget):
         dtype = locked_type(dtype, self.dim_lock)  # TR111 item 1 (D1707)
         self.dim_lock = None
         if dtype is None:
-            self.status_message.emit(strings.DIMENSION_NOT_POSSIBLE)
+            text = strings.DIMENSION_NOT_POSSIBLE
+            if len(self.dim_picks) == 1:
+                point = kinds_of(self.edit.sketch, self.dim_picks) == ["point"]
+                text = strings.DIMENSION_ONE_POINT if point else strings.DIMENSION_NEEDS_SECOND
+            self.status_message.emit(text)
             self._drop_copies()
             self.dim_picks = []
             self.update()
@@ -1802,7 +1843,7 @@ class SketchCanvas(QWidget):
             return
         if not dim.driving:
             # Reference dimensions update but cannot be typed (T1.4.4).
-            self.status_message.emit(strings.DIMENSION_VALUE_TIP)
+            self.status_message.emit(strings.DIMENSION_ONLY_MEASURES)
             return
         rect = self.label_rect(did)
         box = ValueBox(dim.param.expr, self, dimension_kind(dim.type), self.units, self.variables)
@@ -2224,8 +2265,8 @@ class SketchCanvas(QWidget):
             self._paint_open_ends(painter)  # TR341
         if self.mark_crossings:
             self._paint_crossings(painter)  # TR238
-        self._paint_relations(painter)
         self._paint_dimensions(painter)
+        self._paint_relations(painter)  # last: the tags keep clear of the texts (D3021)
         self._paint_dimension_preview(painter)
         self._paint_preview(painter)
         if self._box is not None:
@@ -2920,6 +2961,48 @@ class SketchCanvas(QWidget):
         """Index of the relation whose tag is under ``pos``, or None."""
         return next((index for rect, _t, index in self._tags if rect.contains(pos)), None)
 
+    def _tag_spots(self) -> TagSpots:
+        """Where a relation tag has room: clear of curves, points and dimension texts
+        (D3021)."""
+        sk = self.edit.sketch
+        origin = self.to_screen((0.0, 0.0))
+        spots = TagSpots(self.width(), self.height(), (origin.x(), origin.y()))
+        k = self.scale * self._way
+        points: list[Vec] = []
+        a: list[Vec] = []
+        b: list[Vec] = []
+        rounds: list[tuple[float, float, float, float, float]] = []
+        for e in sk.entities.values():
+            if isinstance(e, Point):
+                points.append((e.x, e.y))
+            elif self.hidden_construction(e):
+                continue
+            elif isinstance(e, Line):
+                a.append(sk.xy(e.p1))
+                b.append(sk.xy(e.p2))
+            elif isinstance(e, Circle | Arc):
+                span = arc_angles(sk, e) if isinstance(e, Arc) else (0.0, 2 * math.pi)
+                rounds.append((*sk.xy(e.center), sk.radius(e.id), *span))
+            else:
+                pts = sample(sk, e)
+                a += pts[:-1]
+                b += pts[1:]
+        shift = np.array([origin.x(), origin.y()])
+        to_px = np.array([k, -k])
+        if points:
+            spots.add_points(np.array(points) * to_px + shift)
+        if a:
+            spots.add_segments(np.array(a) * to_px + shift, np.array(b) * to_px + shift)
+        if rounds:
+            c = np.array(rounds)
+            turn = 0.0 if self._way > 0 else math.pi
+            spots.add_arcs(
+                c[:, :2] * to_px + shift, c[:, 2] * self.scale, turn - c[:, 3], turn - c[:, 4]
+            )
+        for rect in self._labels.values():
+            spots.add_box(rect.x(), rect.y(), rect.width(), rect.height())
+        return spots
+
     def _paint_relations(self, painter: QPainter) -> None:
         self._tags = []
         if not self.show_relations:
@@ -2929,6 +3012,8 @@ class SketchCanvas(QWidget):
         painter.setFont(font)
         metrics = painter.fontMetrics()
         stacks: dict[tuple[int, int], int] = {}
+        entries = self._tag_entries()
+        spots = self._tag_spots() if entries else None
         fill = QColor(self.palette_colors.tag_fill)
         chosen = set(self.selected_relations())
         if self.hot_relation is not None:
@@ -2937,18 +3022,22 @@ class SketchCanvas(QWidget):
         from fdcad.ui.sketch_tools.edit import group_numbers
 
         numbers = group_numbers(self.edit.sketch)
-        for anchor, rtype, index in self._tag_entries():
+        for anchor, rtype, index in entries:
             p = self.to_screen(anchor)
             key = (round(p.x()), round(p.y()))
             k = stacks.get(key, 0)
-            stacks[key] = k + 1
             text = strings.RELATION_TAGS.get(rtype, rtype[:1].upper())
             if index in numbers:  # TR108: the group's number
                 text = f"{text}{numbers[index]}"
             w = metrics.horizontalAdvance(text) + 6
             h = metrics.height()
-            rect = QRectF(p.x() + 6 + k * (w + 2), p.y() + 4, w, h)
             picked = index in chosen
+            at = spots.place(p.x(), p.y(), w, h, k) if spots is not None else None
+            if at is None and not picked:
+                continue  # no room beside a shape this small on screen (D3021)
+            stacks[key] = k + 1
+            x, y = at if at is not None else (p.x() + 6 + k * (w + 2), p.y() + 4)
+            rect = QRectF(x, y, w, h)
             off = sk_relations[index].off if index < len(sk_relations) else False
             weak = sk_relations[index].weak if index < len(sk_relations) else False
             line = QColor(self.palette_colors.tag_line)
@@ -2990,6 +3079,13 @@ class SketchCanvas(QWidget):
     def _watch_rest(self, snap: Snap | None) -> None:
         """Start the rest timer when the cursor comes onto a sketch point (TR232)."""
         target = snap.target if snap is not None and snap.kind == "point" else None
+        if self._clicked_at is not None and self.mouse is not None:
+            # The hand stays a moment on the point it clicked. That is no wish for a
+            # guide, and its message hid what the click had to say.
+            if (self.mouse - self._clicked_at).manhattanLength() < PICK_PX * STICKY:
+                target = None
+            else:
+                self._clicked_at = None
         if target is None:
             self._rest = None
             timer = getattr(self, "_rest_timer", None)
@@ -3023,7 +3119,8 @@ class SketchCanvas(QWidget):
     def rest_on_point(self, pid: str) -> str:
         """Use sketch point ``pid`` for a guide (TR232, D1714)."""
         done = self.guides.rest_on(self.edit.sketch.xy(pid))
-        if done == "started":
+        if done == "started" and not getattr(self.tool, "refused", False):
+            # A refused click stays explained: the cursor still rests on the start.
             self.status_message.emit(strings.GUIDE_STARTED)
         elif done == "made":
             self.status_message.emit(strings.GUIDE_MADE)

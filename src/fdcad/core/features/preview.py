@@ -7,6 +7,7 @@ thread. Errors never escape: they come back as a message.
 
 from __future__ import annotations
 
+import contextlib
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -65,6 +66,8 @@ class PreviewGeometry:
     #: What to pick first, when the error only says that something is not picked yet, else
     #: "" (D2962).
     asks_for: str = ""
+    #: What the panel warns of although the feature can be built, else "" (D3000).
+    warning: str = ""
     #: The feature as it was when it asked, to tell an answer that came too late.
     asked_by: Feature | None = None
     #: False for a feature type that never shows a preview: no shape is no failure then.
@@ -248,6 +251,9 @@ def build_preview(
     from fdcad.core.features.modify import ResultPreview
     from fdcad.core.features.pattern_markers import instance_markers
 
+    warning = ""
+    with contextlib.suppress(Exception):  # what is missing or fails is said elsewhere
+        warning = ftype.preview_warning(feature, ctx)
     held = list(tool.held) if isinstance(tool, ResultPreview) and replaces else []
     stretched = list(tool.stretched) if isinstance(tool, ResultPreview) and replaces else []
     lines = None
@@ -259,6 +265,7 @@ def build_preview(
         handles,
         lines=lines,
         info=info,
+        warning=warning,
         anchor=anchor,
         replaces_part=replaces,
         accent=accent,

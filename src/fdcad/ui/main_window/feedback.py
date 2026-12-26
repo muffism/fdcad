@@ -111,6 +111,8 @@ class StatusFeedback:
         """Stop the running work when it allows it."""
         if self._cancel is not None:
             self._cancel()
+            if self._busy:  # a long step can take a minute to give way (D3049)
+                self.window.status.setText(text.STOPPING)
         self.cancel_button.setEnabled(True)
         self.cancel_button.hide()
 
@@ -121,6 +123,11 @@ class StatusFeedback:
         self.window.status.setText(message)
         self._flashed = message
         self._flash_timer.start(FLASH_MS)
+
+    def drop_flash(self) -> None:
+        """Undo or Redo: what the confirmation says may no longer be so (D3050)."""
+        self._flash_timer.stop()
+        self._clear_flash()
 
     def _clear_flash(self) -> None:
         if self.window.status.text() == self._flashed:

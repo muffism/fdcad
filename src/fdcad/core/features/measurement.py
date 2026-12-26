@@ -69,7 +69,7 @@ class Measurement(FeatureType):
         from OCP.BRepGProp import BRepGProp
         from OCP.GProp import GProp_GProps
 
-        from fdcad.core.measure import measure
+        from fdcad.core.measure import Options, measure
 
         name = feature.name
         if ctx.body is None:
@@ -86,7 +86,7 @@ class Measurement(FeatureType):
             BRepGProp.SurfaceProperties_s(ctx.body.shape, area)
             values["area"] = area.Mass()
         else:
-            found = measure(shapes)
+            found = measure(shapes, Options(spline_circles=False))
             if found.error:
                 raise FeatureError(f"{name}: {found.error}")
             for item in found.values:

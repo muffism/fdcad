@@ -48,7 +48,8 @@ def _hole_wall(tab: DocumentTab):  # type: ignore[no-untyped-def]
 def test_commands_and_tab(window: MainWindow) -> None:  # noqa: F811
     for cid in flow.COMMAND_TYPES:
         assert cid in BY_ID and cid in window.commands.actions
-        assert BY_ID[cid].keys == ()  # bindable, no default key
+        # Bindable, no default key; only Move Face has one in SHORTCUTS.md (D13, D3045).
+        assert BY_ID[cid].keys == (("Shift+M",) if cid == "feature.move_face" else ())
     tabs = window.command_tabs
     features = tabs.widget(tabs.index_of("features")).buttons()
     shown = {a.text() for b in features for a in b.group_actions}
@@ -532,4 +533,53 @@ def test_rule_tick_boxes_say_what_they_do(qtbot: QtBot, window: MainWindow) -> N
     assert form.widgets["rule_symmetric"].text() == "Keep symmetry: no effect"
     form._show_rule_effects({})
     assert form.widgets["rule_coplanar"].text() == "Keep coplanar faces"
+    panel.reject()
+
+
+def test_a_failed_ok_says_why_when_the_tool_has_no_preview(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """The preview of a tool that has none finds no error, and must not wipe out what the
+    rebuild said about OK (D2876)."""
+    tab, _ids = _open(qtbot, window)
+    panel = window.panel
+    assert panel is not None
+    count = len(tab.session.document.features)
+    assert flow.start(window, "feature.living_hinge")
+    assert panel.body_form is not None
+    box = panel.body_form.widgets["sketch"]
+    box.setCurrentIndex(0)  # (none)
+    checked: list[object] = []
+    show = panel.preview_checked
+    panel.preview_checked = lambda geometry: (show(geometry), checked.append(geometry))  # type: ignore[method-assign]
+    panel.accept()
+    qtbot.waitUntil(lambda: panel.is_editing, timeout=20000)
+    checked.clear()
+    qtbot.waitUntil(lambda: bool(checked), timeout=20000)
+    assert len(tab.session.document.features) == count
+    assert "was not applied because it failed" in panel.failure.label.text()
+    assert not panel.failure.isHidden() and panel.incomplete
+    panel.reject()
+
+
+def test_a_sketch_tool_starts_with_the_selected_sketch(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """D3092: as Extrude does. A tool that can do without the sketch gets none."""
+    tab, _ids = _open(qtbot, window)
+    panel, tree = window.panel, window.tree
+    assert panel is not None and tree is not None
+    doc = tab.session.document
+    first = next(f for f in doc.features if f.type == "sketch")
+    tree.selected_features = lambda: [first.id]  # type: ignore[method-assign]
+    assert flow.start(window, "feature.living_hinge")
+    assert panel.feature is not None
+    assert panel.feature.refs["sketch"] == {"feature": first.id}
+    assert panel.body_form is not None
+    assert panel.body_form.widgets["sketch"].currentData() == first.id
+    panel.reject()
+    assert flow.start(window, "feature.fill_pattern")
+    assert "sketch" not in panel.feature.refs
     panel.reject()

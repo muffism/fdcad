@@ -210,6 +210,8 @@ class _RebuildJob(QRunnable):
 
     #: Expected build seconds per feature, from the part shown from the cache.
     expected: dict[str, float]
+    #: The part as last built, to tell how long a new feature will take on it (D3049).
+    last_body: Any = None
     #: True when the shown part took longer than ``SLOW_OPEN_SECONDS`` to build.
     shown_slow = False
     #: True when the session already has a newer edit waiting (set by the session).
@@ -253,7 +255,8 @@ class _RebuildJob(QRunnable):
         if self.shown_slow:
             return "helper"  # shown at once; every feature is built in the helper
         with contextlib.suppress(Exception):
-            if remote.estimate(self.engine, self.doc, self.expected) > remote.REMOTE_SECONDS:
+            seconds = remote.estimate(self.engine, self.doc, self.expected, self.last_body)
+            if seconds > remote.REMOTE_SECONDS:
                 return "helper"
         return "here"
 
@@ -695,6 +698,7 @@ class DocumentSession(QObject):
         )
         self._use_cache = False
         job.superseded = lambda: self._pending
+        job.last_body = self.report.body if self.report is not None else None
         job.signals.cached.connect(self._cached)
         job.signals.kept.connect(self._kept)
         job.signals.lost.connect(self._lost)

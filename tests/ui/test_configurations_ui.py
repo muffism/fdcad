@@ -3,16 +3,21 @@ suppression (PHASE4_SPEC P4.10 item 2, D391)."""
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QMenu
+import pytest
+from PySide6.QtCore import QTimer
+from PySide6.QtGui import QContextMenuEvent
+from PySide6.QtWidgets import QApplication, QLineEdit, QMenu
 from pytestqt.qtbot import QtBot
 
 from fdcad.core import configurations as configs
 from fdcad.core.document.model import Param
 from fdcad.core.features.solids import volume_of
+from fdcad.ui import strings
 from fdcad.ui.equations.config_panel import ConfigurationsPanel
-from fdcad.ui.equations.scope import set_scope
+from fdcad.ui.equations.scope import scope_of, set_scope
 from fdcad.ui.input.commands import BY_ID
 from fdcad.ui.main_window.window import DocumentTab, MainWindow
+from fdcad.ui.property_panel.panel import PropertyPanel
 from fdcad.ui.session import DocumentSession
 from tests.core.equations.test_equations import _plate
 from tests.ui.test_revolve_edge_axis import _folders, window  # noqa: F401  (fixtures)
@@ -96,6 +101,47 @@ def test_value_field_scope_this_configuration(qtbot: QtBot, window: MainWindow) 
     assert _volume(tab) == 60 * 40 * 10
     depth = session.document.feature(ext).params["depth"]
     assert depth == Param("10", 10.0)
+
+
+def test_right_clicking_a_value_offers_the_configurations(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The panel's own menu (Name This Value) showed instead of the field's, so nothing on
+    screen could give one configuration its own value."""
+    tab = _open(qtbot, window)
+    session = tab.session
+    with qtbot.waitSignal(session.rebuilt, timeout=20000):
+        _panel(window).add("Long")
+    ext = session.document.features[-1].id
+    props = window.panel
+    assert props is not None
+    props.begin(session, session.document.feature(ext), is_new=False)
+    field = props.values["depth"]
+    asked: list[QMenu] = []
+    real = type(props).value_menu
+
+    def closed_at_once(panel: PropertyPanel, edit: QLineEdit, name: str) -> QMenu:
+        menu = real(panel, edit, name)
+        titles = [a.text() for a in menu.actions()]
+        assert strings.NAME_VALUE in titles and "Configurations" in titles
+        scopes = menu.findChild(QMenu, "config_scope_menu")
+        assert scopes is not None
+        next(a for a in scopes.actions() if a.objectName() == "config_scope_this").trigger()
+        asked.append(menu)
+        QTimer.singleShot(0, menu, menu.close)  # it opens, and closes by itself
+        return menu
+
+    monkeypatch.setattr(type(props), "value_menu", closed_at_once)
+    at = field.edit.rect().center()
+    QApplication.sendEvent(
+        field.edit,
+        QContextMenuEvent(QContextMenuEvent.Reason.Mouse, at, field.edit.mapToGlobal(at)),
+    )
+    assert len(asked) == 1
+    assert scope_of(field) == ("this", [])
+    props.reject()
 
 
 def test_value_field_scope_all_and_single_configuration_menu(

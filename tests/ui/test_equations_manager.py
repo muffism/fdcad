@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QApplication, QLineEdit
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QLineEdit, QMessageBox, QTreeWidget
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.document.model import Param, Variable
@@ -71,6 +74,36 @@ def test_typing_a_name_quotes_it_and_starts_the_value(
     add.setText(VALUE, "=Width +")
     assert add.text(MARK) == text.EQ_BAD_MARK
     assert "incomplete" in add.toolTip(VALUE)
+
+
+def test_name_and_value_typed_in_one_go_or_after_tab(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+) -> None:
+    """No typed text is lost in the Add row: not "Name = value", and not a name typed after
+    Tab, which goes on in the value column of the next row."""
+    _open(qtbot, window)
+    dialog = window.equations_tool.open()  # type: ignore[attr-defined]
+    head = dialog.sections["variable"]
+
+    def typed(words: str, key: Qt.Key) -> None:
+        qtbot.waitUntil(lambda: isinstance(QApplication.focusWidget(), QLineEdit | QTreeWidget))
+        for letter in words:  # the first letter opens the editor, which takes the rest
+            QTest.keyClicks(QApplication.focusWidget(), letter)
+        QTest.keyClick(QApplication.focusWidget(), key)
+        qtbot.wait(30)
+
+    dialog.tree.setFocus()
+    dialog.tree.setCurrentItem(head.child(head.childCount() - 1), NAME)
+    typed("Flats = 10mm", Qt.Key.Key_Return)
+    assert _row(dialog, "Flats").text(VALUE) == "=10mm"
+    typed("Head", Qt.Key.Key_Return)  # the next name goes on at once
+    typed("4", Qt.Key.Key_Tab)  # digits only: no list of names pops up
+    assert _row(dialog, "Head").text(RESULT).startswith("4")
+    typed("Nut", Qt.Key.Key_Return)
+    typed("5", Qt.Key.Key_Return)
+    assert _row(dialog, "Nut").text(RESULT).startswith("5")
+    assert head.child(head.childCount() - 1).text(NAME) == text.EQ_ADD["variable"]
 
 
 def test_circular_reference_is_shown(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
@@ -183,3 +216,29 @@ def test_allowed_values_are_kept_and_warned_about(qtbot: QtBot, window: MainWind
     width = next(v for v in session.document.variables if v.name == "Width")
     assert width.allowed == {"min": 1.0, "max": 5.0}
     assert "above its largest allowed value" in window.status.text()
+
+
+def test_escape_asks_before_new_rows_are_lost(
+    qtbot: QtBot,
+    window: MainWindow,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One Esc too many after typing rows closed the window and dropped them all."""
+    _open(qtbot, window)
+    asked: list[str] = []
+    answers = [QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes]
+
+    def question(_parent: object, _title: str, message: str, *_rest: object) -> object:
+        asked.append(message)
+        return answers[len(asked) - 1]
+
+    monkeypatch.setattr(QMessageBox, "question", question)
+    dialog = window.equations_tool.open()  # type: ignore[attr-defined]
+    qtbot.keyClick(dialog, Qt.Key.Key_Escape)
+    assert not asked and not dialog.isVisible()  # nothing typed: it just closes
+    dialog = window.equations_tool.open()  # type: ignore[attr-defined]
+    dialog.add("variable", "Depth", "=5mm")
+    qtbot.keyClick(dialog, Qt.Key.Key_Escape)
+    assert asked == [text.EQ_DISCARD] and dialog.isVisible()
+    dialog.close()
+    assert len(asked) == 2 and not dialog.isVisible()

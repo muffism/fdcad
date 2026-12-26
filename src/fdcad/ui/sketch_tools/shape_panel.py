@@ -217,6 +217,7 @@ class ShapeValues(QGroupBox):
         return math.hypot(x2 - x1, y2 - y1)
 
     def _length(self, mm: float) -> str:
+        mm = round(mm, 9) + 0.0  # the solver's 5e-26 reads as 0
         if self.canvas.units is UnitSystem.IN:
             return f"{mm / 25.4:.6g}in"
         return f"{mm:.6g}mm"

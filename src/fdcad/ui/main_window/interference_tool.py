@@ -44,7 +44,7 @@ def row_text(r: PairResult, inch: bool) -> str:
     unit = "in" if inch else "mm"
     if r.kind == "overlap":
         return f"{names}: " + strings.INTERFERE_OVERLAP.format(
-            value=f"{r.volume * k**3:.4g} {unit}^3"
+            value=f"{strings.plain(r.volume * k**3)} {unit}^3"
         )
     if r.kind == "gap":
         return f"{names}: " + strings.INTERFERE_GAP.format(value=f"{r.distance * k:.4g} {unit}")

@@ -121,6 +121,8 @@ class PreviewData:
     arrows: list[Any] = field(default_factory=list)  # TopoDS_Shape, meshed
     arrow_size: float = 0.0
     rulers: list[Any] = field(default_factory=list)  # TopoDS_Shape or None, one per handle
+    #: The view zooms out when this preview grows out of it (D3001).
+    follow: bool = False
 
     @property
     def handles(self) -> list[PreviewHandle]:
@@ -300,6 +302,8 @@ def make_preview(
     geometry = build_preview(doc, feature, results, variables, cancelled)
     if geometry.error:
         geometry.error = plain_text(geometry.error, doc)  # D2941
+    if geometry.warning:
+        geometry.warning = plain_text(geometry.warning, doc)
     data = PreviewData(geometry)
     if geometry.shape is None or cancelled():
         return data
@@ -320,6 +324,7 @@ def make_preview(
         mesh_for_display(geometry.shape)
         size = max(bounding_size(geometry.shape) * ARROW_FRACTION, ARROW_MIN)
         data.arrow_size = size
+        data.follow = grows_by_value(feature, geometry)
         for handle in geometry.handles:
             arrow = arrow_shape(handle, size)
             mesh_for_display(arrow)
@@ -329,6 +334,14 @@ def make_preview(
         error = f"Preview failed ({type(exc).__name__}). {PREVIEW_NEXT}"
         return PreviewData(PreviewGeometry(None, error=error))
     return data
+
+
+def grows_by_value(feature: Feature, geometry: PreviewGeometry) -> bool:
+    """True when a value with a drag arrow sets how far the preview reaches (D3001). A
+    Through All preview runs far past the part on purpose, so the view does not follow it."""
+    ends = (feature.params.get("end_condition"), feature.params.get("end_condition2"))
+    through = any(str(end).startswith("through_all") for end in ends)
+    return bool(geometry.handles) and geometry.shape is not None and not through
 
 
 def outline_only(geometry: PreviewGeometry) -> None:
@@ -493,6 +506,9 @@ class FeaturePreview(QObject):
         self._timer.stop()
         self._cancel_running()
         self._drop_shown()
+        closed = getattr(self.view, "preview_closed", None)
+        if closed is not None:
+            closed(bool(getattr(self._panel, "accepted", False)))
         self._feature = None
         if self.session is not None:
             with contextlib.suppress(RuntimeError, TypeError):
@@ -623,6 +639,12 @@ class FeaturePreview(QObject):
         ref = reference_for(report.body, vertex)
         return ref is not None and bool(link(param, ref))
 
+    def let_go(self, _param: str) -> None:
+        """A handle was released: the next drag is a step of its own for Undo (D3040)."""
+        history = getattr(self._panel, "history", None)
+        if history is not None:
+            history.end_step()
+
     def flip(self, param: str) -> None:
         """A handle was dragged past its start: the panel reverses the direction (T5.2.5)."""
         if self._panel is not None:
@@ -690,6 +712,7 @@ class FeaturePreview(QObject):
             ("handle_dragged", self.drag_to),
             ("handle_flipped", self.flip),
             ("handle_snapped", self.snap_to),
+            ("handle_released", self.let_go),
             ("value_clicked", self.edit_value),
             ("markers_boxed", self.skip_boxed),
             ("value_typed", self.type_value),

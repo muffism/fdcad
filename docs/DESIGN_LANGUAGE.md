@@ -44,6 +44,7 @@ The icons are full colour drawings, one file per name in `src/fdcad/ui/icons/mod
 3. Classic (Colourful Classic Light and Colourful Classic Dark): thin outlines in a darker shade of the same colour, lit edges and gloss.
 4. Each set works on light and dark panels. Disabled icons keep their shape in shades of the disabled colour.
 5. Use only flat fills and gradients. Qt does not draw SVG filters, masks or clip paths.
+6. Say it with colour and with shape. Green is added, red is taken away or closed, gold is an edge, a line, an arrow or the picked item. Two commands of one menu must differ in a part that is still clear at 20 px, and no drawing serves two names (D3061).
 
 ## 3. Shape and layout
 

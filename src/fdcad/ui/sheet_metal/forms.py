@@ -12,7 +12,15 @@ from collections.abc import Callable
 from fdcad.core.features.sheetmetal.edge_flange import MAX_LENGTHS
 from fdcad.core.units import Kind
 from fdcad.ui import strings_sheetmetal as text
-from fdcad.ui.body_tools.forms import FORMS, Field, Form, FormGroup, Values
+from fdcad.ui.body_tools.forms import (
+    FORMS,
+    Field,
+    Form,
+    FormGroup,
+    Values,
+    own_words,
+    with_words,
+)
 
 
 def _hem_length_shown(k: int) -> Callable[[Values], bool]:
@@ -793,4 +801,8 @@ SHEET_FORMS: dict[str, Form] = {
     "stamp": STAMP,
 }
 
+# Other tools use the same field names for other things, so these tools keep their words.
+_WORDS = own_words({**text.LATER_LABELS, **text.LABELS}, {**text.LATER_TIPS, **text.TIPS})
+for _type, _form in SHEET_FORMS.items():
+    SHEET_FORMS[_type] = with_words(_form, {**_WORDS, **text.FIELD_WORDS.get(_type, {})})
 FORMS.update(SHEET_FORMS)

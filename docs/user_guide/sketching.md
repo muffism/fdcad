@@ -77,7 +77,7 @@ Options: Orientation (As drawn, Horizontal, Vertical or Angle), For construction
 
 ## Rectangles
 
-When you click quickly with the Line tool, a second click within the pick distance of the first is ignored, so no tiny segment is made.
+When you click quickly with the Line tool, a second click within the pick distance of the first is ignored, so no tiny segment is made. The status bar says so when you meant a short line: zoom in, or type the length.
 
 **Corner Rectangle** (R) draws a rectangle from two opposite corners. **Center Rectangle** draws one from its centre and a corner, with construction diagonals.
 
@@ -108,7 +108,7 @@ Hold Shift on the last click of a 3 point rectangle to make a square. Three poin
 
 **Slot** draws a slot. Choose its type in the panel: straight, centre straight, 3 point arc or centre point arc. The prompt line tells you what to click next. A straight slot drawn close to horizontal or vertical snaps to it and gets that relation. Options: Add dimensions, and Length measured centre to centre or overall.
 
-**Polygon** draws a regular polygon from its centre and a corner. Options: Sides (3 to 40), Corners on the circle (on by default; off makes the sides touch the circle), Triangle (sets three sides) and New Polygon. Change the size through the construction circle. For a hex nut drawn by its size across the flats, turn Corners on the circle off, so the circle's diameter is the size across the flats. To change a polygon later, right click one of its sides and choose **Edit Polygon**: change the sides, Corners on the circle, the circle diameter or the angle of the first corner (or of the middle of the first side). The polygon is made again about the same centre and circle, in one undo step; dimensions and relations on the centre and the circle stay, those on the old sides go.
+**Polygon** draws a regular polygon from its centre and a corner. Options: Sides (3 to 40), Corners on the circle (on by default; off makes the sides touch the circle), Triangle (sets three sides) and New Polygon. Change the size through the construction circle. For a hex nut drawn by its size across the flats, turn Corners on the circle off, so the circle's diameter is the size across the flats. To change a polygon later, right click one of its sides and choose **Edit Polygon**: change the sides, Corners on the circle, the circle diameter or the angle of the first corner (or of the middle of the first side). The polygon is made again about the same centre and circle, in one undo step; dimensions and relations on the centre and the circle stay, those on the old sides go. With the sides touching the circle, a second construction circle runs through the corners and keeps the polygon regular: size the inner one.
 
 ## Spline, Ellipse and Partial Ellipse
 
@@ -126,7 +126,7 @@ Offset, Mirror and the sketch patterns start with the curves that are selected. 
 
 ## Trim and Extend
 
-**Trim** removes pieces of curves up to where they cross. Choose a mode in the panel:
+**Trim** (T) removes pieces of curves up to where they cross. Choose a mode in the panel:
 
 1. Drag trim: hold and drag across curves. Each crossed curve loses the piece between its nearest crossings.
 2. Corner: pick two curves. Both are trimmed or extended to meet.
@@ -150,7 +150,7 @@ Select the split point and press Delete to join the pieces again. When the point
 
 ## Offset
 
-**Offset** copies curves at a distance to one side. The copies follow the originals when they change.
+**Offset** (O) copies curves at a distance to one side. The copies follow the originals when they change.
 
 **Steps**
 
@@ -168,7 +168,7 @@ Distance, Add dimension, Reverse, Select chain, Both directions, Make base const
 
 ## Mirror
 
-**Mirror** copies curves to the other side of a mirror line, with Symmetric relations.
+**Mirror** (W) copies curves to the other side of a mirror line, with Symmetric relations.
 
 **Steps**
 
@@ -207,7 +207,7 @@ When a spline is cut back for a fillet or a chamfer, its new end and its directi
 
 ## Convert Entities
 
-**Convert Entities** copies part edges into the sketch as fixed curves. Click an edge of the part outline. Straight and round part edges can be converted; other part edges cannot. Select chain copies every joined edge. For construction makes construction curves. Click inside a face of the part outline (not on an edge) to copy the face's outer loop and its inner loops (holes) at once; the face lights up as you move over it. Untick **Inner loops** to copy the outer loop only. Hold Ctrl and click an edge to copy just the loop it belongs to.
+**Convert Entities** (Ctrl+Shift+C) copies part edges into the sketch as fixed curves. Click an edge of the part outline. Straight and round part edges can be converted; other part edges cannot. Select chain copies every joined edge. For construction makes construction curves. Click inside a face of the part outline (not on an edge) to copy the face's outer loop and its inner loops (holes) at once; the face lights up as you move over it. Untick **Inner loops** to copy the outer loop only. Hold Ctrl and click an edge to copy just the loop it belongs to.
 
 Convert Entities also copies curve features, such as contour curves, projected curves and helices. While the tool is active, click the curve feature in the feature tree, or click its dotted outline in the sketch. Only curve features above the sketch in the tree are offered. Each edge is projected straight onto the sketch plane. Straight and round edges become lines, arcs and circles; other edges become splines. Edges that project to a point are skipped, and the status bar says how many. Contour loops that land on top of each other are copied once. The copies are fixed and do not follow later changes to the curve.
 
@@ -239,7 +239,7 @@ The silhouette is worked out only when you choose Silhouette (or Close Sketch to
 
 ## Insert DXF
 
-**Insert DXF** (Sketch Tools group, with Convert Entities and Sketch Picture) reads the lines, arcs, circles, polylines, ellipses and splines of an ASCII DXF file into the open sketch, at true size.
+**Insert DXF** (Tools group, with Convert Entities and Sketch Picture) reads the lines, arcs, circles, polylines, ellipses and splines of an ASCII DXF file into the open sketch, at true size.
 
 1. Choose the file. Then choose the units (the file's own, or one you pick when the file gives none), a scale, an angle, the base point (the drawing's origin or its middle) and, when the drawing has several layers, which layers to take.
 2. The drawing follows the cursor, held by its base point. Click to place it, or press Escape to cancel.
@@ -247,8 +247,8 @@ The silhouette is worked out only when you choose Silhouette (or Close Sketch to
 
 ## Sketch patterns
 
-1. **Linear Sketch Pattern** repeats curves in a row or grid. Options: instances, spacing and angle for Direction 1 and Direction 2, Reverse, Pick Direction 1, Add spacing dimension, Fix direction and Make Pattern. Pick Direction 1 takes a sketch line or a straight edge of the part; with Fix direction on, a fixed copy of the part edge holds the direction.
-2. **Circular Sketch Pattern** repeats curves around a centre. Options: Center X, Center Y, Pick Center Point, Radius, Angle from center, Instances, Total angle, Equal spacing, Reverse, Add radius and angle dimensions and Make Pattern. Radius and Angle from center say where the picked curves sit from the centre: type them to move the centre instead of typing its X and Y.
+1. **Linear Sketch Pattern** (Alt+L) repeats curves in a row or grid. Options: instances, spacing and angle for Direction 1 and Direction 2, Reverse, Pick Direction 1, Add spacing dimension, Fix direction and Make Pattern. Pick Direction 1 takes a sketch line or a straight edge of the part; with Fix direction on, a fixed copy of the part edge holds the direction.
+2. **Circular Sketch Pattern** (Alt+P) repeats curves around a centre. Options: Center X, Center Y, Pick Center Point, Radius, Angle from center, Instances, Total angle, Equal spacing, Reverse, Add radius and angle dimensions and Make Pattern. Radius and Angle from center say where the picked curves sit from the centre: type them to move the centre instead of typing its X and Y.
 
 Pick the curves first, set the options, then press Make Pattern.
 
@@ -280,7 +280,7 @@ Keep relations (on by default) keeps the relations and dimensions among the move
 2. Two parallel lines: the distance between them. Two other lines: the angle.
 3. Two points: a horizontal, vertical or true distance, by where you place the text.
 4. A circle with another item: the distance to its centre. Change this with Measure To (Center, Nearest or Farthest) in the Dimension panel.
-5. A line and a centerline, with the text past the centerline: a doubled distance, shown as a diameter, for revolve profiles. After the first one, diameter mode stays on: click just a line parallel to that centerline and place the text anywhere to get its diameter. Esc turns diameter mode off with the tool.
+5. A line and a centerline, with the text past the centerline: a doubled distance, shown as a diameter, for revolve profiles. After the first one, diameter mode stays on: click just a line parallel to that centerline and place the text anywhere to get its diameter. Esc turns diameter mode off with the tool. A part edge never counts as a centerline: a distance to it stays a distance.
 6. An arc and both of its end points, in any order: the arc length.
 7. Turn on **Smart Dimension picks midpoints** on the Sketch page of Preferences to dimension to the middle of a line, an arc or a part edge: where the midpoint snap shows, the click picks the midpoint, and FDCAD adds a construction point held there, shared by later dimensions to the same midpoint. It is off by default, so a click on the middle of a line gives its length. Two more switches there turn end point and centre picks off, so the click picks the curve instead.
 8. Hold Shift when you click a circle or arc to measure to its near or far side instead of its centre. Click the side that faces the other item for the nearest distance, or the far side for the farthest. This works with a line or another circle, not with a point.
@@ -290,7 +290,7 @@ Keep relations (on by default) keeps the relations and dimensions among the move
 1. In the value box, the mouse wheel or Up and Down change the value by the spin step. Hold Ctrl for ten steps or Alt for a tenth.
 2. Double click any dimension to change it; with Smart Dimension active one click on its text is enough. Drag its text to move it.
 3. Values accept units and formulas. See [Typing values](typing-values.md).
-4. A horizontal or vertical distance keeps its side: when other values change, the point stays on the same side of what it is measured from. Type a negative value to move it to the other side.
+4. A horizontal or vertical distance keeps its side: when other values change, the point stays on the same side of what it is measured from. Type a negative value to move it to the other side. A distance to a line or a part edge keeps its side too; drag the line or point across to move it to the other side.
 5. To keep a sketched shape's proportions, turn on Preferences > Sketch > Keep proportions on the first dimension. The first length you type then scales the whole sketch about the sketch origin, so a rough outline keeps its shape at the new size. It only works while no other driving dimension, Fix or model geometry sizes the sketch. Undo returns the old size.
 6. To keep what you have sized in place while you drag the rest, turn on Preferences > Sketch > Lock changed dimensions while dragging. The curves and points of every dimension whose value you changed since the sketch opened then stay still during a drag. Closing and opening the sketch starts the list again.
 7. Pick several dimensions and right click for **Make Reference**: they all become grey, measuring only dimensions in one step. Pick reference ones for **Make Driving** to make them drive again at their current sizes; any that would over define the sketch stay reference.
@@ -394,7 +394,7 @@ Relations hold geometry in place: Horizontal, Vertical, Coincident, Collinear, P
 **Tips**
 
 1. Many relations are added for you when a click lands on a snap.
-2. Relation tags show beside the geometry. Hover a tag for its name. Turn tags off with View, Hide or Show, Sketch Relations. Right click a tag and choose **Explain** to read in the status bar what the relation holds and which items it links, for example "Keeps line e3 and line e7 pointing the same way."
+2. Relation tags show beside the geometry. Hover a tag for its name. A tag that finds no room beside a small shape shows when you zoom in. Turn tags off with View, Hide or Show, Sketch Relations. Right click a tag and choose **Explain** to read in the status bar what the relation holds and which items it links, for example "Keeps line e3 and line e7 pointing the same way."
 
 
 **Relation groups.** Parallel, Equal, Collinear and Coradial can hold many items at once. Adding one of these to items when one of them already has that relation joins the existing group, so the sketch keeps one relation instead of a chain of pairs. A group of three or more items shows its tag at every member with a number, such as the first and second parallel group.
@@ -496,7 +496,7 @@ Alignment (Left, Centre, Right, Full), Text Box Width, Width Factor, Spacing, Ro
 **Common errors**
 
 1. "Open a sketch first, then add text to it."
-2. A font that is not installed gives an error naming it. Choose an installed font.
+2. When a font is not installed, or FDCAD cannot use it, the text is drawn in another font and the sketch gets a warning that names both. Install the font and start FDCAD again, or choose another font.
 
 ## Exit Sketch
 

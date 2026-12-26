@@ -228,7 +228,7 @@ class ViewPane(QWidget):
             x, y = self._px(pos)
             self.main.detect(x, y, self._view)
             self._view.RedrawImmediate()
-            self.main.sync_hover_rim()
+            self.main.sync_hover()
         self._last = pos
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802
@@ -239,22 +239,15 @@ class ViewPane(QWidget):
             return
         if (event.position() - self._press).manhattanLength() > _DRAG_PX:
             return
-        self.pick_at(
-            event.position(), bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
-        )
+        self.pick_at(event.position(), event.modifiers())
 
-    def pick_at(self, pos: QPointF, add: bool = False) -> None:
-        """Pick what is under ``pos`` in this pane (shared with every view)."""
-        from OCP.AIS import AIS_SelectionScheme_Replace, AIS_SelectionScheme_XOR
-
-        if self._view is None:
-            return
-        ctx = self.main._context
-        x, y = self._px(pos)
-        self.main.detect(x, y, self._view)
-        ctx.SelectDetected(AIS_SelectionScheme_XOR if add else AIS_SelectionScheme_Replace)
-        ctx.UpdateCurrentViewer()
-        self.main.selection_changed.emit(self.main.selected())
+    def pick_at(
+        self, pos: QPointF, mods: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier
+    ) -> None:
+        """Pick what is under ``pos`` in this pane, as a click in the main view does, with
+        the same keys (D3042). The selection is shared with every view."""
+        if self._view is not None:
+            self.main.pick_in(self._view, *self._px(pos), mods)
 
     def wheelEvent(self, event: QWheelEvent) -> None:  # noqa: N802
         """The wheel zooms at the cursor."""

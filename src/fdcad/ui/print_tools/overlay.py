@@ -67,6 +67,7 @@ def paint_faces(viewport: Any, colors: list[tuple[Any, str]]) -> None:
         return
     from OCP.AIS import AIS_ColoredShape
 
+    from fdcad.ui.viewport import look
     from fdcad.ui.viewport.widget import _hex
 
     if not isinstance(part, AIS_ColoredShape):
@@ -74,6 +75,7 @@ def paint_faces(viewport: Any, colors: list[tuple[Any, str]]) -> None:
     part.ClearCustomAspects()
     for face, color in [*getattr(viewport, "face_colors", []), *colors]:
         part.SetCustomColor(face, _hex(color))
+    look.style_coloured(part, viewport._palette, viewport._dpr)
     context.Redisplay(part, False)
     context.UpdateCurrentViewer()
 

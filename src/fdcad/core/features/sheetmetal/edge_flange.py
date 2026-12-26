@@ -317,7 +317,8 @@ class EdgeFlange(FeatureType):
             angle = angle % math.pi
         if not 1e-6 < angle < math.pi - 1e-6:
             raise FeatureError(
-                f"{name}: the flange angle must be between 0 and 180 degrees. Enter another angle."
+                f"{name}: the flange angle must be more than 0 and less than 180 degrees. "
+                "Enter another angle."
             )
         return angle
 

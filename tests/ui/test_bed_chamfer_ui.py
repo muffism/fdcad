@@ -28,7 +28,7 @@ def test_needs_a_bed_face_then_adds_one_chamfer(
     tab, ext = _open_plate(qtbot, window)
     monkeypatch.setattr(bed_chamfer_tool, "ask_size", lambda _w, _s: 0.3)
     assert not bed_chamfer_tool.bed_chamfer(window)
-    assert "No face is on the bed" in window.status.text()
+    assert "The bottom face is not set" in window.status.text()
     bottom = {"kind": "face", "name": f"{ext}/cap/start"}
     tab.session.undo.push(SetPrintSetup(tab.session, bottom, "Lay flat"))
     with qtbot.waitSignal(tab.session.rebuilt, timeout=20000):

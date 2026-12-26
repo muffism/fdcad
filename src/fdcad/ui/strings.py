@@ -18,6 +18,15 @@ def clause(reason: object) -> str:
     return text or type(reason).__name__
 
 
+def plain(value: float, digits: int = 4) -> str:
+    """``digits`` digits that matter, and never a power of ten: "13906", not "1.391e+04"."""
+    if abs(value) >= 10 ** (digits - 1):
+        return f"{value:.0f}"
+    if abs(value) >= 1e-4:
+        return f"{value:.{digits}g}"
+    return f"{value:.7f}".rstrip("0").rstrip(".")
+
+
 def with_notes(done: str, *notes: str) -> str:
     """``done``, and as sentences of their own the notes that say something."""
     said = [n for n in notes if n]
@@ -452,6 +461,13 @@ FEATURE_UNDONE = (
 OK_NOT_APPLIED = (
     "{name} was not applied because it failed. Change a value and press OK again, or press Cancel."
 )
+#: Undo inside an open feature panel (D3040).
+PANEL_CHANGE = "Change in {name}"
+PANEL_NO_UNDO = (
+    "Nothing left to undo in this panel. Press OK or Escape "
+    "first to undo an earlier step of the part."
+)
+PANEL_NO_REDO = "Nothing to redo in this panel. Press OK to keep its values."
 CHOOSE_SKETCH = "Choose a sketch."
 CHOOSE_AXIS = (
     "Pick the axis of revolution: a line or centerline in the sketch, "
@@ -1047,6 +1063,11 @@ DIMENSION_VALUE_TIP = (
     "Type a value or an expression starting with =. Press Enter to apply. "
     "Reference dimensions only measure, so their value cannot be typed."
 )
+#: A double click on a reference dimension (T1.4.4, D3020).
+DIMENSION_ONLY_MEASURES = (
+    "This is a reference dimension: it only measures, so its value cannot be typed. "
+    "Change another dimension, or choose Driving in the panel."
+)
 DIMENSION_DRIVING = "Driving"
 DIMENSION_REFERENCE = "Reference"
 DIMENSION_DRIVING_TIP = "A driving dimension sets the size of the geometry."
@@ -1068,7 +1089,15 @@ DIMENSION_TYPES = {
 }
 DIMENSION_RESET_LABEL = "Place Text Automatically"
 DIMENSION_RESET_LABEL_TIP = "Put the dimension text back where FDCAD places it."
+DIMENSION_ONE_POINT = (
+    "One point has no size of its own. Click a second item, or zoom in and click "
+    "the middle of the line."
+)
 DIMENSION_NOT_POSSIBLE = "These items cannot be dimensioned together. Pick other items."
+DIMENSION_NEEDS_SECOND = (
+    "This item has no size of its own. Pick it and a second item, then click where the "
+    "dimension goes."
+)
 DIMENSION_POSITIVE = "A size must be greater than zero. Type a positive value."
 DIMENSION_ANGLE_RANGE = (
     "An angle between two lines must be more than 0 and less than 180 degrees. "
@@ -1911,7 +1940,7 @@ INTERFERE_GAP = "gap {value}"
 INTERFERE_TOUCH = "touching"
 INTERFERE_FAILED = "could not be checked. Check both bodies with Geometry Check."
 INTERFERE_NONE = "No bodies overlap, touch or come closer than the gap."
-INTERFERE_DONE = "{overlaps} overlaps and {gaps} small gaps found. Click a row to see it."
+INTERFERE_DONE = "Overlaps: {overlaps}. Small gaps: {gaps}. Click a row to see it."
 INTERFERE_ONE_BODY = "The part has fewer than two bodies. Interference needs two or more bodies."
 INTERFERE_FAILED_ALL = "Interference check failed: {reason}"
 
@@ -2294,7 +2323,8 @@ GUIDE_MADE = "Guide added. Its ends, middle, thirds and quarters snap until the 
 #: TR121 item 1 (D1713): Explode Text.
 TEXT_EXPLODE = "Explode Text"
 TEXT_EXPLODING = "Turning the text into curves..."
-TEXT_EXPLODED = "Turned {count} text items into curves. Edit them like any sketch curves."
+TEXT_EXPLODED = "Turned the text into curves. Edit them like any sketch curves."
+TEXTS_EXPLODED = "Turned {count} text items into curves. Edit them like any sketch curves."
 TEXT_EXPLODE_FAILED = (
     "A text could not be turned into curves. Change its font or size, then try again."
 )
@@ -2764,8 +2794,8 @@ RELATION_NAMES.update(
 )
 # Result line after each command (TR290, D878)
 CHANGE_LINE = "{name} {what}."
-CHANGE_ADDED = "added {v:.3g} {unit}"
-CHANGE_REMOVED = "removed {v:.3g} {unit}"
+CHANGE_ADDED = "added {v} {unit}"
+CHANGE_REMOVED = "removed {v} {unit}"
 CHANGE_FACES_MORE = "{n} more {faces}"
 CHANGE_FACES_LESS = "{n} fewer {faces}"
 #: When only the faces or bodies changed: "Split 1 changed the part: 9 more faces, ...".
@@ -3499,3 +3529,65 @@ GOAL_SEEK_DONE = (
     "Found {value}, which gives {result} ({n} trials). Click Use Value to set the variable."
 )
 GOAL_USED = "Set {name} to {text}. Use Undo to go back."
+
+#: The name shown beside each value of a tool with several values, by stored name. Without
+#: one the row shows an icon, and the same icon on every row names none of them (D3095).
+_PARTIAL_NAMES = {
+    "start_distance": "Start",
+    "end_distance": "End",
+    "start_percent": "Start (%)",
+    "end_percent": "End (%)",
+}
+VALUE_NAMES: dict[str, dict[str, str]] = {
+    "split_for_print": {
+        "build_x": "X",
+        "build_y": "Y",
+        "build_z": "Z",
+        "pin_diameter": "Pin diameter",
+        "pin_length": "Pin length",
+        "key_width": "Key width",
+        "key_depth": "Key depth",
+        "key_draft": "Key draft",
+        "clearance": "Clearance",
+        "magnet_diameter": "Magnet diameter",
+        "magnet_depth": "Magnet depth",
+        "screw_diameter": "Screw diameter",
+        "nut_size": "Nut size",
+        "nut_height": "Nut height",
+        "glue_gap": "Glue gap",
+    },
+    "helix": {
+        "pitch": "Pitch",
+        "turns": "Turns",
+        "height": "Height",
+        "start_angle": "Start angle",
+        "taper_angle": "Taper angle",
+        "end_pitch": "End pitch",
+    },
+    "sweep": {
+        "diameter": "Diameter",
+        "twist_angle": "Angle",
+        "twist_turns": "Turns",
+        "twist_angle2": "Angle 2",
+        "twist_turns2": "Turns 2",
+    },
+    "curve_array": {
+        "count": "Count",
+        "spacing": "Spacing",
+        "start_offset": "Start offset",
+        "end_offset": "End offset",
+        "ratio": "Ratio",
+        "jitter": "Random move (%)",
+        "seed": "Random seed",
+    },
+    "pipe": {"outer_diameter": "Outer diameter", "inner_diameter": "Inner diameter"},
+    "chamfer": {
+        "distance": "Distance",
+        "distance2": "Distance 2",
+        "distance3": "Distance 3",
+        "width": "Width",
+        "angle": "Angle",
+        **_PARTIAL_NAMES,
+    },
+    "fillet": {"distance2": "Distance 2", "rho": "Rho", **_PARTIAL_NAMES},
+}

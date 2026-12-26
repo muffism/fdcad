@@ -5,7 +5,8 @@ a flat face Sketch and Normal To (hiding bodies is Phase 3, D116 item 4); a
 feature Edit Feature, Edit Sketch, Hide or Show of its sketch and Delete; a
 finished sketch Edit Sketch, Extrude, Revolve and Hide or Show; sketch items in
 an open sketch the fitting relations, Construction Geometry and Smart Dimension.
-The bar never takes focus and hides when the cursor moves away. A right click
+The bar never takes focus and hides when the cursor moves away. It steps aside while
+Ctrl is held, so it never covers the next item to add to the selection. A right click
 while it shows opens the full menu just below it (T8.3).
 """
 
@@ -14,13 +15,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import QPoint, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QCursor, QPainter, QPen
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QToolButton
+from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, QTimer
+from PySide6.QtGui import QColor, QCursor, QGuiApplication, QPainter, QPen
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QToolButton
 
 from fdcad.ui import strings
 from fdcad.ui import strings_extra as text
 from fdcad.ui.layout_items import take_widgets
+from fdcad.ui.main_window.popup_place import beside_cursor
 from fdcad.ui.strings_phase3 import HIDE_BODY
 
 if TYPE_CHECKING:
@@ -48,6 +50,11 @@ ICONS = {
 Offer = tuple[str, str, Callable[[], object]]
 
 
+def adding() -> bool:
+    """True while Ctrl is held to add items to the selection."""
+    return bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.ControlModifier)
+
+
 class ContextBar(QFrame):
     """Floating buttons for the current selection."""
 
@@ -66,9 +73,13 @@ class ContextBar(QFrame):
         self.row.setContentsMargins(u, u, u, u)
         self.row.setSpacing(u // 2)
         self.buttons: dict[str, QToolButton] = {}
+        #: The tree feature the buttons act on, or None for picks in a view.
+        self._fid: str | None = None
         self._timer = QTimer(self)
         self._timer.setInterval(150)
         self._timer.timeout.connect(self._fade)
+        #: Ctrl is held: the bar comes back when it is let go.
+        self._waiting = False
 
     # What to offer -------------------------------------------------------------------
 
@@ -121,6 +132,7 @@ class ContextBar(QFrame):
                 ]
             items.append(("delete", strings.DELETE, lambda: self._run(lambda: tree.delete(fid))))
         self.offer(items)
+        self._fid = fid
 
     def _relate(self, canvas: SketchCanvas, rtype: str) -> Callable[[], object]:
         from fdcad.ui.main_window import context_menu as cm
@@ -190,6 +202,7 @@ class ContextBar(QFrame):
         for widget in take_widgets(self.row):
             widget.deleteLater()
         self.buttons = {}
+        self._fid = None
         for key, label, slot in items:
             button = QToolButton(self)
             shown_key = "show" if key == "hide" and label == strings.SHOW else key
@@ -204,14 +217,22 @@ class ContextBar(QFrame):
             button.clicked.connect(slot)
             self.row.addWidget(button)
             self.buttons[key] = button
-        if not items:
-            self.hide()
+        if not items or self.window_.context_menus.is_open():
+            self.hide()  # the menu has the same commands; the bar would cover its rows
             return
         self.adjustSize()
-        self.move(QCursor.pos() + QPoint(16, 16))
-        if self.window_.isVisible():
+        cursor = QCursor.pos()
+        self.move(beside_cursor(cursor, self.size(), self.screen_area(cursor)))
+        self._waiting = adding()
+        if self.window_.isVisible() and not self._waiting:
             self.show()
         self._timer.start()
+
+    def screen_area(self, at: QPoint | None = None) -> QRect:
+        """The usable part of the screen the bar is on, or of the one at ``at``."""
+        at = self.frameGeometry().center() if at is None else at
+        screen = QGuiApplication.screenAt(at) or self.window_.screen()
+        return screen.availableGeometry()
 
     def _busy(self) -> bool:
         """True while editing or picking a sketch plane: no bar then."""
@@ -228,14 +249,42 @@ class ContextBar(QFrame):
     def _feature(self, ftype: str = "extrude") -> None:
         self._run(lambda: self.window_.insert_feature(ftype, "boss"))
 
+    def hide(self) -> None:
+        """Hide the bar for good, also when it only waits for Ctrl."""
+        self._waiting = False
+        super().hide()
+
     def _fade(self) -> None:
+        if self._waiting:
+            if not adding():
+                self._waiting = False
+                if self.window_.isVisible() and self._near():
+                    self.show()
+                    self._timer.start()
+                else:
+                    self._timer.stop()
+            return
         if not self.isVisible():
             self._timer.stop()
             return
-        cursor = QCursor.pos()
-        rect = self.frameGeometry().adjusted(-FADE_PX, -FADE_PX, FADE_PX, FADE_PX)
-        if not rect.contains(cursor):
+        tab = self.window_.current
+        gone = self._fid is not None and (
+            tab is None or not any(f.id == self._fid for f in tab.session.document.features)
+        )
+        if gone:  # deleted with the key: its buttons act on nothing
             self.hide()
+            return
+        if adding():
+            # A click meant for the item below the bar ran the button above it.
+            self._waiting = True
+            super().hide()
+            self._timer.start()
+        elif not self._near():
+            self.hide()
+
+    def _near(self) -> bool:
+        rect = self.frameGeometry().adjusted(-FADE_PX, -FADE_PX, FADE_PX, FADE_PX)
+        return rect.contains(QCursor.pos())
 
     def paintEvent(self, _event: Any) -> None:  # noqa: N802
         """A rounded plate in the theme colours (the window itself is see through)."""

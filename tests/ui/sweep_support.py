@@ -40,6 +40,9 @@ from fdcad.ui.session import DocumentSession
 SKIP = frozenset({"file.new", "file.open", "file.close", "file.close_all", "file.revert"})
 #: The longest one step may take before it counts as a hang (seconds).
 STEP_LIMIT = 30.0
+#: Steps that may take longer: hundreds of slits are cut in the helper process, so the
+#: window does not wait for them (D2997).
+LONG_STEPS = {"feature.living_hinge": 120.0}
 #: Feature ids are never reused, so ``next_id`` may grow on Cancel or Undo (D490).
 _NEXT_ID = re.compile(r'"next_id": \d+')
 SELECTION_KINDS = ("none", "face", "edge", "vertex", "sketch", "body")
@@ -271,21 +274,22 @@ class Sweep:
         win, tab = self.win, self.tab
         self.dialogs.accept = accept
         self.steps += 1
+        limit = next((s for cid, s in LONG_STEPS.items() if f" {cid} " in label), STEP_LIMIT)
         try:
             before = text_of(tab)
             index = tab.session.undo.index()
             start = time.monotonic()
             action()
             pump(5)
-            if not idle(tab):
-                self.failures.append(f"{label}: still rebuilding after {STEP_LIMIT} s")
+            if not idle(tab, limit):
+                self.failures.append(f"{label}: still rebuilding after {limit} s")
             finish(win, accept)
             pump(5)
-            if not idle(tab):
+            if not idle(tab, limit):
                 self.failures.append(f"{label}: still rebuilding after OK or Cancel")
             settle(win, tab)
             took = time.monotonic() - start
-            if took > STEP_LIMIT:
+            if took > limit:
                 self.failures.append(f"{label}: took {took:.1f} s")
             after = text_of(tab)
             done = tab.session.undo.index()

@@ -13,7 +13,7 @@ import copy
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtCore import QModelIndex, QObject, QPersistentModelIndex, QSize, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QResizeEvent
 from PySide6.QtWidgets import (
     QFrame,
@@ -23,6 +23,8 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QPushButton,
     QSizePolicy,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QVBoxLayout,
     QWidget,
 )
@@ -33,6 +35,7 @@ from fdcad.core.naming.plain import owners
 from fdcad.core.units import Kind
 from fdcad.ui import strings
 from fdcad.ui.layout_items import take_widgets
+from fdcad.ui.property_panel.elide import elide_rows
 from fdcad.ui.property_panel.groups import Group
 from fdcad.ui.property_panel.pick_rows import LABEL_ROLE, RowPointer, detail
 from fdcad.ui.themes.states import mix, radii
@@ -78,6 +81,17 @@ def ref_label(doc: Document, ref: dict[str, Any]) -> str:
     return strings.PICK_LABELS.get(kind, "{feature}").format(feature=owner)
 
 
+class _ShortRows(QStyledItemDelegate):
+    """Rows as wide as the list, so a long name ends in dots (its tooltip has it all).
+    A scroll bar for it covered the only row."""
+
+    def sizeHint(  # noqa: N802
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> QSize:
+        size = super().sizeHint(option, index)
+        return QSize(1, size.height())
+
+
 class PickList(QWidget):
     """A list of picked items with Remove and, optionally, Move Up and Move Down.
 
@@ -98,6 +112,8 @@ class PickList(QWidget):
         self.list = QListWidget()
         self.list.setToolTip(tooltip)
         self.list.setObjectName("pick_list")
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.list.setItemDelegate(_ShortRows(self.list))
         self.remove = QPushButton(strings.PICK_REMOVE)
         self.remove.setToolTip(strings.PICK_REMOVE_TIP)
         self.remove.clicked.connect(self.remove_selected)
@@ -130,6 +146,7 @@ class PickList(QWidget):
         from fdcad.ui.body_tools.form_widget import pick_menu
 
         pick_menu(self.list, self.remove_selected, self.clear_all)  # TR206
+        elide_rows(self.list)
         self.pointer = RowPointer(self.list)  # row numbers and marks in the view (D2943)
         buttons.addStretch(1)
         layout = QVBoxLayout(self)
@@ -374,6 +391,7 @@ class CheckBox(QFrame):
         self.setObjectName("check_box")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self._lead, self._text = "", ""
+        self._warning = False
         self.label = QLabel()
         self.label.setWordWrap(True)
         self.label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -391,10 +409,11 @@ class CheckBox(QFrame):
         self.hide()
 
     def restyle(self) -> None:
-        """The error colours of the current theme: a tinted card with an error edge, as a
-        message bar has, and the words in the text colour so they are easy to read."""
+        """The error or warning colours of the current theme: a tinted card with an edge,
+        as a message bar has, and the words in the text colour so they are easy to read."""
         u = unit(self.font())
-        edge, raised = palette().state_error, chrome().raised
+        edge = palette().state_warning if self._warning else palette().state_error
+        raised = chrome().raised
         self.setStyleSheet(
             f"QFrame#check_box {{ background: {mix(raised, edge, 0.08)}; border: 1px solid "
             f"{mix(raised, edge, 0.45)}; border-left: {u}px solid {edge}; "
@@ -403,8 +422,14 @@ class CheckBox(QFrame):
             f"color: {chrome().text}; }}"
         )
 
-    def show_result(self, text: str, fixes: list[tuple[str, Callable[[], None]]]) -> None:
-        """Show ``text`` and one button per fix; an empty text hides the box."""
+    def show_result(
+        self, text: str, fixes: list[tuple[str, Callable[[], None]]], warning: bool = False
+    ) -> None:
+        """Show ``text`` and one button per fix; an empty text hides the box. ``warning``:
+        the feature can be built, but look at the result (D3000)."""
+        if warning != self._warning:
+            self._warning = warning
+            self.restyle()
         for widget in take_widgets(self.buttons):
             widget.deleteLater()
         self._lead, self._text = "", _soft_breaks(text)
@@ -426,6 +451,9 @@ class CheckBox(QFrame):
 
 class FeatureForm(QObject):
     """Base class: builds groups into the panel, writes values and takes picks."""
+
+    #: The rows take a while to make: the panel's name shows first (D3003).
+    many_rows: ClassVar[bool] = False
 
     changed = Signal()
     #: Parameters kept for the next new feature of this type (P2.4 item 1).
@@ -473,7 +501,8 @@ class FeatureForm(QObject):
         field.edit.installEventFilter(self.panel)
         self.fields[name] = field
         icon = icon_name or ("field.angle" if kind is Kind.ANGLE else "field.depth")
-        group.form.addRow(field.row(icon, tooltip, label))
+        name_shown = label or strings.VALUE_NAMES.get(self.feature.type, {}).get(name, "")
+        group.form.addRow(field.row(icon, tooltip, name_shown))
         return field
 
     def write_fields(self, feature: Feature, names: list[str] | None = None) -> str | None:

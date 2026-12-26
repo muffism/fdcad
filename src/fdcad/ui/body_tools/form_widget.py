@@ -45,6 +45,7 @@ from fdcad.ui.body_tools.forms import (
     format_skip,
     parse_skip,
 )
+from fdcad.ui.property_panel.elide import elide_rows
 from fdcad.ui.property_panel.groups import Group
 from fdcad.ui.property_panel.pick_rows import RowPointer, detail, label_of
 from fdcad.ui.strings import PICK_LABELS
@@ -155,6 +156,7 @@ class PickBox(QWidget):
         self.list.model().rowsRemoved.connect(lambda *_a: self._grow())
         self.list.model().modelReset.connect(self._grow)  # clear() resets the model
         self.list.installEventFilter(self)
+        elide_rows(self.list)
         self.pointer = RowPointer(self.list)  # row numbers and marks in the view (D2943)
         self.pointer.setProperty("bodies", "body" in spec.accept)
         layout.addWidget(self.list)
@@ -286,16 +288,19 @@ def _built_default(ftype: str, name: str, fallback: Any) -> Any:
     return fallback
 
 
-def _group_on(feature: Feature, toggle: str, fields: Sequence[Field]) -> bool:
+def _group_on(feature: Feature, toggle: str, fields: Sequence[Field], is_new: bool) -> bool:
     """True when a group with a tick box starts ticked.
 
     A tick that only the panel stores (the feature type does not read it, such as
     the sheet metal "own relief" groups) is also on when the feature has a value for
     one of the group's fields: the feature builds with those values, so they must
-    not be dropped by the next OK.
+    not be dropped by the next OK. A new feature holds the form's defaults for every
+    field, so there only the tick itself counts.
     """
     if feature.params.get(toggle) is True:
         return True
+    if is_new:
+        return False
     from fdcad.core.features import REGISTRY
 
     kind = REGISTRY.get(feature.type)
@@ -560,7 +565,9 @@ class FeatureForm(QObject):
         for g_index, spec in enumerate(form.groups):
             group = add_group(f"p3_{g_index}", Group(spec.title, spec.title, bool(spec.toggle)))
             if spec.toggle:
-                group.set_checked(_group_on(self.feature, spec.toggle, spec.fields))
+                group.set_checked(
+                    _group_on(self.feature, spec.toggle, spec.fields, self.panel.is_new)
+                )
                 group.toggled.connect(lambda _on: self._changed())
                 self.widgets[spec.toggle] = group
             self.groups.append((group, list(spec.fields)))

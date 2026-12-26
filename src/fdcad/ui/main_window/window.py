@@ -50,6 +50,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QStackedLayout,
     QStackedWidget,
+    QTabBar,
     QTabWidget,
     QToolBar,
     QVBoxLayout,
@@ -805,6 +806,7 @@ class MainWindow(QMainWindow):
         self.panel.escape_hook = self.stop_long_work  # type: ignore[attr-defined]  # TR126
         self.panel.started.connect(self._feature_started)
         self.panel.started.connect(self._show_feature_panel)  # D1040
+        self.panel.opening.connect(self._show_panel_name)
         self.panel.finished.connect(self._feature_finished)
         self.panel.applied.connect(self._feature_applied)  # TR221 (D963)
         self.panel.again.connect(self.commands.repeat)  # TR206: Pin
@@ -815,6 +817,9 @@ class MainWindow(QMainWindow):
         self.panel.finished.connect(self.model_dims.refresh)
         self.panel.started.connect(self._undo_for_editing)
         self.panel.finished.connect(self._undo_for_editing)
+        self.panel.refilled.connect(self._feature_refilled)
+        self.undo_group.addStack(self.panel.history.stack)
+        self.panel.history.nothing_left.connect(self._no_panel_step)
         from fdcad.ui.main_window.shown_picks import ShownPicks
 
         self.shown_picks = ShownPicks(self)  # D2943
@@ -962,6 +967,11 @@ class MainWindow(QMainWindow):
         edit = bar.addMenu(strings.MENU_EDIT)
         edit.addAction(a.adopt("edit.undo", self.undo_group.createUndoAction(self, strings.UNDO)))
         edit.addAction(a.adopt("edit.redo", self.undo_group.createRedoAction(self, strings.REDO)))
+        for cid in ("edit.undo", "edit.redo"):
+            a.actions[cid].triggered.connect(lambda _c=False: self.feedback.drop_flash())
+        if self.panel is not None:  # the keys work in the panel's fields too (D3040)
+            self.panel.history.undo_action = a.actions["edit.undo"]
+            self.panel.history.redo_action = a.actions["edit.redo"]
         self.undo_menu = edit.addMenu(strings.UNDO_TO)  # TR208
         self.undo_menu.setObjectName("undo_to")
         self.undo_menu.aboutToShow.connect(self.fill_undo_menu)
@@ -1330,6 +1340,8 @@ class MainWindow(QMainWindow):
             self.left.refresh_icons()
         if self.panel is not None:
             self.panel.refresh_icons()  # Help and Pin in the header (D2701)
+        if self._filter_bar is not None:
+            self._filter_bar.refresh_icons()
         self.sketch_status.restyle()
         from fdcad.ui.icons import icon
 
@@ -1627,6 +1639,8 @@ class MainWindow(QMainWindow):
             from fdcad.ui.main_window.window_details import update_title
 
             update_title(self, tab.session)  # name, unsaved mark, FDCAD (U9.3)
+            if self.tree is not None and self.tree.session is tab.session:
+                self.tree.show_part_name()
             self._update_unit_button()
 
     def _show_panel_help_keys(self) -> None:
@@ -1677,6 +1691,9 @@ class MainWindow(QMainWindow):
         self.appearance_tool.tab_changed()
         self.section_tool.tab_changed()
         self.measure_tool.tab_changed()
+        if self.reference_tool.tab not in (None, tab):
+            self.reference_tool.close()
+        self.context_bar.hide()  # its Delete would delete a feature of this part
         if self.tree is not None:
             self.tree.set_session(session)
         if self.variables is not None:
@@ -2037,6 +2054,7 @@ class MainWindow(QMainWindow):
         stack = self.undo_group.activeStack()
         if stack is not None and 0 <= index < stack.index():
             stack.setIndex(index)
+            self.feedback.drop_flash()
 
     def save_copy(self, open_it: bool = False) -> bool:
         """File, Save a Copy (TR97, D806): write the part to a new file and keep the open
@@ -2810,6 +2828,19 @@ class MainWindow(QMainWindow):
         if panel.feature.type in ("extrude", "revolve"):
             panel.sketch_box.currentIndexChanged.connect(lambda _i: self._other_sketch(tab))
 
+    def _feature_refilled(self) -> None:
+        """Undo in the panel made new rows: connect them as when it opened (D3040)."""
+        from fdcad.ui.body_tools import flow as phase3
+        from fdcad.ui.sheet_metal import flow as sheet_metal
+
+        tab, panel = self.current, self.panel
+        if tab is None or panel is None or panel.feature is None:
+            return
+        self._feature_started()
+        phase3.connect_form(self, tab)
+        if panel.feature.type == "flatten":
+            sheet_metal.show_flat_size(self, tab)
+
     def _offer_axes(self, tab: DocumentTab) -> None:
         """Offer the lines of the open revolve's sketch as its axis. A sketch closed by
         Revolved Boss itself has its lines only after the rebuild, so this runs again then
@@ -2839,6 +2870,12 @@ class MainWindow(QMainWindow):
         that started it goes away, since it covers the prompt (D2914)."""
         self.statusBar().clearMessage()
         self.status.setText(text)
+
+    def _no_panel_step(self, text: str) -> None:
+        """The open panel has nothing to undo or redo. The next step that works, or a few
+        seconds, takes this message away (D3040)."""
+        self.statusBar().clearMessage()
+        self.feedback.flash(text)
 
     def is_prompting(self) -> bool:
         """True while a command waits for a click: a plane pick or a sketch tool."""
@@ -2871,6 +2908,7 @@ class MainWindow(QMainWindow):
             return
         if was_new and self.tree is not None:
             self.tree.select(fid)  # so the next command starts from it (D2963)
+            self.tree_follow.saved_scroll = None  # clearing a pick must not scroll away from it
         session = tab.session
         recent = [f for f in getattr(session, "recent_edits", []) if f != fid]
         session.recent_edits = [fid, *recent][:RECENT_EDITS]  # type: ignore[attr-defined]
@@ -2940,10 +2978,15 @@ class MainWindow(QMainWindow):
     def hide_side_panel(self) -> None:
         """Return the Properties tab to the property panel."""
         if self.properties is not None and self.panel is not None:
+            focus = QApplication.focusWidget()
             while self.properties.count() > 1:
                 extra = self.properties.widget(1)
                 if extra is None:
                     break
+                if focus is not None and extra.isAncestorOf(focus) and self.current is not None:
+                    # Else the part tabs get it, and Esc and Enter do nothing for the
+                    # feature that was open under this panel.
+                    self.current.viewport.setFocus()
                 self.properties.removeWidget(extra)
             self.properties.setCurrentWidget(self.panel)
             # A feature that is open keeps its panel in front; else back to the tree.
@@ -2981,6 +3024,17 @@ class MainWindow(QMainWindow):
         if tab is not None and isinstance(tab.viewport, QWidget):
             tab.viewport.setFocus()
 
+    def _show_panel_name(self) -> None:
+        """Draw the feature panel with its name now, before its many rows are made, so
+        the click on the command is answered at once (D3003)."""
+        if self.panel is None or self.properties is None:
+            return
+        if self.sketch_mode is not None and self.sketch_mode.is_open:
+            return
+        self.properties.setCurrentWidget(self.panel)
+        self._left_tab(1)
+        self.panel.repaint()
+
     def _fill_view_bar(self, tab: DocumentTab) -> None:
         """The view toolbar at the top centre of the view, and the confirmation corner (L5)."""
         from fdcad.ui.main_window.view_bar import fill_view_bar
@@ -2997,11 +3051,16 @@ class MainWindow(QMainWindow):
         return ""
 
     def _undo_for_editing(self) -> None:
-        """Undo and Redo are off while a feature panel is open, as in a sketch: they
-        would change the part under the panel, and its OK would then fail."""
+        """While a feature panel is open, Undo and Redo work on the panel (D3040), and in a
+        sketch the sketch does it itself. A step of the part would change it under the
+        panel, and its OK would then fail."""
         tab = self.current
-        if self.editing:
+        if self.editing == "feature" and self.panel is not None:
+            self.undo_group.setActiveStack(self.panel.history.stack)
+        elif self.editing:
             self.undo_group.setActiveStack(None)  # type: ignore[arg-type]  # Qt allows no stack
+        elif self.reference_tool.panel is not None:
+            self.undo_group.setActiveStack(self.reference_tool.panel.steps)  # D3052
         elif tab is not None:
             self.undo_group.setActiveStack(tab.session.undo)
 
@@ -3086,7 +3145,7 @@ class MainWindow(QMainWindow):
         elif self.reference_tool.panel is not None:  # it began the command again, empty
             self.reference_tool.panel.enter()
         else:
-            self.commands.repeat()
+            self.commands.repeat(in_sketch=self.editing == "sketch")
 
     def _escape(self) -> None:
         """Escape in the 3D view stops a running rebuild or slow preview after a confirm
@@ -3350,7 +3409,7 @@ class MainWindow(QMainWindow):
 
         from fdcad.core.sketch.links import apply_links, updates_from_data
         from fdcad.core.sketch.model import sketch_from_data, sketch_to_data
-        from fdcad.core.sketch.solver import SketchSolveError, solve
+        from fdcad.core.sketch.solver import SketchSolveError, mark_sides, solve
         from fdcad.ui.commands.document import ReplaceFeature
 
         try:
@@ -3358,6 +3417,9 @@ class MainWindow(QMainWindow):
         except KeyError:
             return False
         sketch = sketch_from_data(feature.data)
+        with contextlib.suppress(SketchSolveError):
+            solve(sketch)  # as it is built now, so each side is the one on screen
+        mark_sides(sketch)
         if not apply_links(sketch, updates_from_data(fix.data.get("updates"))):
             return False
         with contextlib.suppress(SketchSolveError):
@@ -3367,8 +3429,18 @@ class MainWindow(QMainWindow):
         return True
 
     def _left_tab(self, index: int) -> None:
-        if self.left is not None:
-            self.left.setCurrentIndex(index)
+        """Show a tab of the left panel. When the field or the tree that had the keyboard
+        goes away, Qt gives it to the next control, often a row of tabs, where Enter,
+        Escape and Delete do nothing. The 3D view gets it instead (D3047)."""
+        if self.left is None:
+            return
+        before = QApplication.focusWidget()
+        self.left.setCurrentIndex(index)
+        after, tab = QApplication.focusWidget(), self.current
+        if tab is None or (after is before and not isinstance(after, QTabBar)):
+            return
+        if isinstance(tab.viewport, QWidget) and tab.viewport.isVisible():
+            tab.viewport.setFocus()
 
     # View and tools ---------------------------------------------------------------------
 
@@ -4369,9 +4441,13 @@ def change_text(report: RebuildReport, tab: DocumentTab) -> str:
     scale, unit = (1 / 16387.064, "in3") if inch else (1 / 1000.0, "cm3")
     parts = []
     if change.added > 1e-6:
-        parts.append(strings.CHANGE_ADDED.format(v=change.added * scale, unit=unit))
+        parts.append(
+            strings.CHANGE_ADDED.format(v=strings.plain(change.added * scale, 3), unit=unit)
+        )
     if change.removed > 1e-6:
-        parts.append(strings.CHANGE_REMOVED.format(v=change.removed * scale, unit=unit))
+        parts.append(
+            strings.CHANGE_REMOVED.format(v=strings.plain(change.removed * scale, 3), unit=unit)
+        )
     volume = bool(parts)
     if change.faces:
         line = strings.CHANGE_FACES_MORE if change.faces > 0 else strings.CHANGE_FACES_LESS

@@ -494,6 +494,68 @@ def test_closing_a_loop_of_typed_lengths_does_not_over_define(
     assert len(lines) == 5
 
 
+def _outline(
+    qtbot: QtBot,
+    steps: list[tuple[tuple[float, float], str]],
+    canvas: SketchCanvas | None = None,
+) -> SketchCanvas:
+    """An outline from the origin: typed sides, then a click on the start."""
+    canvas = canvas or canvas_of(qtbot)[0]
+    canvas.set_tool("line")
+    canvas.setFocus()
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    for at, size in steps:
+        _move(qtbot, canvas, at)
+        _type(qtbot, canvas, size)
+        _enter(qtbot, canvas)
+    ui_click(qtbot, canvas, (0.0, 0.0))
+    return canvas
+
+
+def test_the_closing_side_stays_upright_when_a_length_changes(qtbot: QtBot) -> None:
+    """D3020: the last side leaned, because its direction had given way to the lengths."""
+    canvas = _outline(qtbot, [((9, 0), "60"), ((60, 9), "20"), ((30, 20), "60")])
+    sk = canvas.edit.sketch
+    assert [d.driving for d in sk.dimensions] == [True, True, False]
+    assert canvas.edit.status().display == "full"
+    canvas.edit.set_dimension("d1", Param("80", 80.0))
+    canvas.changed()
+    last = [e for e in sk.entities.values() if isinstance(e, Line)][-1]
+    assert sk.xy(last.p1) == pytest.approx((0.0, 20.0), abs=1e-6)
+    assert sk.dimensions[2].param.value == pytest.approx(80.0)  # it measures the new length
+
+
+def test_the_note_names_the_length_that_only_measures(qtbot: QtBot) -> None:
+    canvas, _panel = canvas_of(qtbot)
+    shown: list[str] = []
+    canvas.status_message.connect(shown.append)
+    _outline(qtbot, [((9, 0), "60"), ((60, 9), "20"), ((30, 20), "60")], canvas)
+    assert "already gives the length 60" in shown[-1]
+    canvas.undo()  # the same step: the length drives again
+    assert all(d.driving for d in canvas.edit.sketch.dimensions)
+
+
+def test_a_line_across_a_finished_outline_takes_no_length_away(qtbot: QtBot) -> None:
+    """Its direction gives way, as before: the outline was closed already (D2952)."""
+    sk = Sketch()
+    corners = [(0, 0), (20, 0), (20, 10), (40, 10), (40, 0), (60, 0), (60, 30), (0, 30)]
+    sides = [sk.add_line(*a, *b) for a, b in zip(corners, corners[1:] + corners[:1], strict=True)]
+    for lid, after in zip(sides, sides[1:] + sides[:1], strict=True):
+        one, two = sk.entities[lid], sk.entities[after]
+        assert isinstance(one, Line) and isinstance(two, Line)
+        sk.relate("coincident", one.p2, two.p1)
+        sk.relate("horizontal" if sk.xy(one.p1)[1] == sk.xy(one.p2)[1] else "vertical", lid)
+    for lid, size in zip(sides[:7], (20, 10, 20, 10, 20, 30, 60), strict=True):
+        if lid != sides[6]:
+            sk.dimension("distance", [lid], Param(f"{size}", float(size)))
+    canvas, _panel = canvas_of(qtbot, sk)
+    canvas.set_tool("line")
+    ui_click(qtbot, canvas, (20.0, 0.0))
+    ui_click(qtbot, canvas, (40.0, 0.0))
+    assert all(d.driving for d in canvas.edit.sketch.dimensions)
+    assert not canvas.edit.result.redundant  # type: ignore[union-attr]
+
+
 def test_typed_lengths_of_a_chain_do_not_cover_each_other(qtbot: QtBot) -> None:
     canvas, _panel = canvas_of(qtbot)
     canvas.set_tool("line")

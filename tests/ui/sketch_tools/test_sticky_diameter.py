@@ -9,6 +9,7 @@ from PySide6.QtCore import Qt
 from pytestqt.qtbot import QtBot
 
 from fdcad.core.document.model import Feature
+from fdcad.core.sketch.model import Line
 from fdcad.core.units import UnitSystem
 from fdcad.ui.sketch_tools.canvas import SketchCanvas
 from fdcad.ui.sketch_tools.edit import SketchEdit, new_sketch_data, sticky_diameter
@@ -57,3 +58,26 @@ def test_later_lines_stay_diameters_until_esc(qtbot: QtBot, canvas: SketchCanvas
     canvas.set_tool("dimension")
     assert canvas.diameter_axis is None
     assert _place(canvas, [third], (30.0, 30.0)) == "distance"
+
+
+def test_a_distance_to_a_part_edge_is_never_a_diameter(canvas: SketchCanvas) -> None:
+    """D3075: the fixed copy of a part edge is a construction line too, so text placed
+    past the edge halved the distance: a 1.6 mm wall came out 0.8 mm."""
+    sk = canvas.edit.sketch
+    side = sk.add_line(3, 5, 3, 25)
+    edge = sk.add_line(0, 0, 0, 40, construction=True)
+    corner = sk.add_point(8, 10)
+    copied = sk.entities[edge]
+    assert isinstance(copied, Line)
+    copied.source = {"kind": "edge", "name": "edge(f6/cap/end|f6/side/e13)"}
+    leaning = sk.add_line(5, 5, 9, 25)
+    canvas.changed()
+    canvas.set_tool("dimension")
+    assert _place(canvas, [side, edge], (-9.0, 15.0)) == "distance"  # past the edge
+    dim = canvas.edit.dimension(canvas.last_dimension or "")
+    assert dim is not None and abs(dim.param.value - 3.0) < 1e-6
+    assert canvas.diameter_axis is None  # and the next one is not a diameter either
+    assert _place(canvas, [corner, edge], (-9.0, 30.0)) == "distance"
+    assert _place(canvas, [leaning, edge], (-9.0, 5.0)) == "angle"
+    dim = canvas.edit.dimension(canvas.last_dimension or "")
+    assert dim is not None and not dim.symmetric

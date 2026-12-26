@@ -213,6 +213,25 @@ def test_a_pick_list_is_as_tall_as_its_picks(qtbot: QtBot, window: MainWindow) -
     panel.reject()
 
 
+def test_a_long_pick_name_does_not_bring_a_scroll_bar(qtbot: QtBot, window: MainWindow) -> None:  # noqa: F811
+    """The scroll bar for "Edge of Nut and Nut Hole" covered half of the only row."""
+    plate_tab(qtbot, window)
+    window.insert_feature("fillet", "boss")
+    panel = window.panel
+    assert panel is not None and panel.form is not None
+    picks = panel.form.items
+    picks.add(
+        {"kind": "edge", "name": "edge(a|b)"}, "Edge of Mounting Plate and Countersunk Hole 12"
+    )
+    item, view = picks.list.item(0), picks.list.viewport()
+    assert not picks.list.horizontalScrollBar().maximum()
+    assert not picks.list.horizontalScrollBar().isVisible()
+    row = picks.list.visualItemRect(item)
+    assert row.width() <= view.width() and row.height() <= view.height()
+    assert "Countersunk Hole 12" in item.toolTip()  # the whole name
+    panel.reject()
+
+
 class _Frames(QObject):
     """Notes every frame of the panel that has a group lower than its rows need."""
 

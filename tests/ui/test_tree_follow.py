@@ -32,6 +32,32 @@ def test_picks_scroll_the_tree_and_go_to_feature(qtbot: QtBot, window: MainWindo
     assert any(a.text() == "Go To Feature" for a in menu.actions())
 
 
+def test_the_tree_stays_where_it_is_and_shows_a_new_feature(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    """Every rebuild threw a long tree back to its first row, and a feature just added
+    stayed out of sight below."""
+    from fdcad.core.document.model import Feature
+    from fdcad.ui.commands.document import AddFeature
+
+    tab, _ids = _open(qtbot, window)
+    tree, session = window.tree, tab.session
+    assert tree is not None
+    tree.setFixedHeight(120)
+    tree.expandAll()
+    bar = tree.verticalScrollBar()
+    qtbot.waitUntil(lambda: bar.maximum() > 2)
+    bar.setValue(2)
+    tree.refresh()
+    assert bar.value() == 2
+    tree.select("f99")  # what OK does before the row is there
+    with qtbot.waitSignal(session.rebuilt, timeout=20000):
+        session.undo.push(AddFeature(session, Feature("f99", "ref_point", "Point 1")))
+    qtbot.waitUntil(lambda: tree.item_for("f99") is not None)
+    row = tree.visualItemRect(tree.item_for("f99"))
+    assert tree.viewport().rect().contains(row.center())
+
+
 def test_a_row_under_the_cursor_marks_its_feature_as_a_hover(
     qtbot: QtBot, window: MainWindow
 ) -> None:

@@ -148,6 +148,8 @@ FLAT_RECTANGLE = (
     "A rectangle needs a width and a height. Click the second corner away from the first, "
     "not straight across or up from it."
 )
+#: A line click just outside a double click, but within the snap distance (D1314).
+LINE_TOO_SHORT = "No line was added: that is too close to its start. Zoom in, or type the length."
 #: A corner radius that does not fit in every corner (D1313).
 ROUND_TOO_LARGE = (
     "The corner radius is too large for this rectangle. Use a smaller radius or a larger rectangle."
@@ -203,6 +205,11 @@ SIZE_NO_TURN = "Move round the center to where the arc ends, then click or press
 
 TEXT_NOT_DRAWN = "The text could not be laid out. Choose another font or change the text."
 TEXT_FAILED = "Text {id} is not shown. {why}"
+#: A font that is not there, or that the kernel cannot use (D3022).
+TEXT_FONT_REPLACED = (
+    "Text {id} is drawn in {used}: the font '{font}' is not installed, or FDCAD cannot use it. "
+    "Choose another font with the Text tool."
+)
 
 # Dynamic mirror (P2.8 item 4, D514) and curvature combs (P2.8 item 10) ----------------
 

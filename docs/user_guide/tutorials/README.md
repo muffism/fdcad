@@ -1,6 +1,6 @@
 # Tutorials
 
-Each tutorial builds one of the sample parts from a New Part, step by step, with the same names and sizes as the sample. At the end you compare your part with the sample file. Open the samples with File, Open and the samples folder, or with File, Open Sample. The node editor samples are in the samples/graphs folder; open them with File, Open.
+Each tutorial builds one of the sample parts from a New Part, step by step, with the same names and sizes as the sample. At the end you compare your part with the sample file. Open the samples with File, Open Sample. The node editor samples are in the samples/graphs folder; open them with File, Open.
 
 Start with [../getting-started.md](../getting-started.md) if you have not used FDCAD before. Then work through the tutorials in this order:
 
@@ -23,5 +23,9 @@ Start with [../getting-started.md](../getting-started.md) if you have not used F
 17. [print-in-place-hinge.md](print-in-place-hinge.md): a hinge that prints as one piece and turns.
 18. [bin-base-grid.md](bin-base-grid.md): the grid plate the storage bins sit on.
 19. [hex-fasteners.md](hex-fasteners.md): an M6 bolt, nut and washer sized from the screw tables.
+
+Some buttons hold several tools. Click the arrow on the button to open its list. The button then shows the tool you used last. If you cannot find a tool, press Ctrl+K, type its name and press Enter.
+
+The feature tree puts a sketch inside the feature that uses it. Click the arrow in front of the feature to see it.
 
 Every tutorial ends with a "Try this" section. Make the change, watch the part rebuild, and use Undo (Ctrl+Z) to go back.

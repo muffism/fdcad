@@ -7,26 +7,32 @@ from .group import AMBER, BLUE, CORAL, INDIGO, MINT, SLATE, VIOLET
 def draw(pen: Commands, name: str) -> None:
     """Draw a file command."""
     if name == "mirror_part":
-        pen.i = pen.style.mirror()
+        # A left hand bracket and the right hand part made from it.
+        pen.shape(BLUE, 3, 6, 13, 6, 13, 29, 20, 29, 20, 41, 3, 41)
+        pen.shape(MINT, 45, 6, 35, 6, 35, 29, 28, 29, 28, 41, 45, 41)
+        pen.line(VIOLET, "M24 4V43", 3)
         return
     if name.startswith("open"):
         pen.shape(INDIGO, 3, 38, 3, 6, 19, 6, 24, 11, 41, 11, 41, 38, r=4)
         pen.rect(SLATE, 7, 15, 32, 17)
         pen.shape(BLUE, 2, 41, 9, 19, 47, 19, 40, 41, r=4)
         if name != "open":
-            pen.mark("eye", 27, 29, 0.8)
+            pen.mark("eye", 27, 29, 0.8, SLATE)
     elif name == "close_all":
         pen.face(INDIGO, "M3 11H31V44H3Z")
         pen.face(BLUE, "M11 3H44V36H11Z", "12")
         pen.stroke(CORAL, "M19 11L36 28M36 11L19 28", 6, 4)
     elif name in ("new", "close", "revert", "save_template"):
         pen.mark("page", 26, 22, 0.93, BLUE)
+        if name == "revert":
+            pen.mark("undo", 19, 30, 0.78, INDIGO)
+            return
         pen.mark(
-            dict(new="plus", revert="undo", save_template="star").get(name, "x"),
+            dict(new="plus", save_template="star").get(name, "x"),
             26,
             28,
-            0.55,
-            MINT if name == "new" else INDIGO if name == "revert" else SLATE,
+            0.55 if name != "close" else 0.66,
+            MINT if name == "new" else CORAL,
         )
     elif name == "save_image":
         pen.rect(BLUE, 3, 6, 42, 34, 5)
